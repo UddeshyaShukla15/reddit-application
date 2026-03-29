@@ -1,16 +1,13 @@
-package com.RedditApplication.demoReddit;
+package com.Reddit.Application;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class DemoRedditApplication {
+public class Application {
 
 	public static void main(String[] args) {
-
-		SpringApplication.run(DemoRedditApplication.class, args);
-
-		System.out.println("hello");
+		SpringApplication.run(Application.class, args);
 	}
 
 }
