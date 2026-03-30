@@ -1,10 +1,14 @@
 package com.Reddit.Application.Service;
 
+import com.Reddit.Application.Entity.Media;
+import com.Reddit.Application.Entity.MediaType;
 import com.Reddit.Application.Entity.Post;
 import com.Reddit.Application.Repository.PostRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -13,8 +17,34 @@ public class PostService {
     @Autowired
     private PostRepository postRepository;
 
-    public Post createPost(Post post) {
-        return postRepository.save(post);
+    @Autowired
+    private CloudinaryService cloudinaryService;
+
+    public Post createPost(Post post, List<MultipartFile> files) {
+        if (files != null && files.size() > 5) {
+            throw new RuntimeException("Maximum 5 files allowed");
+        }
+        List<Media> mediaList = new ArrayList<>();
+        if (files != null) {
+            for (MultipartFile file : files) {
+                if (file.isEmpty()) continue;
+                String url = cloudinaryService.uploadFile(file);
+                String contentType = file.getContentType();
+                Media media = new Media();
+                media.setUrl(url);
+                media.setPost(post);
+                if (contentType != null && contentType.startsWith("image")) {
+                    media.setType(MediaType.IMAGE);
+                } else if (contentType != null && contentType.startsWith("video")) {
+                    media.setType(MediaType.VIDEO);
+                }
+                mediaList.add(media);
+            }
+        }
+        post.setMediaList(mediaList);
+        postRepository.save(post);
+
+        return post;
     }
 
     public List<Post> getAllPosts() {

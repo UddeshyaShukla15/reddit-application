@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -16,9 +17,11 @@ class PostController{
     @Autowired
     private PostService postService;
 
+
     @PostMapping("/save")
-    public String createPost(@ModelAttribute Post post) {
-        postService.createPost(post);
+    public String createPost(@ModelAttribute Post post,
+                             @RequestParam("files") List<MultipartFile> files) {
+        postService.createPost(post, files);
         return "redirect:/posts";
     }
 
