@@ -23,7 +23,7 @@ public class CommentService {
     @Autowired
     private UserRepository userRepository;
 
-    public Comment addComment(Long postId, String email, String text) {
+    public Comment addComment(Long postId, String email, String text, Long parentId) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
@@ -34,6 +34,12 @@ public class CommentService {
         comment.setText(text);
         comment.setUser(user);
         comment.setPost(post);
+
+        if (parentId != null) {
+            Comment parent = commentRepository.findById(parentId)
+                    .orElseThrow(() -> new RuntimeException("Parent comment not found"));
+            comment.setParent(parent);
+        }
 
         return commentRepository.save(comment);
     }
@@ -47,13 +53,19 @@ public class CommentService {
     }
 
     public void deleteComment(Long commentId) {
-        if (!commentRepository.existsById(commentId)) {
-            throw new RuntimeException("Comment not found");
-        }
-        commentRepository.deleteById(commentId);
+        Comment comment = commentRepository.findById(commentId)
+                .orElseThrow(() -> new RuntimeException("Comment not found"));
+
+        commentRepository.delete(comment);
     }
 
     public List<Comment> getCommentsByPostId(Long postId) {
-        return commentRepository.findByPostIdOrderByCreatedAtDesc(postId);
+        return commentRepository.findByPostIdAndParentIsNullOrderByCreatedAtDesc(postId);
+    }
+
+
+    public Comment getById(Long commentId) {
+        return commentRepository.findById(commentId)
+                .orElseThrow(() -> new RuntimeException("Comment not found"));
     }
 }

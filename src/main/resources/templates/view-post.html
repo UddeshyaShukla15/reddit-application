@@ -4,17 +4,347 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="${post.title} + ' — Post'">View Post</title>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:
-    wght@400;500&display=swap" rel="stylesheet" th:href="@{/css/view-post.css}">
+
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --danger: #ef4444;
+            --danger-bg: #fef2f2;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --bg-body: #f3f4f6;
+            --bg-card: #ffffff;
+            --border-color: #e5e7eb;
+        }
+
+        body {
+            font-family: 'IBM Plex Sans', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.5;
+        }
+
+        .back-bar {
+            max-width: 800px;
+            margin: 0 auto 20px auto;
+        }
+
+        .back-bar a {
+            text-decoration: none;
+            color: var(--text-muted);
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .back-bar a:hover {
+            color: var(--primary);
+        }
+
+        /* --- Post Card --- */
+        .post-card {
+            max-width: 800px;
+            margin: 0 auto;
+            background: var(--bg-card);
+            display: flex;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .vote-col {
+            background: #f8fafc;
+            width: 48px;
+            padding: 16px 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            border-right: 1px solid var(--border-color);
+        }
+
+        .vote-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.2rem;
+            color: #cbd5e1;
+            transition: color 0.2s;
+        }
+
+        .vote-btn:hover { color: var(--primary); }
+        .vote-count { font-weight: 600; font-size: 0.9rem; }
+
+        .post-main {
+            flex: 1;
+            padding: 24px;
+        }
+
+        .post-meta {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .post-type-badge {
+            background: #eef2ff;
+            color: var(--primary);
+            padding: 2px 8px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            font-weight: 600;
+            font-size: 0.75rem;
+        }
+
+        .post-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+            color: #111827;
+        }
+
+        .post-content { margin-bottom: 20px; }
+
+        /* Media Gallery */
+        .media-gallery {
+            display: grid;
+            gap: 8px;
+            margin: 20px 0;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .media-gallery img, .media-gallery video {
+            width: 100%;
+            height: auto;
+            object-fit: cover;
+        }
+        .media-gallery.two { grid-template-columns: 1fr 1fr; }
+        .media-gallery.multi { grid-template-columns: 1fr 1fr; grid-template-rows: 200px 200px; }
+
+        .post-actions {
+            display: flex;
+            gap: 16px;
+            margin-top: 24px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .action-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .action-btn svg { width: 18px; height: 18px; }
+        .action-btn:hover { color: var(--primary); }
+        .action-btn.danger:hover { color: var(--danger); }
+
+        /* --- Comments Section --- */
+        .comments-section {
+            margin-top: 40px;
+        }
+
+        .comments-heading {
+            font-size: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .comments-count {
+            background: #f3f4f6;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        /* Comment Forms */
+        .comment-form-main { margin-bottom: 30px; }
+        .comment-input {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 1rem;
+            margin-bottom: 12px;
+            box-sizing: border-box;
+        }
+        .comment-submit-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .comment-submit-btn:hover { background: var(--primary-hover); }
+
+        /* Comment List & Threading */
+        .comment-item {
+            margin-bottom: 24px;
+        }
+
+        .comment-card {
+            background: #fff;
+            padding: 12px 16px;
+            border-radius: 8px;
+            transition: background 0.2s;
+            position: relative;
+        }
+        .comment-card:hover { background: #fafafa; }
+
+        .comment-meta {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+        }
+
+        .user-avatar {
+            width: 28px;
+            height: 28px;
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.75rem;
+        }
+
+        .comment-author { font-weight: 600; color: var(--text-main); }
+        .comment-date { color: var(--text-muted); }
+
+        .comment-body {
+            font-size: 0.95rem;
+            color: #374151;
+            margin-bottom: 10px;
+            white-space: pre-wrap;
+        }
+
+        /* Comment Action Buttons */
+        .comment-actions {
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn-text {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            transition: 0.2s;
+        }
+
+        .btn-text svg { width: 14px; height: 14px; }
+        .btn-text:hover { background: #f3f4f6; color: var(--primary); }
+        .btn-text.danger:hover { background: var(--danger-bg); color: var(--danger); }
+
+        /* Reply Threading */
+        .replies-container {
+            margin-left: 20px;
+            padding-left: 20px;
+            border-left: 2px solid #e5e7eb;
+            margin-top: 10px;
+        }
+
+        .reply-card {
+            border: 1px solid transparent;
+            margin-top: 8px;
+        }
+
+        /* Inline Reply Form */
+        .reply-form {
+            margin-top: 12px;
+            background: #fff;
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .reply-form textarea {
+            width: 100%;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 10px;
+            font-family: inherit;
+            resize: vertical;
+            box-sizing: border-box;
+        }
+
+        .form-btns {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .btn-cancel {
+            background: #e5e7eb;
+            color: var(--text-main);
+            border: none;
+            padding: 6px 14px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        .btn-submit-small {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .alert {
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+        }
+        .alert.success { background: #dcfce7; color: #166534; }
+        .alert.error { background: #fee2e2; color: #991b1b; }
+    </style>
 </head>
 <body>
 
 <div class="back-bar">
-    <a th:href="@{/posts}">← Back to Posts</a>
+    <a th:href="@{/posts}">← Back to Feed</a>
 </div>
 
 <div class="post-card" th:if="${post != null}">
-
     <div class="vote-col">
         <button class="vote-btn" title="Upvote">▲</button>
         <span class="vote-count">0</span>
@@ -22,110 +352,133 @@
     </div>
 
     <div class="post-main">
-
         <div class="post-meta">
             <span>Posted</span>
             <span th:text="${#temporals.format(post.createdAt, 'MMMM d, yyyy · HH:mm')}"></span>
             <span class="post-type-badge" th:text="${post.postType}"></span>
         </div>
 
-        <div class="post-title" th:text="${post.title}"></div>
+        <div class="post-title" th:text="${post.title}">Post Title</div>
 
-        <!-- ── TEXT content ── -->
         <div class="post-content"
-             th:if="${post.postType != null && post.postType.name() == 'TEXT' && post.content != null &&
-             !#strings.isEmpty(post.content)}"
+             th:if="${post.postType != null && post.postType.name() == 'TEXT' && post.content != null && !#strings.isEmpty(post.content)}"
              th:utext="${post.content}"></div>
 
-        <!-- ── LINK content ── -->
-        <div class="post-link-box"
-             th:if="${post.postType != null && post.postType.name() == 'LINK' && post.linkURL != null}">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
-                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
-                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
-            </svg>
-            <div>
-                <a th:href="${post.linkURL}" target="_blank" rel="noopener" th:text="${post.linkURL}"></a>
-                <div class="post-link-meta">External link — opens in new tab</div>
-            </div>
+        <div class="post-link-box" th:if="${post.postType != null && post.postType.name() == 'LINK' && post.linkURL != null}">
+            <a th:href="${post.linkURL}" target="_blank" rel="noopener" th:text="${post.linkURL}"></a>
         </div>
 
-        <!-- ── MEDIA gallery ── -->
         <div th:if="${post.mediaList != null && !#lists.isEmpty(post.mediaList)}"
-             th:class="${#lists.size(post.mediaList) == 1 ? 'media-gallery single' :
-                         #lists.size(post.mediaList) == 2 ? 'media-gallery two' : 'media-gallery multi'}">
+             th:class="${#lists.size(post.mediaList) == 1 ? 'media-gallery single' : #lists.size(post.mediaList) == 2 ? 'media-gallery two' : 'media-gallery multi'}">
             <th:block th:each="media : ${post.mediaList}">
-                <img th:if="${media.type != null && media.type.name() == 'IMAGE'}"
-                     th:src="${media.url}" alt="Post image">
-                <video th:if="${media.type != null && media.type.name() == 'VIDEO'}"
-                       th:src="${media.url}" controls></video>
+                <img th:if="${media.type != null && media.type.name() == 'IMAGE'}" th:src="${media.url}" alt="Post image">
+                <video th:if="${media.type != null && media.type.name() == 'VIDEO'}" th:src="${media.url}" controls></video>
             </th:block>
         </div>
 
-        <!-- ── Actions ── -->
         <div class="post-actions">
             <a class="action-btn" th:href="@{/posts/edit/{id}(id=${post.id})}">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11
-                4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12
-                15l-4 1 1-4 9.5-9.5z"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                 Edit
             </a>
-            <a class="action-btn danger"
-               th:href="@{/posts/delete/{id}(id=${post.id})}"
-               onclick="return confirm('Delete this post permanently?')">
+            <a class="action-btn danger" th:href="@{/posts/delete/{id}(id=${post.id})}" onclick="return confirm('Delete post?')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
                 Delete
             </a>
         </div>
 
-        <!-- ── COMMENTS SECTION ── -->
         <div class="comments-section">
-
             <h3 class="comments-heading">
                 Comments
-                <span class="comments-count"
-                      th:text="${#lists.isEmpty(comments) ? '0' : #lists.size(comments)}">0</span>
+                <span class="comments-count" th:text="${#lists.isEmpty(comments) ? '0' : #lists.size(comments)}">0</span>
             </h3>
 
-            <!-- Flash messages -->
             <div class="alert success" th:if="${successMessage}" th:text="${successMessage}"></div>
-            <div class="alert error"   th:if="${errorMessage}"   th:text="${errorMessage}"></div>
+            <div class="alert error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
 
-            <!-- Add comment form -->
-            <form class="comment-form" th:action="@{/comments/save}" method="post">
+            <form class="comment-form-main" th:action="@{/comments/save}" method="post">
                 <input type="hidden" name="postId" th:value="${post.id}" />
-                <textarea name="text" class="comment-input"
-                          placeholder="What are your thoughts?" rows="3" required></textarea>
-                <button type="submit" class="comment-submit-btn">Add Comment</button>
+                <textarea name="text" class="comment-input" placeholder="What are your thoughts?" rows="3" required></textarea>
+                <button type="submit" class="comment-submit-btn">Post Comment</button>
             </form>
 
-            <!-- Comments list -->
             <div class="comments-list">
-                <div class="no-comments" th:if="${#lists.isEmpty(comments)}">
-                    No comments yet. Be the first to comment!
+                <div class="no-comments" th:if="${#lists.isEmpty(comments)}" style="color: var(--text-muted); text-align: center; padding: 20px;">
+                    No comments yet. Start the conversation!
                 </div>
-                <div class="comment-card" th:each="comment : ${comments}">
-                    <div class="comment-meta">
-                        <span class="comment-author" th:text="${comment.user.username}"></span>
-                        <span class="comment-date"
-                              th:text="${#temporals.format(comment.createdAt, 'MMM d, yyyy · HH:mm')}"></span>
-                    </div>
-                    <div class="comment-body" th:text="${comment.text}"></div>
-                    <div class="comment-actions">
-                        <a class="comment-action-btn"
-                           th:href="@{/comments/edit/{cid}(cid=${comment.id}, postId=${post.id})}">Edit</a>
-                        <a class="comment-action-btn danger"
-                           th:href="@{/comments/delete/{cid}(cid=${comment.id}, postId=${post.id})}"
-                           onclick="return confirm('Delete this comment?')">Delete</a>
-                    </div>
-                </div>
-            </div>
 
-        </div>
-        <!-- ── END COMMENTS ── -->
+                <div class="comment-item" th:each="comment : ${comments}">
+                    <div class="comment-card">
+                        <div class="comment-meta">
+                            <div class="user-avatar" th:text="${#strings.substring(comment.user.username,0,1)}">U</div>
+                            <span class="comment-author" th:text="${comment.user.username}">User</span>
+                            <span class="comment-date" th:text="${#temporals.format(comment.createdAt, 'MMM d, yyyy')}">Date</span>
+                        </div>
 
-    </div>
+                        <div class="comment-body" th:text="${comment.text}">Comment body text content...</div>
+
+                        <div class="comment-actions">
+                            <button type="button" class="btn-text" onclick="toggleReply(this)">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                                Reply
+                            </button>
+                            <a class="btn-text" th:href="@{/comments/edit/{id}(id=${comment.id}, postId=${post.id})}">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                Edit
+                            </a>
+                            <a class="btn-text danger" th:href="@{/comments/delete/{id}(id=${comment.id}, postId=${post.id})}" onclick="return confirm('Delete comment?')">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                                Delete
+                            </a>
+                        </div>
+
+                        <form class="reply-form" th:action="@{/comments/save}" method="post" style="display:none;">
+                            <input type="hidden" name="postId" th:value="${post.id}" />
+                            <input type="hidden" name="parentId" th:value="${comment.id}" />
+                            <textarea name="text" placeholder="Write a reply..." required></textarea>
+                            <div class="form-btns">
+                                <button type="button" class="btn-cancel" onclick="toggleReply(this)">Cancel</button>
+                                <button type="submit" class="btn-submit-small">Post Reply</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="replies-container" th:if="${comment.replies != null && !#lists.isEmpty(comment.replies)}">
+                        <div th:each="reply : ${comment.replies}" class="comment-card reply-card">
+                            <div class="comment-meta">
+                                <div class="user-avatar" style="width:20px; height:20px; font-size:0.6rem;" th:text="${#strings.substring(reply.user.username,0,1)}">R</div>
+                                <span class="comment-author" th:text="${reply.user.username}">Reply User</span>
+                                <span class="comment-date" th:text="${#temporals.format(reply.createdAt, 'MMM d')}">Date</span>
+                            </div>
+                            <div class="comment-body" th:text="${reply.text}">Nested reply content...</div>
+                            <div class="comment-actions">
+                                <a class="btn-text" th:href="@{/comments/edit/{id}(id=${reply.id}, postId=${post.id})}">Edit</a>
+                                <a class="btn-text danger" th:href="@{/comments/delete/{id}(id=${reply.id}, postId=${post.id})}" onclick="return confirm('Delete reply?')">Delete</a>
+                            </div>
+                        </div>
+                    </div>
+                </div> </div>
+        </div> </div>
 </div>
+
+<script>
+    /**
+     * Toggles the visibility of the reply form inside a comment card.
+     */
+    function toggleReply(element) {
+        const card = element.closest('.comment-card');
+        const form = card.querySelector('.reply-form');
+
+        if (form) {
+            const isHidden = form.style.display === "none" || form.style.display === "";
+            form.style.display = isHidden ? "block" : "none";
+
+            if (isHidden) {
+                form.querySelector('textarea').focus();
+            }
+        }
+    }
+</script>
 
 </body>
 </html>

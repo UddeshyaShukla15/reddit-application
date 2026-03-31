@@ -14,17 +14,17 @@ public class CommentController {
     @Autowired
     private CommentService commentService;
 
-    // Add a comment to a post
     @PostMapping("/save")
     public String addComment(
             @RequestParam("postId") Long postId,
             @RequestParam("text") String text,
+            @RequestParam(value = "parentId", required = false) Long parentId,
             HttpSession session,
             RedirectAttributes ra) {
 
         try {
             String email = (String) session.getAttribute("userEmail");
-            commentService.addComment(postId, email, text);
+            commentService.addComment(postId, email, text, parentId);
             ra.addFlashAttribute("successMessage", "Comment added!");
         } catch (RuntimeException ex) {
             ra.addFlashAttribute("errorMessage", ex.getMessage());
@@ -33,19 +33,20 @@ public class CommentController {
         return "redirect:/posts/" + postId;
     }
 
-    // Show edit form for a comment
     @GetMapping("/edit/{commentId}")
     public String showEditForm(
             @PathVariable Long commentId,
             @RequestParam("postId") Long postId,
             org.springframework.ui.Model model) {
 
-        model.addAttribute("commentId", commentId);
+        var comment = commentService.getById(commentId);
+
+        model.addAttribute("comment", comment);
         model.addAttribute("postId", postId);
+
         return "edit-comment";
     }
 
-    // Update a comment
     @PostMapping("/update/{commentId}")
     public String updateComment(
             @PathVariable Long commentId,
@@ -63,7 +64,6 @@ public class CommentController {
         return "redirect:/posts/" + postId;
     }
 
-    // Delete a comment
     @GetMapping("/delete/{commentId}")
     public String deleteComment(
             @PathVariable Long commentId,

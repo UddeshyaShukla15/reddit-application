@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Edit Comment</title>
+</head>
+<body>
+
+<h2>Edit Comment</h2>
+
+<!-- Flash Messages -->
+<div th:if="${errorMessage}" style="color:red;" th:text="${errorMessage}"></div>
+
+<form th:action="@{/comments/update/{id}(id=${comment.id})}" method="post">
+
+  <!-- Hidden Post ID -->
+  <input type="hidden" name="postId" th:value="${postId}" />
+
+  <!-- Comment Text -->
+  <textarea name="text" rows="4" cols="50" required
+            th:text="${comment.text}"></textarea>
+
+  <br><br>
+
+  <button type="submit">Update Comment</button>
+</form>
+
+<br>
+<a th:href="@{/posts/{id}(id=${postId})}">⬅ Back to Post</a>
+
+</body>
+</html>

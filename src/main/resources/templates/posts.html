@@ -6,7 +6,6 @@
     <title>Posts</title>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
           rel="stylesheet" th:href="@{/css/post.css}">
-
 </head>
 <body>
 
@@ -35,41 +34,17 @@
 
     <div class="post-card" th:each="post : ${posts}">
 
-        <div class="vote-col">
-            <button class="vote-btn"
-                    th:id="'upvote-btn-' + ${post.id}"
-                    th:attr="onclick=|vote(${post.id}, 1)|"
-                    th:classappend="${post.userVote == 1} ? 'active' : ''"
-                    title="Upvote">▲</button>
-
-            <span class="vote-count"
-                  th:id="'upvote-count-' + ${post.id}"
-                  th:text="${post.upvoteCount}">0</span>
-
-            <button class="vote-btn"
-                    th:id="'downvote-btn-' + ${post.id}"
-                    th:attr="onclick=|vote(${post.id}, -1)|"
-                    th:classappend="${post.userVote == -1} ? 'active' : ''"
-                    title="Downvote">▼</button>
-
-            <span class="vote-count"
-                  th:id="'downvote-count-' + ${post.id}"
-                  th:text="${post.downvoteCount}">0</span>
-        </div>
-
         <div class="post-body">
 
-            <div class="post-options">
+            <!-- ── Three-dot menu: only visible to post author ── -->
+            <div class="post-options"
+                 th:if="${sessionUserId != null && post.user != null && sessionUserId == post.user.id}">
                 <button class="menu-btn" onclick="toggleMenu(event, this)">&#8942;</button>
                 <div class="dropdown-menu">
-                    <a th:href="@{/posts/edit/{id}(id=${post.id})}">
-                        Edit Post
-                    </a>
+                    <a th:href="@{/posts/edit/{id}(id=${post.id})}">Edit Post</a>
                     <a th:href="@{/posts/delete/{id}(id=${post.id})}"
                        class="danger"
-                       onclick="return confirm('Delete this post permanently?')">
-                        Delete Post
-                    </a>
+                       onclick="return confirm('Delete this post permanently?')">Delete Post</a>
                 </div>
             </div>
 
@@ -103,35 +78,67 @@
                 </th:block>
             </div>
 
+            <!-- ── Bottom action bar: Votes | Comments | Share ── -->
             <div class="post-actions">
-                <a th:href="@{/posts/{id}(id=${post.id})}">
+
+                <!-- Voting -->
+                <div class="action-vote-group">
+                    <button class="vote-btn"
+                            th:id="'upvote-btn-' + ${post.id}"
+                            th:attr="onclick=|vote(${post.id}, 1)|"
+                            th:classappend="${post.userVote == 1} ? ' active' : ''"
+                            title="Upvote">▲</button>
+                    <span class="vote-count"
+                          th:id="'upvote-count-' + ${post.id}"
+                          th:text="${post.upvoteCount}">0</span>
+                    <button class="vote-btn"
+                            th:id="'downvote-btn-' + ${post.id}"
+                            th:attr="onclick=|vote(${post.id}, -1)|"
+                            th:classappend="${post.userVote == -1} ? ' active' : ''"
+                            title="Downvote">▼</button>
+                    <span class="vote-count"
+                          th:id="'downvote-count-' + ${post.id}"
+                          th:text="${post.downvoteCount}">0</span>
+                </div>
+
+                <!-- Comments -->
+                <a class="action-btn" th:href="@{/posts/{id}(id=${post.id})}">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                          stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                     </svg>
-                    View Comments
+                    Comments
                 </a>
+
+                <!-- Share -->
+                <button class="action-btn share-btn"
+                        th:attr="onclick=|sharePost(${post.id})|">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/>
+                        <circle cx="18" cy="19" r="3"/>
+                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+                    </svg>
+                    Share
+                </button>
+
             </div>
         </div>
     </div>
 </div>
 
+<!-- Toast notification -->
+<div class="share-toast" id="shareToast">Link copied!</div>
+
 <script>
     function toggleMenu(event, button) {
         event.stopPropagation();
-
-        // Close other open menus
         document.querySelectorAll('.dropdown-menu').forEach(menu => {
-            if (menu !== button.nextElementSibling) {
-                menu.style.display = 'none';
-            }
+            if (menu !== button.nextElementSibling) menu.style.display = 'none';
         });
-
-        // Toggle the clicked menu
         const menu = button.nextElementSibling;
         menu.style.display = (menu.style.display === 'block') ? 'none' : 'block';
     }
 
-    // Close menu when clicking outside
     window.onclick = function(event) {
         if (!event.target.matches('.menu-btn')) {
             document.querySelectorAll('.dropdown-menu').forEach(menu => {
@@ -141,38 +148,33 @@
     }
 </script>
 
-<script>
+    function sharePost(postId) {
+        const url = window.location.origin + '/posts/' + postId;
+        navigator.clipboard.writeText(url).then(() => {
+            const toast = document.getElementById('shareToast');
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        });
+    }
+
     function vote(postId, value) {
         fetch("/vote", {
             method: "POST",
-            headers: {
-                "Content-Type": "application/x-www-form-urlencoded"
-            },
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
             body: `postId=${postId}&value=${value}`
         })
         .then(res => {
-            if (res.status === 401) {
-                alert("Please login first");
-                return null;
-            }
+            if (res.status === 401) { alert("Please login first"); return null; }
             return res.json();
         })
         .then(data => {
             if (!data) return;
-
-            // Update counts
             document.getElementById("upvote-count-" + postId).innerText = data.upvotes;
             document.getElementById("downvote-count-" + postId).innerText = data.downvotes;
-
-            // Update active state on buttons
             const upBtn = document.getElementById("upvote-btn-" + postId);
             const downBtn = document.getElementById("downvote-btn-" + postId);
-
-            // Reset both
             upBtn.classList.remove("active");
             downBtn.classList.remove("active");
-
-            // Highlight active vote
             if (data.userVote === 1) upBtn.classList.add("active");
             if (data.userVote === -1) downBtn.classList.add("active");
         })
