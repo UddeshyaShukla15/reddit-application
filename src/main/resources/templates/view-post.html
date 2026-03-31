@@ -31,7 +31,7 @@
 
         <div class="post-title" th:text="${post.title}"></div>
 
-        <!-- ── TEXT content (rich HTML stored in post.content) ── -->
+        <!-- ── TEXT content ── -->
         <div class="post-content"
              th:if="${post.postType != null && post.postType.name() == 'TEXT' && post.content != null &&
              !#strings.isEmpty(post.content)}"
@@ -50,7 +50,7 @@
             </div>
         </div>
 
-        <!-- ── MEDIA gallery (images/videos uploaded to Cloudinary) ── -->
+        <!-- ── MEDIA gallery ── -->
         <div th:if="${post.mediaList != null && !#lists.isEmpty(post.mediaList)}"
              th:class="${#lists.size(post.mediaList) == 1 ? 'media-gallery single' :
                          #lists.size(post.mediaList) == 2 ? 'media-gallery two' : 'media-gallery multi'}">
@@ -77,6 +77,53 @@
                 Delete
             </a>
         </div>
+
+        <!-- ── COMMENTS SECTION ── -->
+        <div class="comments-section">
+
+            <h3 class="comments-heading">
+                Comments
+                <span class="comments-count"
+                      th:text="${#lists.isEmpty(comments) ? '0' : #lists.size(comments)}">0</span>
+            </h3>
+
+            <!-- Flash messages -->
+            <div class="alert success" th:if="${successMessage}" th:text="${successMessage}"></div>
+            <div class="alert error"   th:if="${errorMessage}"   th:text="${errorMessage}"></div>
+
+            <!-- Add comment form -->
+            <form class="comment-form" th:action="@{/comments/save}" method="post">
+                <input type="hidden" name="postId" th:value="${post.id}" />
+                <textarea name="text" class="comment-input"
+                          placeholder="What are your thoughts?" rows="3" required></textarea>
+                <button type="submit" class="comment-submit-btn">Add Comment</button>
+            </form>
+
+            <!-- Comments list -->
+            <div class="comments-list">
+                <div class="no-comments" th:if="${#lists.isEmpty(comments)}">
+                    No comments yet. Be the first to comment!
+                </div>
+                <div class="comment-card" th:each="comment : ${comments}">
+                    <div class="comment-meta">
+                        <span class="comment-author" th:text="${comment.user.username}"></span>
+                        <span class="comment-date"
+                              th:text="${#temporals.format(comment.createdAt, 'MMM d, yyyy · HH:mm')}"></span>
+                    </div>
+                    <div class="comment-body" th:text="${comment.text}"></div>
+                    <div class="comment-actions">
+                        <a class="comment-action-btn"
+                           th:href="@{/comments/edit/{cid}(cid=${comment.id}, postId=${post.id})}">Edit</a>
+                        <a class="comment-action-btn danger"
+                           th:href="@{/comments/delete/{cid}(cid=${comment.id}, postId=${post.id})}"
+                           onclick="return confirm('Delete this comment?')">Delete</a>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+        <!-- ── END COMMENTS ── -->
+
     </div>
 </div>
 

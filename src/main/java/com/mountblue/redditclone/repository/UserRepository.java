@@ -7,9 +7,8 @@ import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<User, Long> {
 
-    // Optional: find by email only (useful for loginUser/signup validation)
     Optional<User> findByEmail(String email);
 
-    // Optional: find by username only
     Optional<User> findByUsername(String username);
+
 }
