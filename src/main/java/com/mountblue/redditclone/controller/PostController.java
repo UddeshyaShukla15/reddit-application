@@ -3,6 +3,7 @@ package com.mountblue.redditclone.controller;
 import com.mountblue.redditclone.entity.Post;
 import com.mountblue.redditclone.entity.User;
 import com.mountblue.redditclone.repository.UserRepository;
+import com.mountblue.redditclone.service.CommentService;
 import com.mountblue.redditclone.service.PostService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +26,9 @@ class PostController{
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private CommentService commentService;  // directly use Impl now
 
 //    @GetMapping("/")
 //    public  String home(){
@@ -94,6 +98,9 @@ class PostController{
         try {
             Post post = postService.getPostById(id);
             model.addAttribute("post", post);
+            // Fetch and pass comments for this post
+            model.addAttribute("comments", commentService.getCommentsByPostId(id));
+            model.addAttribute("newComment", "");
             return "view-post";
         } catch (RuntimeException ex) {
             return "redirect:/posts";
