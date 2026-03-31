@@ -56,4 +56,8 @@ public class Post {
 
     @OneToMany(mappedBy = "post", cascade = CascadeType.ALL)
     private List<Media> mediaList;
+
+    @ManyToOne
+    @JoinColumn(name = "subreddit_id")
+    private Subreddit subreddit;
 }
