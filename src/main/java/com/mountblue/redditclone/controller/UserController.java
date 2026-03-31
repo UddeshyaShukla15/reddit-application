@@ -42,7 +42,7 @@ public class UserController {
             System.out.println("ERROR: " + e.getMessage());
             model.addAttribute("error", "Invalid credentials");
 //            e.printStackTrace();
-            return "redirect:/posts";
+            return "/login";
         }
     }
 
