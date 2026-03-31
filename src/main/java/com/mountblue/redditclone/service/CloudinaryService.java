@@ -1,4 +1,4 @@
-package com.Reddit.Application.Service;
+package com.mountblue.redditclone.service;
 
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;

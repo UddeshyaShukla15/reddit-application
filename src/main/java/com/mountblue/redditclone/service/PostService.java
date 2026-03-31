@@ -24,50 +24,16 @@ public class PostService {
 
     @Autowired
     private UserRepository userRepository;
-//    public Post createPost(Post post, List<MultipartFile> files) {
-//        if (files != null && files.size() > 5) {
-//            throw new RuntimeException("Maximum 5 files allowed");
-//        }
-//        List<Media> mediaList = new ArrayList<>();
-//        if (files != null) {
-//            for (MultipartFile file : files) {
-//                if (file.isEmpty()) continue;
-//                String url = cloudinaryService.uploadFile(file);
-//                String contentType = file.getContentType();
-//                Media media = new Media();
-//                media.setUrl(url);
-//                media.setPost(post);
-//                if (contentType != null && contentType.startsWith("image")) {
-//                    media.setType(MediaType.IMAGE);
-//                } else if (contentType != null && contentType.startsWith("video")) {
-//                    media.setType(MediaType.VIDEO);
-//                }
-//                mediaList.add(media);
-//            }
-//        }
-//        post.setMediaList(mediaList);
-//        postRepository.save(post);
-//
-//        return post;
-//    }
-
 
     public Post createPost(Post post, List<MultipartFile> files, Long userId) {
-
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
-
-
         post.setUser(user);
-
         List<Media> mediaList = new ArrayList<>();
-
         if (files != null) {
             for (MultipartFile file : files) {
                 if (file.isEmpty()) continue;
-
                 String url = cloudinaryService.uploadFile(file);
-
                 Media media = new Media();
                 media.setUrl(url);
                 media.setPost(post);
@@ -82,9 +48,7 @@ public class PostService {
                 mediaList.add(media);
             }
         }
-
         post.setMediaList(mediaList);
-
         return postRepository.save(post);
     }
 

@@ -4,10 +4,10 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class redditclone {
+public class RedditCloneApplication {
 
 	public static void main(String[] args) {
-		SpringApplication.run(redditclone.class, args);
+		SpringApplication.run(RedditCloneApplication.class, args);
 	}
 
 }

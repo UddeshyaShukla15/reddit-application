@@ -25,13 +25,6 @@ class PostController{
         return "redirect:/posts/create";
     }
 
-//    @PostMapping("/save")
-//    public String createPost(@ModelAttribute Post post,
-//                             @RequestParam("files") List<MultipartFile> files) {
-//        postService.createPost(post, files);
-//        return "redirect:/posts";
-//    }
-
     @PostMapping("/save")
     public String createPost(
             @ModelAttribute Post post,
@@ -40,7 +33,6 @@ class PostController{
             RedirectAttributes ra) {
 
         try {
-            // Filter out empty file entries (browser sends an empty part when no files chosen)
             List<MultipartFile> realFiles = (files == null) ? Collections.emptyList()
                     : files.stream()
                     .filter(f -> f != null && !f.isEmpty())
@@ -50,23 +42,13 @@ class PostController{
 
             System.out.println("create post");
 
-            // After saving, redirect to the full post list.
-            // PostController.getAllPosts() puts List<Post> in model and returns "posts".
             return "redirect:/posts";
 
         } catch (RuntimeException ex) {
-            // On error: redirect back to create form with error message
             ra.addFlashAttribute("errorMessage", ex.getMessage());
             return "redirect:/posts/create";
         }
     }
-
-//    @GetMapping("/{id}")
-//    public String getPostById(@PathVariable Long id, Model model) {
-//        Post post = postService.getPostById(id);
-//        model.addAttribute("post", post);
-//        return "view-post";
-//    }
 
     @GetMapping("/{id}")
     public String getPostById(@PathVariable Long id, Model model) {
@@ -98,14 +80,6 @@ class PostController{
         model.addAttribute("post", post);
         return "edit-post";
     }
-
-//    @PostMapping("/update/{id}")
-//    public String updatePost(@PathVariable Long id,
-//                             @ModelAttribute Post post) {
-//        postService.updatePost(id, post);
-//        return "redirect:/posts";
-//    }
-
 
     @PostMapping("/update/{id}")
     public String updatePost(@PathVariable Long id,
