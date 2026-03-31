@@ -20,12 +20,42 @@
         border: 1px solid var(--border); overflow: hidden; display: flex; position: relative; }
         .post-card:hover { border-color: #818384; }
 
-        .vote-col { display: flex; flex-direction: column; align-items: center; padding: 8px 6px;
-        background: var(--surface2); gap: 4px; min-width: 40px; }
-        .vote-btn { background: none; border: none; cursor: pointer; color: var(--text-muted);
-        font-size: 18px; line-height: 1; padding: 2px 4px; border-radius: 2px; }
-        .vote-btn:hover { background: var(--border); color: var(--accent); }
-        .vote-count { font-size: 12px; font-weight: 700; font-family: 'IBM Plex Mono', monospace; }
+        /* REMOVE the old .vote-col styles and replace with these */
+
+        .post-card { background: var(--surface); border-radius: var(--radius); box-shadow: 0 1px 3px rgba(0,0,0,.07);
+        border: 1px solid var(--border); overflow: hidden; display: flex; position: relative; }
+        .post-card:hover { border-color: #818384; }
+
+        /* post-body takes full width now (no side vote-col) */
+        .post-body { flex: 1; padding: 10px 12px; min-width: 0; position: relative; }
+
+        /* Bottom action bar */
+        .post-actions { display: flex; align-items: center; gap: 4px; padding-top: 8px;
+        border-top: 1px solid var(--border); margin-top: 8px; }
+
+        .action-btn { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px;
+        border-radius: 2px; font-size: 12px; font-weight: 700; color: var(--text-muted);
+        text-decoration: none; border: none; background: none; cursor: pointer; font-family: inherit; }
+        .action-btn:hover { background: var(--surface2); color: var(--text-primary); }
+        .action-btn.danger:hover { background: #fde8ec; color: var(--danger); }
+
+        /* Inline vote group in action bar */
+        .action-vote-group { display: inline-flex; align-items: center; gap: 3px;
+        background: var(--surface2); border-radius: 20px; padding: 2px 8px; margin-right: 4px; }
+        .action-vote-group .vote-btn { background: none; border: none; cursor: pointer;
+        color: var(--text-muted); font-size: 14px; padding: 2px 4px; border-radius: 2px; }
+        .action-vote-group .vote-btn:hover { color: var(--accent); }
+        .action-vote-group .vote-btn.active { color: var(--accent); }
+        .action-vote-group .vote-count { font-size: 12px; font-weight: 700;
+        font-family: 'IBM Plex Mono', monospace; min-width: 16px; text-align: center; }
+
+        .share-btn { margin-left: auto; }
+
+        /* Toast */
+        .share-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(12px);
+        background: #1c1c1c; color: #fff; font-size: 13px; font-weight: 600; padding: 8px 20px;
+        border-radius: 20px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 999; }
+        .share-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
         /* Updated Post Body for Dropdown positioning */
         .post-body { flex: 1; padding: 10px 12px; min-width: 0; position: relative; }

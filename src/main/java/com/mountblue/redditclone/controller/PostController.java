@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/posts")
-class PostController{
+class PostController {
 
     @Autowired
     private PostService postService;
@@ -28,10 +28,7 @@ class PostController{
     private UserRepository userRepository;
 
     @Autowired
-    private CommentService commentService;  // directly use Impl now
-
-
-
+    private CommentService commentService;
 
     @PostMapping("/save")
     public String createPost(
@@ -41,14 +38,9 @@ class PostController{
             RedirectAttributes ra) {
 
         try {
-
             String email = (String) session.getAttribute("userEmail");
-            System.out.println(email);
-
             User user = userRepository.findByEmail(email)
                     .orElseThrow(() -> new RuntimeException("User not found"));
-
-
 
             List<MultipartFile> realFiles = (files == null) ? Collections.emptyList()
                     : files.stream()
@@ -56,7 +48,6 @@ class PostController{
                     .collect(Collectors.toList());
 
             postService.createPost(post, realFiles, user.getId());
-
             return "redirect:/posts";
 
         } catch (RuntimeException ex) {
@@ -66,13 +57,17 @@ class PostController{
     }
 
     @GetMapping("/{id}")
-    public String getPostById(@PathVariable Long id, Model model) {
+    public String getPostById(@PathVariable Long id, Model model, HttpSession session) {
         try {
             Post post = postService.getPostById(id);
             model.addAttribute("post", post);
-            // Fetch and pass comments for this post
             model.addAttribute("comments", commentService.getCommentsByPostId(id));
             model.addAttribute("newComment", "");
+
+            // Pass session user id so view-post can hide edit/delete for non-authors
+            Long sessionUserId = (Long) session.getAttribute("userId");
+            model.addAttribute("sessionUserId", sessionUserId);
+
             return "view-post";
         } catch (RuntimeException ex) {
             return "redirect:/posts";
@@ -81,12 +76,12 @@ class PostController{
 
     @GetMapping
     public String getAllPosts(Model model, HttpSession session) {
-
-
         List<Post> posts = postService.getAllPosts();
         model.addAttribute("posts", posts);
 
-        model.addAttribute("userId", session.getAttribute("userId"));
+        // Pass session user id so posts list can hide edit/delete for non-authors
+        Long sessionUserId = (Long) session.getAttribute("userId");
+        model.addAttribute("sessionUserId", sessionUserId);
 
         return "posts";
     }
