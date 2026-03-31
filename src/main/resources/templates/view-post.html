@@ -14,13 +14,6 @@
 </div>
 
 <div class="post-card" th:if="${post != null}">
-
-    <div class="vote-col">
-        <button class="vote-btn" title="Upvote">▲</button>
-        <span class="vote-count">0</span>
-        <button class="vote-btn" title="Downvote">▼</button>
-    </div>
-
     <div class="post-main">
 
         <div class="post-meta">
@@ -62,36 +55,61 @@
             </th:block>
         </div>
 
-        <!-- ── Actions ── -->
+        <!-- ── Bottom action bar: Votes | Edit/Delete (author only) | Share ── -->
         <div class="post-actions">
-            <a class="action-btn" th:href="@{/posts/edit/{id}(id=${post.id})}">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11
-                4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12
-                15l-4 1 1-4 9.5-9.5z"/></svg>
-                Edit
-            </a>
-            <a class="action-btn danger"
-               th:href="@{/posts/delete/{id}(id=${post.id})}"
-               onclick="return confirm('Delete this post permanently?')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
-                Delete
-            </a>
+
+            <!-- Voting -->
+            <div class="action-vote-group">
+                <button class="vote-btn" title="Upvote">▲</button>
+                <span class="vote-count">0</span>
+                <button class="vote-btn" title="Downvote">▼</button>
+            </div>
+
+            <!-- Edit / Delete — only shown to the post author -->
+            <th:block th:if="${sessionUserId != null && post.user != null && sessionUserId == post.user.id}">
+                <a class="action-btn" th:href="@{/posts/edit/{id}(id=${post.id})}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                    </svg>
+                    Edit
+                </a>
+                <a class="action-btn danger"
+                   th:href="@{/posts/delete/{id}(id=${post.id})}"
+                   onclick="return confirm('Delete this post permanently?')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="3 6 5 6 21 6"/>
+                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                        <path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/>
+                    </svg>
+                    Delete
+                </a>
+            </th:block>
+
+            <!-- Share -->
+            <button class="action-btn share-btn" onclick="sharePost()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/>
+                    <circle cx="18" cy="19" r="3"/>
+                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+                    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+                </svg>
+                Share
+            </button>
+
         </div>
 
         <!-- ── COMMENTS SECTION ── -->
         <div class="comments-section">
-
             <h3 class="comments-heading">
                 Comments
                 <span class="comments-count"
                       th:text="${#lists.isEmpty(comments) ? '0' : #lists.size(comments)}">0</span>
             </h3>
 
-            <!-- Flash messages -->
             <div class="alert success" th:if="${successMessage}" th:text="${successMessage}"></div>
             <div class="alert error"   th:if="${errorMessage}"   th:text="${errorMessage}"></div>
 
-            <!-- Add comment form -->
             <form class="comment-form" th:action="@{/comments/save}" method="post">
                 <input type="hidden" name="postId" th:value="${post.id}" />
                 <textarea name="text" class="comment-input"
@@ -99,7 +117,6 @@
                 <button type="submit" class="comment-submit-btn">Add Comment</button>
             </form>
 
-            <!-- Comments list -->
             <div class="comments-list">
                 <div class="no-comments" th:if="${#lists.isEmpty(comments)}">
                     No comments yet. Be the first to comment!
@@ -111,7 +128,9 @@
                               th:text="${#temporals.format(comment.createdAt, 'MMM d, yyyy · HH:mm')}"></span>
                     </div>
                     <div class="comment-body" th:text="${comment.text}"></div>
-                    <div class="comment-actions">
+                    <!-- Comment edit/delete only for comment author -->
+                    <div class="comment-actions"
+                         th:if="${sessionUserId != null && comment.user != null && sessionUserId == comment.user.id}">
                         <a class="comment-action-btn"
                            th:href="@{/comments/edit/{cid}(cid=${comment.id}, postId=${post.id})}">Edit</a>
                         <a class="comment-action-btn danger"
@@ -120,12 +139,24 @@
                     </div>
                 </div>
             </div>
-
         </div>
         <!-- ── END COMMENTS ── -->
 
     </div>
 </div>
+
+<!-- Toast notification -->
+<div class="share-toast" id="shareToast">Link copied!</div>
+
+<script>
+    function sharePost() {
+        navigator.clipboard.writeText(window.location.href).then(() => {
+            const toast = document.getElementById('shareToast');
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        });
+    }
+</script>
 
 </body>
 </html>
