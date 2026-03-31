@@ -61,14 +61,13 @@ public class PostService {
                 .orElseThrow(() -> new RuntimeException("Post not found"));
     }
 
-    public Post updatePost(Long id, Post updatedPost) {
+    public Post updatePost(Long id, String newContent) {
         Post existing = getPostById(id);
 
-        existing.setTitle(updatedPost.getTitle());
-        existing.setContent(updatedPost.getContent());
-        existing.setPostType(updatedPost.getPostType());
-        existing.setPublished(updatedPost.isPublished());
+        // Only update the body content
+        existing.setContent(newContent);
 
+        // Title, postType, and mediaList remain exactly as they were
         return postRepository.save(existing);
     }
 
