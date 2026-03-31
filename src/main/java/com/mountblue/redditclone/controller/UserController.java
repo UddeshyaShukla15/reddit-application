@@ -34,6 +34,7 @@ public class UserController {
 
             System.out.println(session.getAttribute("userEmail"));
 
+            session.setAttribute("userId", user.getId());
             System.out.println("DB password:" + user.getPassword());
             return "redirect:/posts";
 

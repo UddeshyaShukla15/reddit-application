@@ -56,4 +56,17 @@ public class Post {
 
     @OneToMany(mappedBy = "post", cascade = CascadeType.ALL)
     private List<Media> mediaList;
+
+    @Transient
+    private int upvoteCount;
+
+    @Transient
+    private int downvoteCount;
+
+    @Transient
+    private int userVote;
+
+    @OneToMany(mappedBy = "post", cascade = CascadeType.ALL)
+    private List<Vote> votes;
+
 }

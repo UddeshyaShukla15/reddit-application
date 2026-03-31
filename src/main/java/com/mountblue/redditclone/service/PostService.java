@@ -52,8 +52,29 @@ public class PostService {
         return postRepository.save(post);
     }
 
+//    public List<Post> getAllPosts() {
+//        return postRepository.findAll();
+//    }
+
+
     public List<Post> getAllPosts() {
-        return postRepository.findAll();
+        List<Post> posts = postRepository.findAll();
+
+        for (Post post : posts) {
+
+            int upvotes = (int) post.getVotes().stream()
+                    .filter(v -> v.getValue() == 1)
+                    .count();
+
+            int downvotes = (int) post.getVotes().stream()
+                    .filter(v -> v.getValue() == -1)
+                    .count();
+
+            post.setUpvoteCount(upvotes);
+            post.setDownvoteCount(downvotes);
+        }
+
+        return posts;
     }
 
     public Post getPostById(Long id) {

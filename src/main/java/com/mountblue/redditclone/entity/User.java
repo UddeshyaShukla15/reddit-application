@@ -33,4 +33,9 @@ public class User {
     @NotBlank(message = "Password cannot be empty")
     private String password;
 
+    @OneToMany(mappedBy = "user")
+    private List<Post> post;
+
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL)
+    private List<Vote> votes;
 }
