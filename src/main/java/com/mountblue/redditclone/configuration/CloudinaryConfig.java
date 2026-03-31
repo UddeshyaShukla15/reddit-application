@@ -1,4 +1,4 @@
-package com.Reddit.Application.Configuration;
+package com.mountblue.redditclone.configuration;
 
 import com.cloudinary.Cloudinary;
 import org.springframework.context.annotation.Bean;

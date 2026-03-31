@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Edit Post</title>
+  <style>
+    :root {
+        --bg-light: #DAE0E6;
+        --surface: #FFFFFF;
+        --border: #EDEFF1;
+        --text-main: #1c1c1c;
+        --accent: #0079D3;
+    }
+
+    body {
+        margin: 0;
+        background-color: var(--bg-light);
+        font-family: 'IBM Plex Sans', sans-serif;
+        padding: 40px 20px;
+    }
+
+    .editor-card {
+        margin: 0 auto;
+        max-width: 740px;
+        background: white;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+    }
+
+    .tb-btn {
+        background: none;
+        border: none;
+        cursor: pointer;
+        padding: 4px 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 2px;
+    }
+
+    .tb-btn:hover { background: #E3E6E8; }
+
+    .content-editor {
+        border: 1px solid var(--border);
+        min-height: 250px;
+        padding: 12px;
+        outline: none;
+    }
+
+    .content-editor:empty:before {
+        content: attr(data-placeholder);
+        color: #878A8C;
+    }
+  </style>
+</head>
+<body>
+
+<div class="page-header" style="display: flex; justify-content: space-between; align-items: center; margin: 0 auto 20px; max-width: 740px;">
+  <div style="display: flex; align-items: center; gap: 10px;">
+    <h1 style="font-size: 18px; margin: 0;">Edit Post</h1>
+    <span style="color: #EDEFF1;">|</span>
+    <small style="color: #787C7E;">u/Uddeshya_Shukla</small>
+  </div>
+  <a th:href="@{/posts}" style="text-decoration: none; color: var(--accent); font-weight: 700; font-size: 14px;">
+    ← View all posts
+  </a>
+</div>
+
+<div class="editor-card">
+  <form th:action="@{/posts/update/{id}(id=${post.id})}" th:object="${post}" method="post">
+
+    <div class="field-group" style="padding: 16px; border-bottom: 1px solid var(--border);">
+      <div class="title-wrap">
+        <h2 style="font-size: 18px; margin: 0; color: var(--text-main);" th:text="${post.title}">Post Title</h2>
+      </div>
+    </div>
+
+    <div class="global-editor-wrap" style="padding: 16px;">
+      <div class="toolbar" style="background: #F6F7F8; border: 1px solid var(--border); border-bottom: none; padding: 8px; display: flex; gap: 12px; align-items: center;">
+
+        <button type="button" class="tb-btn" onclick="fmt('bold')" title="Bold"><b>B</b></button>
+        <button type="button" class="tb-btn" onclick="fmt('italic')" title="Italic"><i>i</i></button>
+
+        <div style="border-left: 1px solid var(--border); height: 18px;"></div>
+
+        <button type="button" class="tb-btn" onclick="fmt('formatBlock','h2')">h1</button>
+        <button type="button" class="tb-btn" onclick="const url=prompt('Enter URL'); if(url) fmt('createLink', url)">🔗</button>
+
+        <button type="button" class="tb-btn" onclick="document.getElementById('inlineImgInput').click()">🖼️</button>
+        <button type="button" class="tb-btn" onclick="document.getElementById('inlineVidInput').click()">🎥</button>
+
+        <div style="border-left: 1px solid var(--border); height: 18px;"></div>
+
+        <button type="button" class="tb-btn" onclick="fmt('insertUnorderedList')">•☰</button>
+        <button type="button" class="tb-btn" onclick="fmt('insertOrderedList')">1☰</button>
+
+        <input type="file" id="inlineImgInput" accept="image/*" style="display:none" onchange="handleInlineMedia(this, 'IMAGE')">
+        <input type="file" id="inlineVidInput" accept="video/*" style="display:none" onchange="handleInlineMedia(this, 'VIDEO')">
+      </div>
+
+      <div class="content-editor" id="contentEditor"
+           contenteditable="true"
+           data-placeholder="Body text (optional)"
+           th:utext="${post.content}">
+      </div>
+
+      <input type="hidden" id="contentHidden" name="content">
+    </div>
+
+    <div style="display: flex; justify-content: flex-end; gap: 10px; padding: 16px; background: #F6F7F8; border-top: 1px solid var(--border); border-radius: 0 0 8px 8px;">
+      <button type="button" onclick="history.back()" style="padding: 8px 20px; border-radius: 20px; border: 1px solid var(--accent); background: white; color: var(--accent); cursor: pointer; font-weight: 700;">Cancel</button>
+      <button type="submit" onclick="syncContentBeforeSubmit()" style="padding: 8px 20px; border-radius: 20px; border: none; background: var(--accent); color: white; cursor: pointer; font-weight: 700;">Save Edits</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  function fmt(command, value = null) {
+      document.execCommand(command, false, value);
+      document.getElementById('contentEditor').focus();
+  }
+
+  function handleInlineMedia(input, type) {
+      if (input.files && input.files[0]) {
+          const reader = new FileReader();
+          reader.onload = function(e) {
+              const editor = document.getElementById('contentEditor');
+              editor.focus();
+              let element = type === 'IMAGE'
+                  ? `<img src="${e.target.result}" style="max-width: 100%; margin: 10px 0;">`
+                  : `<video src="${e.target.result}" controls style="max-width: 100%; margin: 10px 0;"></video>`;
+              document.execCommand('insertHTML', false, element + '<br>');
+          };
+          reader.readAsDataURL(input.files[0]);
+      }
+      input.value = '';
+  }
+
+  function syncContentBeforeSubmit() {
+      document.getElementById('contentHidden').value = document.getElementById('contentEditor').innerHTML;
+  }
+</script>
+
+</body>
+</html>

@@ -83,14 +83,17 @@ class PostController{
 
     @PostMapping("/update/{id}")
     public String updatePost(@PathVariable Long id,
-                             @ModelAttribute Post post,
+                             @RequestParam("content") String content,
                              RedirectAttributes ra) {
         try {
-            postService.updatePost(id, post);
+            // We only pass the content to the service to ensure other fields aren't touched
+            postService.updatePost(id, content);
+            ra.addFlashAttribute("successMessage", "Post updated successfully!");
+            return "redirect:/posts/" + id;
         } catch (RuntimeException ex) {
-            ra.addFlashAttribute("errorMessage", ex.getMessage());
+            ra.addFlashAttribute("errorMessage", "Could not update post: " + ex.getMessage());
+            return "redirect:/posts/edit/" + id;
         }
-        return "redirect:/posts/" + id;
     }
 
     @GetMapping("/delete/{id}")
