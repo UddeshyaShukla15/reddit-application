@@ -22,7 +22,9 @@ public class CloudinaryService {
             );
             return uploadResult.get("secure_url").toString();
         } catch (Exception e) {
+            e.printStackTrace();
             throw new RuntimeException("File upload failed");
         }
     }
 }
+
