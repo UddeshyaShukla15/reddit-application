@@ -1,0 +1,75 @@
+package com.mountblue.redditclone.controller;
+
+import com.mountblue.redditclone.entity.User;
+import com.mountblue.redditclone.service.UserService;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+
+@Controller
+public class UserController {
+
+    @Autowired
+    private UserService userService;
+
+    @GetMapping("/login")
+    public String loginPage() {
+        return "login";
+    }
+
+    @PostMapping("/loginUser")
+    public String login(
+            @RequestParam String emailOrUsername,
+            @RequestParam String password,
+            HttpSession session,
+            Model model) {
+
+        try {
+            User user = userService.loginUser(emailOrUsername, password);
+            if(user != null){
+                session.setAttribute("userEmail",user.getEmail());
+            }
+
+            System.out.println(session.getAttribute("userEmail"));
+
+            System.out.println("DB password:" + user.getPassword());
+            return "redirect:/posts";
+
+        } catch (Exception e) {
+            System.out.println("ERROR: " + e.getMessage());
+            model.addAttribute("error", "Invalid credentials");
+//            e.printStackTrace();
+            return "redirect:/posts";
+        }
+    }
+
+
+    @GetMapping("/register")
+    public String registerPage() {
+        return "register";
+    }
+
+    @PostMapping("/register")
+    public String registerUser(
+            @RequestParam String username,
+            @RequestParam String email,
+            @RequestParam String password,
+            Model model) {
+
+        try {
+            userService.registerUser(username, email, password);
+            return "login";
+        } catch (Exception e) {
+            model.addAttribute("error", e.getMessage());
+            return "register";
+        }
+    }
+
+    @GetMapping("/logout")
+    public String logout(HttpSession session) {
+        session.invalidate();
+        return "redirect:/login";
+    }
+}

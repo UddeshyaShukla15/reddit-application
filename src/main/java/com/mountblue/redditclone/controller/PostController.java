@@ -1,7 +1,10 @@
 package com.mountblue.redditclone.controller;
 
 import com.mountblue.redditclone.entity.Post;
+import com.mountblue.redditclone.entity.User;
+import com.mountblue.redditclone.repository.UserRepository;
 import com.mountblue.redditclone.service.PostService;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -20,27 +23,63 @@ class PostController{
     @Autowired
     private PostService postService;
 
-    @GetMapping("/")
-    public  String home(){
-        return "redirect:/posts/create";
-    }
+    @Autowired
+    private UserRepository userRepository;
+
+//    @GetMapping("/")
+//    public  String home(){
+//        return "redirect:/posts/create";
+//    }
+
+//    @PostMapping("/save")
+//    public String createPost(
+//            @ModelAttribute Post post,
+//            @RequestParam(value = "files", required = false) List<MultipartFile> files,
+//            @RequestParam("userId") Long userId,
+//            RedirectAttributes ra) {
+//
+//        try {
+//            List<MultipartFile> realFiles = (files == null) ? Collections.emptyList()
+//                    : files.stream()
+//                    .filter(f -> f != null && !f.isEmpty())
+//                    .collect(Collectors.toList());
+//
+//            postService.createPost(post, realFiles, userId);
+//
+//            System.out.println("create post");
+//
+//            return "redirect:/posts";
+//
+//        } catch (RuntimeException ex) {
+//            ra.addFlashAttribute("errorMessage", ex.getMessage());
+//            return "redirect:/posts/create";
+//        }
+//    }
+
 
     @PostMapping("/save")
     public String createPost(
             @ModelAttribute Post post,
             @RequestParam(value = "files", required = false) List<MultipartFile> files,
-            @RequestParam("userId") Long userId,
+            HttpSession session,
             RedirectAttributes ra) {
 
         try {
+
+            String email = (String) session.getAttribute("userEmail");
+            System.out.println(email);
+
+            User user = userRepository.findByEmail(email)
+                    .orElseThrow(() -> new RuntimeException("User not found"));
+
+
+
             List<MultipartFile> realFiles = (files == null) ? Collections.emptyList()
                     : files.stream()
                     .filter(f -> f != null && !f.isEmpty())
                     .collect(Collectors.toList());
 
-            postService.createPost(post, realFiles, userId);
-
-            System.out.println("create post");
+            postService.createPost(post, realFiles, user.getId());
 
             return "redirect:/posts";
 
@@ -55,16 +94,26 @@ class PostController{
         try {
             Post post = postService.getPostById(id);
             model.addAttribute("post", post);
-            return "view-post";   // → templates/view-post.html
+            return "view-post";
         } catch (RuntimeException ex) {
             return "redirect:/posts";
         }
     }
 
+//    @GetMapping
+//    public String getAllPosts(Model model) {
+//        List<Post> posts = postService.getAllPosts();
+//        model.addAttribute("posts", posts);
+//        return "posts";
+//    }
+
     @GetMapping
-    public String getAllPosts(Model model) {
+    public String getAllPosts(Model model, HttpSession session) {
+
+
         List<Post> posts = postService.getAllPosts();
         model.addAttribute("posts", posts);
+
         return "posts";
     }
 

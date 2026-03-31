@@ -31,13 +31,6 @@ public class User {
     private String email;
 
     @NotBlank(message = "Password cannot be empty")
-    @Pattern(
-            regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%?&])[A-Za-z\\d@$!%?&]{8,}$",
-            message = "Password must be at least 8 characters long and include uppercase, lowercase, " +
-                    "number, and special character"
-    )
     private String password;
 
-    @OneToMany(mappedBy = "user")
-    private List<Post> post;
 }
