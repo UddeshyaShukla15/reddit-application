@@ -5,6 +5,7 @@ import com.mountblue.redditclone.entity.User;
 import com.mountblue.redditclone.repository.SubredditRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Optional;
@@ -15,13 +16,32 @@ public class SubredditService {
     @Autowired
     private SubredditRepository subredditRepository;
 
-    public Subreddit createSubreddit(Subreddit subreddit, User user) {
+    @Autowired
+    private CloudinaryService cloudinaryService;
+
+    public Subreddit createSubreddit(Subreddit subreddit,
+                                     User user,
+                                     MultipartFile bannerFile,
+                                     MultipartFile logoFile,
+                                     List<String> categories) {
 
         if (subredditRepository.existsByName(subreddit.getName())) {
-            throw new RuntimeException("Subreddit already exists!");
+            throw new RuntimeException("A community with that name already exists.");
         }
 
         subreddit.setCreatedBy(user);
+        subreddit.setCategories(categories);
+
+        if (bannerFile != null && !bannerFile.isEmpty()) {
+            String bannerUrl = cloudinaryService.uploadFile(bannerFile);
+            subreddit.setBannerUrl(bannerUrl);
+        }
+
+        if (logoFile != null && !logoFile.isEmpty()) {
+            String logoUrl = cloudinaryService.uploadFile(logoFile);
+            subreddit.setLogoUrl(logoUrl);
+        }
+
         return subredditRepository.save(subreddit);
     }
 

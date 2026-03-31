@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Community</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #fff;
+            color: #1a1a1a;
+            padding: 40px 16px;
+        }
+
+        .container {
+            max-width: 560px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: #ff4500;
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: #888;
+            margin-bottom: 32px;
+        }
+
+        .error {
+            background: #fff0ee;
+            border: 1px solid #ff4500;
+            border-radius: 6px;
+            padding: 10px 14px;
+            color: #cc3700;
+            font-size: 13px;
+            margin-bottom: 20px;
+        }
+
+        .field {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #333;
+        }
+
+        input[type="text"],
+        textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: Arial, sans-serif;
+            color: #1a1a1a;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus,
+        textarea:focus {
+            border-color: #ff4500;
+        }
+
+        textarea { resize: vertical; }
+
+        .radio-group {
+            display: flex;
+            gap: 16px;
+        }
+
+        .radio-group label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 400;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        input[type="radio"] { accent-color: #ff4500; }
+
+        .checkbox-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .checkbox-group label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-weight: 400;
+            font-size: 13px;
+            cursor: pointer;
+            padding: 5px 12px;
+            border: 1px solid #ddd;
+            border-radius: 999px;
+            transition: all 0.15s;
+        }
+
+        .checkbox-group label:has(input:checked) {
+            border-color: #ff4500;
+            color: #ff4500;
+            background: #fff5f2;
+        }
+
+        input[type="checkbox"] { accent-color: #ff4500; }
+
+        input[type="file"] { font-size: 13px; color: #555; }
+
+        input[type="file"]::file-selector-button {
+            padding: 6px 14px;
+            background: #ff4500;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            margin-right: 10px;
+        }
+
+        input[type="file"]::file-selector-button:hover { background: #e03d00; }
+
+        .hint {
+            font-size: 12px;
+            color: #aaa;
+            margin-top: 4px;
+        }
+
+        hr { border: none; border-top: 1px solid #eee; margin: 24px 0; }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 28px;
+        }
+
+        .btn-cancel {
+            padding: 10px 20px;
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            color: #555;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .btn-cancel:hover { border-color: #aaa; color: #222; }
+
+        .btn-create {
+            padding: 10px 24px;
+            background: #ff4500;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 700;
+            color: #fff;
+            cursor: pointer;
+        }
+
+        .btn-create:hover { background: #e03d00; }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <h1>Create a Community</h1>
+    <p class="subtitle">Build a space around your interests.</p>
+
+    <div class="error" th:if="${error}" th:text="${error}"></div>
+
+    <form th:action="@{/subreddits/create}" th:object="${subreddit}" method="post" enctype="multipart/form-data">
+
+        <div class="field">
+            <label>Community Name *</label>
+            <input type="text" th:field="*{name}" placeholder="e.g. programming" maxlength="21" required>
+            <p class="hint">No spaces. Max 21 characters.</p>
+        </div>
+
+        <div class="field">
+            <label>Description</label>
+            <textarea th:field="*{description}" rows="4" placeholder="What is this community about?" maxlength="500"></textarea>
+        </div>
+
+        <hr>
+
+        <div class="field">
+            <label>Visibility</label>
+            <div class="radio-group">
+                <label><input type="radio" name="visibility" value="PUBLIC" checked> 🌐 Public</label>
+                <label><input type="radio" name="visibility" value="PRIVATE"> 🔒 Private</label>
+            </div>
+        </div>
+
+        <div class="field">
+            <label>Categories</label>
+            <div class="checkbox-group">
+                <label><input type="checkbox" name="categories" value="Technology"> Technology</label>
+                <label><input type="checkbox" name="categories" value="Gaming"> Gaming</label>
+                <label><input type="checkbox" name="categories" value="Science"> Science</label>
+                <label><input type="checkbox" name="categories" value="Sports"> Sports</label>
+                <label><input type="checkbox" name="categories" value="Music"> Music</label>
+                <label><input type="checkbox" name="categories" value="Art"> Art</label>
+                <label><input type="checkbox" name="categories" value="Finance"> Finance</label>
+                <label><input type="checkbox" name="categories" value="Health"> Health</label>
+                <label><input type="checkbox" name="categories" value="Education"> Education</label>
+                <label><input type="checkbox" name="categories" value="Food"> Food</label>
+                <label><input type="checkbox" name="categories" value="Travel"> Travel</label>
+                <label><input type="checkbox" name="categories" value="News"> News</label>
+            </div>
+        </div>
+
+        <hr>
+
+        <div class="field">
+            <label>Banner Image</label>
+            <input type="file" name="bannerFile" accept="image/*">
+            <p class="hint">Recommended: 1920×384px</p>
+        </div>
+
+        <div class="field">
+            <label>Community Logo</label>
+            <input type="file" name="logoFile" accept="image/*">
+            <p class="hint">Recommended: 256×256px</p>
+        </div>
+
+        <div class="actions">
+            <a th:href="@{/subreddits/list}" class="btn-cancel">Cancel</a>
+            <button type="submit" class="btn-create">Create Community</button>
+        </div>
+
+    </form>
+</div>
+</body>
+</html>

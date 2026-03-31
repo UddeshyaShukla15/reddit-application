@@ -35,6 +35,8 @@ public class UserController {
             System.out.println(session.getAttribute("userEmail"));
 
             session.setAttribute("userId", user.getId());
+            session.setAttribute("loggedInUser", user);
+
             System.out.println("DB password:" + user.getPassword());
             return "redirect:/posts";
 
@@ -42,7 +44,7 @@ public class UserController {
             System.out.println("ERROR: " + e.getMessage());
             model.addAttribute("error", "Invalid credentials");
 //            e.printStackTrace();
-            return "redirect:/posts";
+            return "login";
         }
     }
 
@@ -71,6 +73,6 @@ public class UserController {
     @GetMapping("/logout")
     public String logout(HttpSession session) {
         session.invalidate();
-        return "redirect:/login";
+        return "redirect:/posts";
     }
 }
