@@ -1,4 +1,4 @@
-package com.Reddit.Application.Entity;
+package com.mountblue.redditclone.entity;
 
 public enum PostType {
     TEXT,

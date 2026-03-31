@@ -1,11 +1,11 @@
-package com.Reddit.Application.Service;
+package com.mountblue.redditclone.service;
 
-import com.Reddit.Application.Entity.Media;
-import com.Reddit.Application.Entity.MediaType;
-import com.Reddit.Application.Entity.Post;
-import com.Reddit.Application.Entity.User;
-import com.Reddit.Application.Repository.PostRepository;
-import com.Reddit.Application.Repository.UserRepository;
+import com.mountblue.redditclone.entity.Media;
+import com.mountblue.redditclone.entity.MediaType;
+import com.mountblue.redditclone.entity.Post;
+import com.mountblue.redditclone.entity.User;
+import com.mountblue.redditclone.repository.PostRepository;
+import com.mountblue.redditclone.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;

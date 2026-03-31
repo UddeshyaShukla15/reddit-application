@@ -1,7 +1,7 @@
-package com.Reddit.Application.Controller;
+package com.mountblue.redditclone.controller;
 
-import com.Reddit.Application.Entity.Post;
-import com.Reddit.Application.Service.PostService;
+import com.mountblue.redditclone.entity.Post;
+import com.mountblue.redditclone.service.PostService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
