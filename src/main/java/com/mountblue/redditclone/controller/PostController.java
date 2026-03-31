@@ -30,35 +30,7 @@ class PostController{
     @Autowired
     private CommentService commentService;  // directly use Impl now
 
-//    @GetMapping("/")
-//    public  String home(){
-//        return "redirect:/posts/create";
-//    }
 
-//    @PostMapping("/save")
-//    public String createPost(
-//            @ModelAttribute Post post,
-//            @RequestParam(value = "files", required = false) List<MultipartFile> files,
-//            @RequestParam("userId") Long userId,
-//            RedirectAttributes ra) {
-//
-//        try {
-//            List<MultipartFile> realFiles = (files == null) ? Collections.emptyList()
-//                    : files.stream()
-//                    .filter(f -> f != null && !f.isEmpty())
-//                    .collect(Collectors.toList());
-//
-//            postService.createPost(post, realFiles, userId);
-//
-//            System.out.println("create post");
-//
-//            return "redirect:/posts";
-//
-//        } catch (RuntimeException ex) {
-//            ra.addFlashAttribute("errorMessage", ex.getMessage());
-//            return "redirect:/posts/create";
-//        }
-//    }
 
 
     @PostMapping("/save")
@@ -107,19 +79,14 @@ class PostController{
         }
     }
 
-//    @GetMapping
-//    public String getAllPosts(Model model) {
-//        List<Post> posts = postService.getAllPosts();
-//        model.addAttribute("posts", posts);
-//        return "posts";
-//    }
-
     @GetMapping
     public String getAllPosts(Model model, HttpSession session) {
 
 
         List<Post> posts = postService.getAllPosts();
         model.addAttribute("posts", posts);
+
+        model.addAttribute("userId", session.getAttribute("userId"));
 
         return "posts";
     }
@@ -142,7 +109,6 @@ class PostController{
                              @RequestParam("content") String content,
                              RedirectAttributes ra) {
         try {
-            // We only pass the content to the service to ensure other fields aren't touched
             postService.updatePost(id, content);
             ra.addFlashAttribute("successMessage", "Post updated successfully!");
             return "redirect:/posts/" + id;
