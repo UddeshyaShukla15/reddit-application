@@ -1,4 +1,4 @@
-package com.mountblue.redditclone.controller;
+package com.mountblue.redditclone.restcontroller;
 
 import com.mountblue.redditclone.service.VoteService;
 import jakarta.servlet.http.HttpSession;

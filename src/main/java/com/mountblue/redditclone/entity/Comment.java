@@ -25,7 +25,7 @@ public class Comment {
     @Column(name = "body", columnDefinition = "TEXT", nullable = false)
     private String text;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
     private User user;
 
