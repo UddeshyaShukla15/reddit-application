@@ -68,14 +68,19 @@
                 <a th:href="${post.linkURL}" target="_blank" rel="noopener"
                    th:text="${post.linkURL}"></a>
             </div>
+            <div th:if="${post.mediaList != null && !#lists.isEmpty(post.mediaList)}"
+                 th:class="${#lists.size(post.mediaList) == 1 ? 'media-gallery single' :
+                #lists.size(post.mediaList) == 2 ? 'media-gallery two' :
+                'media-gallery multi'}">
 
-            <div class="post-media-thumb"
-                 th:if="${post.mediaList != null && !#lists.isEmpty(post.mediaList)}">
                 <th:block th:each="media, iter : ${post.mediaList}" th:if="${iter.index < 4}">
-                    <img th:if="${media.type != null && media.type.name() == 'IMAGE'}"
+
+                    <img th:if="${media.type.name() == 'IMAGE'}"
                          th:src="${media.url}" alt="media">
-                    <video th:if="${media.type != null && media.type.name() == 'VIDEO'}"
-                           th:src="${media.url}" muted></video>
+
+                    <video th:if="${media.type.name() == 'VIDEO'}"
+                           th:src="${media.url}" muted controls></video>
+
                 </th:block>
             </div>
 
