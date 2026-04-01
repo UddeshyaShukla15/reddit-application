@@ -60,12 +60,11 @@ class PostController {
     public String getPostById(@PathVariable Long id, Model model, HttpSession session) {
         try {
             Post post = postService.getPostById(id);
+            Long sessionUserId = (Long) session.getAttribute("userId");
+
             model.addAttribute("post", post);
             model.addAttribute("comments", commentService.getCommentsByPostId(id));
             model.addAttribute("newComment", "");
-
-            // Pass session user id so view-post can hide edit/delete for non-authors
-            Long sessionUserId = (Long) session.getAttribute("userId");
             model.addAttribute("sessionUserId", sessionUserId);
 
             return "view-post";
@@ -93,8 +92,19 @@ class PostController {
     }
 
     @GetMapping("/edit/{id}")
-    public String showEditForm(@PathVariable Long id, Model model) {
+    public String showEditForm(@PathVariable Long id, Model model, HttpSession session,
+                               RedirectAttributes ra) {
         Post post = postService.getPostById(id);
+        Long sessionUserId = (Long) session.getAttribute("userId");
+
+        // Block non-authors from accessing edit page directly via URL
+        if (sessionUserId == null || post.getUser() == null
+                || !sessionUserId.equals(post.getUser().getId())) {
+            ra.addFlashAttribute("errorMessage",
+                    "You are not authorized to edit this post.");
+            return "redirect:/posts/" + id;
+        }
+
         model.addAttribute("post", post);
         return "edit-post";
     }
@@ -102,19 +112,45 @@ class PostController {
     @PostMapping("/update/{id}")
     public String updatePost(@PathVariable Long id,
                              @RequestParam("content") String content,
+                             HttpSession session,
                              RedirectAttributes ra) {
         try {
+            Post post = postService.getPostById(id);
+            Long sessionUserId = (Long) session.getAttribute("userId");
+
+            // Block non-authors from submitting update directly
+            if (sessionUserId == null || post.getUser() == null
+                    || !sessionUserId.equals(post.getUser().getId())) {
+                ra.addFlashAttribute("errorMessage",
+                        "You are not authorized to edit this post.");
+                return "redirect:/posts/" + id;
+            }
+
             postService.updatePost(id, content);
-            ra.addFlashAttribute("successMessage", "Post updated successfully!");
+            ra.addFlashAttribute("successMessage",
+                    "Post updated successfully!");
             return "redirect:/posts/" + id;
+
         } catch (RuntimeException ex) {
-            ra.addFlashAttribute("errorMessage", "Could not update post: " + ex.getMessage());
+            ra.addFlashAttribute("errorMessage",
+                    "Could not update post: " + ex.getMessage());
             return "redirect:/posts/edit/" + id;
         }
     }
 
     @GetMapping("/delete/{id}")
-    public String deletePost(@PathVariable Long id) {
+    public String deletePost(@PathVariable Long id, HttpSession session, RedirectAttributes ra) {
+        Post post = postService.getPostById(id);
+        Long sessionUserId = (Long) session.getAttribute("userId");
+
+        // Block non-authors from deleting directly via URL
+        if (sessionUserId == null || post.getUser() == null
+                || !sessionUserId.equals(post.getUser().getId())) {
+            ra.addFlashAttribute("errorMessage",
+                    "You are not authorized to delete this post.");
+            return "redirect:/posts/" + id;
+        }
+
         postService.deletePost(id);
         return "redirect:/posts";
     }

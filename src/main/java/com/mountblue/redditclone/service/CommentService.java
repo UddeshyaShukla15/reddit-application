@@ -63,6 +63,10 @@ public class CommentService {
         return commentRepository.findByPostIdAndParentIsNullOrderByCreatedAtDesc(postId);
     }
 
+    // Returns total count of ALL comments including replies
+    public long getTotalCommentCount(Long postId) {
+        return commentRepository.countByPostId(postId);
+    }
 
     public Comment getById(Long commentId) {
         return commentRepository.findById(commentId)

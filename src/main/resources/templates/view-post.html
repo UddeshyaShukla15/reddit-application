@@ -390,7 +390,7 @@
         <div class="comments-section">
             <h3 class="comments-heading">
                 Comments
-                <span class="comments-count" th:text="${#lists.isEmpty(comments) ? '0' : #lists.size(comments)}">0</span>
+                <span class="comments-count" th:text="${totalCommentCount}">0</span>
             </h3>
 
             <div class="alert success" th:if="${successMessage}" th:text="${successMessage}"></div>
