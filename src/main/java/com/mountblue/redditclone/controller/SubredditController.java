@@ -42,7 +42,7 @@ public class SubredditController {
 
         try {
             subredditService.createSubreddit(subreddit, user, bannerFile, logoFile, categories);
-            return "redirect:/posts";
+            return "redirect:/subreddits/list";
         } catch (Exception e) {
             model.addAttribute("error", e.getMessage());
             model.addAttribute("subreddit", subreddit);

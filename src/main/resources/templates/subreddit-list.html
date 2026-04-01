@@ -1,0 +1,218 @@
+<!--<!DOCTYPE html>-->
+<!--<html lang="en">-->
+<!--<head>-->
+<!--    <meta charset="UTF-8">-->
+<!--    <title>Title</title>-->
+<!--</head>-->
+<!--<body>-->
+
+<!--</body>-->
+<!--</html>-->
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Communities</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #dae0e6;
+            color: #1a1a1a;
+            padding: 24px 16px;
+        }
+
+        .page-header {
+            max-width: 900px;
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .page-header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            color: #ff4500;
+        }
+
+        .btn-create {
+            padding: 9px 20px;
+            background: #ff4500;
+            color: #fff;
+            border: none;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .btn-create:hover { background: #e03d00; }
+
+        .grid {
+            max-width: 900px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #ccc;
+            text-decoration: none;
+            color: inherit;
+            display: flex;
+            flex-direction: column;
+            transition: border-color 0.15s;
+        }
+
+        .card:hover { border-color: #ff4500; }
+
+        .card-banner {
+            height: 72px;
+            background: #ff4500;
+            background-size: cover;
+            background-position: center;
+            position: relative;
+        }
+
+        .card-logo {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: 3px solid #fff;
+            background: #ff6534;
+            background-size: cover;
+            background-position: center;
+            position: absolute;
+            bottom: -20px;
+            left: 16px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .card-body {
+            padding: 28px 16px 16px;
+            flex: 1;
+        }
+
+        .card-name {
+            font-size: 15px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .card-name span {
+            color: #888;
+            font-weight: 400;
+            font-size: 13px;
+        }
+
+        .card-desc {
+            font-size: 13px;
+            color: #555;
+            margin-top: 6px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .card-footer {
+            padding: 10px 16px;
+            border-top: 1px solid #eee;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            font-size: 11px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: #f0f0f0;
+            color: #555;
+        }
+
+        .badge-public  { background: #e8f5e9; color: #2e7d32; }
+        .badge-private { background: #fce4ec; color: #c62828; }
+
+        .empty {
+            max-width: 900px;
+            margin: 60px auto;
+            text-align: center;
+            color: #888;
+        }
+
+        .empty h2 { font-size: 18px; margin-bottom: 8px; }
+        .empty p  { font-size: 14px; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="page-header">
+    <h1>Communities</h1>
+    <a th:href="@{/subreddits/create}" class="btn-create">+ Create Community</a>
+</div>
+
+<!-- Empty state -->
+<div class="empty" th:if="${#lists.isEmpty(subreddits)}">
+    <h2>No communities yet</h2>
+    <p>Be the first to create one!</p>
+    <a th:href="@{/subreddits/create}" class="btn-create">Create Community</a>
+</div>
+
+<!-- Grid of cards -->
+<div class="grid" th:unless="${#lists.isEmpty(subreddits)}">
+    <a th:each="sub : ${subreddits}"
+       th:href="@{/subreddits/{id}(id=${sub.id})}"
+       class="card">
+
+        <!-- Banner -->
+        <div class="card-banner"
+             th:style="${sub.bannerUrl != null} ? 'background-image: url(' + ${sub.bannerUrl} + ');' : ''">
+
+            <!-- Logo -->
+            <div class="card-logo"
+                 th:style="${sub.logoUrl != null} ? 'background-image: url(' + ${sub.logoUrl} + ');' : ''"
+                 th:text="${sub.logoUrl == null} ? ${#strings.substring(sub.name, 0, 1).toUpperCase()} : ''">
+            </div>
+        </div>
+
+        <div class="card-body">
+            <div class="card-name">
+                r/<th:block th:text="${sub.name}"></th:block>
+                <span th:if="${sub.createdBy != null}">
+                    &nbsp;by u/<th:block th:text="${sub.createdBy.username}"></th:block>
+                </span>
+            </div>
+            <p class="card-desc"
+               th:text="${sub.description != null and !sub.description.isEmpty()} ? ${sub.description} : 'No description provided.'">
+            </p>
+        </div>
+
+        <div class="card-footer">
+            <span class="badge badge-public"  th:if="${sub.visibility != null and sub.visibility.name() == 'PUBLIC'}">🌐 Public</span>
+            <span class="badge badge-private" th:if="${sub.visibility != null and sub.visibility.name() == 'PRIVATE'}">🔒 Private</span>
+
+            <span class="badge" th:each="cat : ${sub.categories}" th:text="${cat}"></span>
+        </div>
+
+    </a>
+</div>
+
+</body>
+</html>
