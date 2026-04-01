@@ -64,7 +64,6 @@ class PostController {
             model.addAttribute("comments", commentService.getCommentsByPostId(id));
             model.addAttribute("newComment", "");
 
-            // Pass session user id so view-post can hide edit/delete for non-authors
             Long sessionUserId = (Long) session.getAttribute("userId");
             model.addAttribute("sessionUserId", sessionUserId);
 

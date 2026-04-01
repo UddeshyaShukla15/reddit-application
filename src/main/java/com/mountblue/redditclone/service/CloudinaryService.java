@@ -13,18 +13,30 @@ public class CloudinaryService {
 
     @Autowired
     private Cloudinary cloudinary;
-
     public String uploadFile(MultipartFile file) {
         try {
+            String contentType = file.getContentType();
+
+            Map<String, Object> options;
+
+            if (contentType != null && contentType.startsWith("video")) {
+                options = ObjectUtils.asMap(
+                        "resource_type", "video"
+                );
+            } else {
+                options = ObjectUtils.emptyMap();
+            }
+
             Map uploadResult = cloudinary.uploader().upload(
-                    file.getBytes(),
-                    ObjectUtils.emptyMap()
+                    file.getInputStream(),
+                    options
             );
+
             return uploadResult.get("secure_url").toString();
+
         } catch (Exception e) {
             e.printStackTrace();
             throw new RuntimeException("File upload failed");
         }
     }
 }
-

@@ -2,6 +2,7 @@ package com.mountblue.redditclone.controller;
 
 import com.mountblue.redditclone.entity.Subreddit;
 import com.mountblue.redditclone.entity.User;
+import com.mountblue.redditclone.service.CategoryService;
 import com.mountblue.redditclone.service.SubredditService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,12 +20,16 @@ public class SubredditController {
     @Autowired
     private SubredditService subredditService;
 
+    @Autowired
+    private CategoryService categoryService;
+
     @GetMapping("/create")
     public String showCreateForm(HttpSession session, Model model) {
         User user = (User) session.getAttribute("loggedInUser");
         if (user == null) return "redirect:/login";
 
         model.addAttribute("subreddit", new Subreddit());
+        model.addAttribute("categories", categoryService.getAllCategories());
         return "create-subreddit";
     }
 
@@ -46,6 +51,7 @@ public class SubredditController {
         } catch (Exception e) {
             model.addAttribute("error", e.getMessage());
             model.addAttribute("subreddit", subreddit);
+            model.addAttribute("categories", categoryService.getAllCategories());
             return "create-subreddit";
         }
     }

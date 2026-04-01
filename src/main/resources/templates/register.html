@@ -1,44 +1,42 @@
-<!--<!DOCTYPE html>-->
-<!--<html lang="en">-->
-<!--<head>-->
-<!--    <meta charset="UTF-8">-->
-<!--    <title>Title</title>-->
-<!--</head>-->
-<!--<body>-->
-
-<!--</body>-->
-<!--</html>-->
-
-
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <title>Register</title>
+    <link rel="stylesheet" th:href="@{/css/register.css}">
 </head>
 <body>
 
-<h2>Register</h2>
+<div class="register-card">
 
-<form th:action="@{/register}" method="POST">
-    <div>
-        <label>Username:</label>
-        <input type="text" name="username" required />
+    <h2>Register</h2>
+
+    <form th:action="@{/register}" method="POST">
+        <div>
+            <label>Username:</label>
+            <input type="text" name="username" required />
+        </div>
+
+        <div>
+            <label>Email:</label>
+            <input type="email" name="email" required />
+        </div>
+
+        <div>
+            <label>Password:</label>
+            <input type="password" name="password" required />
+        </div>
+
+        <button type="submit">Register</button>
+    </form>
+
+    <p class="error-msg" th:if="${error}" th:text="${error}"></p>
+
+    <div class="register-footer">
+        Already have an account?
+        <a th:href="@{/login}">Login</a>
     </div>
 
-    <div>
-        <label>Email:</label>
-        <input type="email" name="email" required />
-    </div>
-
-    <div>
-        <label>Password:</label>
-        <input type="password" name="password" required />
-    </div>
-
-    <button type="submit">Register</button>
-</form>
-
-<p th:if="${error}" th:text="${error}" style="color:red;"></p>
+</div>
 
 </body>
 </html>

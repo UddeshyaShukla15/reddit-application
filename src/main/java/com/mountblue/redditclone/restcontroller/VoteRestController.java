@@ -1,4 +1,4 @@
-package com.mountblue.redditclone.controller;
+package com.mountblue.redditclone.restcontroller;
 
 import com.mountblue.redditclone.service.VoteService;
 import jakarta.servlet.http.HttpSession;
@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
 @RestController
-public class VoteController {
+public class VoteRestController {
 
     @Autowired
     private VoteService voteService;
