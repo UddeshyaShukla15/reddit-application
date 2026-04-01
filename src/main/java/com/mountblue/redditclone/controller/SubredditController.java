@@ -8,8 +8,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
-        import java.util.List;
+import java.util.List;
 
 @Controller
 @RequestMapping("/subreddits")
@@ -19,50 +20,47 @@ public class SubredditController {
     private SubredditService subredditService;
 
     @GetMapping("/create")
-    public String showCreateForm(Model model) {
+    public String showCreateForm(HttpSession session, Model model) {
+        User user = (User) session.getAttribute("loggedInUser");
+        if (user == null) return "redirect:/login";
+
         model.addAttribute("subreddit", new Subreddit());
         return "create-subreddit";
     }
 
-
     @PostMapping("/create")
     public String createSubreddit(
             @ModelAttribute Subreddit subreddit,
+            @RequestParam(value = "bannerFile", required = false) MultipartFile bannerFile,
+            @RequestParam(value = "logoFile",   required = false) MultipartFile logoFile,
+            @RequestParam(value = "categories", required = false) List<String> categories,
             HttpSession session,
             Model model) {
 
         User user = (User) session.getAttribute("loggedInUser");
-
-        if (user == null) {
-            return "redirect:/login";
-        }
+        if (user == null) return "redirect:/login";
 
         try {
-            subredditService.createSubreddit(subreddit, user);
-            return "redirect:/subreddits/list";
+            subredditService.createSubreddit(subreddit, user, bannerFile, logoFile, categories);
+            return "redirect:/posts";
         } catch (Exception e) {
             model.addAttribute("error", e.getMessage());
+            model.addAttribute("subreddit", subreddit);
             return "create-subreddit";
         }
     }
 
     @GetMapping("/list")
     public String listSubreddits(Model model) {
-
-        List<Subreddit> subreddits = subredditService.getAllSubreddits();
-        model.addAttribute("subreddits", subreddits);
-
+        model.addAttribute("subreddits", subredditService.getAllSubreddits());
         return "subreddit-list";
     }
 
     @GetMapping("/{id}")
     public String viewSubreddit(@PathVariable Long id, Model model) {
-
         Subreddit subreddit = subredditService.getSubredditById(id)
                 .orElseThrow(() -> new RuntimeException("Subreddit not found"));
-
         model.addAttribute("subreddit", subreddit);
-
         return "subreddit-view";
     }
 }

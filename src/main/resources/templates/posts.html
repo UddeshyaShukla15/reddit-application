@@ -11,8 +11,15 @@
 
 <div class="page-header">
     <h1>Posts</h1>
-    <a th:href="@{/posts/create}">+ Create Post</a>
+    <div style="display:flex; gap:10px;">
+        <a th:if="${session.userId == null}" th:href="@{/login}">Login</a>
+        <a th:if="${session.userId != null}" th:href="@{/logout}">Logout</a>
+        <a th:if="${session.userId != null}" th:href="@{/posts/create}">+ Create Post</a>
+        <a th:if="${session.userId != null}" th:href="@{/subreddits/create}">+ Create Community</a>
+    </div>
 </div>
+<input type="hidden" id="userId" th:value="${session.userId}" />
+
 
 <div class="post-list">
 
@@ -139,6 +146,7 @@
             });
         }
     }
+</script>
 
     function sharePost(postId) {
         const url = window.location.origin + '/posts/' + postId;
