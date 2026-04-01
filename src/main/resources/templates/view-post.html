@@ -10,145 +10,145 @@
 </head>
 <body>
 
-<div class="back-bar">
-    <a th:href="@{/posts}">← Back to Feed</a>
-</div>
-
-<div class="post-card" th:if="${post != null}">
-    <div class="vote-col">
-        <button class="vote-btn" title="Upvote">▲</button>
-        <span class="vote-count">0</span>
-        <button class="vote-btn" title="Downvote">▼</button>
+    <div class="back-bar">
+        <a th:href="@{/posts}">← Back to Feed</a>
     </div>
 
-    <div class="post-main">
-        <div class="post-meta">
-            <span>Posted</span>
-            <span th:text="${#temporals.format(post.createdAt, 'MMMM d, yyyy · HH:mm')}"></span>
-            <span class="post-type-badge" th:text="${post.postType}"></span>
+    <div class="post-card" th:if="${post != null}">
+        <div class="vote-col">
+            <button class="vote-btn" title="Upvote">▲</button>
+            <span class="vote-count">0</span>
+            <button class="vote-btn" title="Downvote">▼</button>
         </div>
 
-        <div class="post-title" th:text="${post.title}">Post Title</div>
+        <div class="post-main">
+            <div class="post-meta">
+                <span>Posted</span>
+                <span th:text="${#temporals.format(post.createdAt, 'MMMM d, yyyy · HH:mm')}"></span>
+                <span class="post-type-badge" th:text="${post.postType}"></span>
+            </div>
 
-        <div class="post-content"
-             th:if="${post.postType != null && post.postType.name() == 'TEXT' && post.content != null && !#strings.isEmpty(post.content)}"
-             th:utext="${post.content}"></div>
+            <div class="post-title" th:text="${post.title}">Post Title</div>
 
-        <div class="post-link-box" th:if="${post.postType != null && post.postType.name() == 'LINK' && post.linkURL != null}">
-            <a th:href="${post.linkURL}" target="_blank" rel="noopener" th:text="${post.linkURL}"></a>
-        </div>
+            <div class="post-content"
+                 th:if="${post.postType != null && post.postType.name() == 'TEXT' && post.content != null && !#strings.isEmpty(post.content)}"
+                 th:utext="${post.content}"></div>
 
-        <div th:if="${post.mediaList != null && !#lists.isEmpty(post.mediaList)}"
-             th:class="${#lists.size(post.mediaList) == 1 ? 'media-gallery single' : #lists.size(post.mediaList) == 2 ? 'media-gallery two' : 'media-gallery multi'}">
-            <th:block th:each="media : ${post.mediaList}">
-                <img th:if="${media.type != null && media.type.name() == 'IMAGE'}" th:src="${media.url}" alt="Post image">
-                <video th:if="${media.type != null && media.type.name() == 'VIDEO'}" th:src="${media.url}" controls></video>
-            </th:block>
-        </div>
+            <div class="post-link-box" th:if="${post.postType != null && post.postType.name() == 'LINK' && post.linkURL != null}">
+                <a th:href="${post.linkURL}" target="_blank" rel="noopener" th:text="${post.linkURL}"></a>
+            </div>
 
-        <div class="post-actions">
-            <a class="action-btn" th:href="@{/posts/edit/{id}(id=${post.id})}">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                Edit
-            </a>
-            <a class="action-btn danger" th:href="@{/posts/delete/{id}(id=${post.id})}" onclick="return confirm('Delete post?')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
-                Delete
-            </a>
-        </div>
+            <div th:if="${post.mediaList != null && !#lists.isEmpty(post.mediaList)}"
+                 th:class="${#lists.size(post.mediaList) == 1 ? 'media-gallery single' : #lists.size(post.mediaList) == 2 ? 'media-gallery two' : 'media-gallery multi'}">
+                <th:block th:each="media : ${post.mediaList}">
+                    <img th:if="${media.type != null && media.type.name() == 'IMAGE'}" th:src="${media.url}" alt="Post image">
+                    <video th:if="${media.type != null && media.type.name() == 'VIDEO'}" th:src="${media.url}" controls></video>
+                </th:block>
+            </div>
 
-        <div class="comments-section">
-            <h3 class="comments-heading">
-                Comments
-                <span class="comments-count" th:text="${#lists.isEmpty(comments) ? '0' : #lists.size(comments)}">0</span>
-            </h3>
+            <div class="post-actions">
+                <a class="action-btn" th:href="@{/posts/edit/{id}(id=${post.id})}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    Edit
+                </a>
+                <a class="action-btn danger" th:href="@{/posts/delete/{id}(id=${post.id})}" onclick="return confirm('Delete post?')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                    Delete
+                </a>
+            </div>
 
-            <div class="alert success" th:if="${successMessage}" th:text="${successMessage}"></div>
-            <div class="alert error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+            <div class="comments-section">
+                <h3 class="comments-heading">
+                    Comments
+                    <span class="comments-count" th:text="${#lists.isEmpty(comments) ? '0' : #lists.size(comments)}">0</span>
+                </h3>
 
-            <form class="comment-form-main" th:action="@{/comments/save}" method="post">
-                <input type="hidden" name="postId" th:value="${post.id}" />
-                <textarea name="text" class="comment-input" placeholder="What are your thoughts?" rows="3" required></textarea>
-                <button type="submit" class="comment-submit-btn">Post Comment</button>
-            </form>
+                <div class="alert success" th:if="${successMessage}" th:text="${successMessage}"></div>
+                <div class="alert error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
 
-            <div class="comments-list">
-                <div class="no-comments" th:if="${#lists.isEmpty(comments)}" style="color: var(--text-muted); text-align: center; padding: 20px;">
-                    No comments yet. Start the conversation!
-                </div>
+                <form class="comment-form-main" th:action="@{/comments/save}" method="post">
+                    <input type="hidden" name="postId" th:value="${post.id}" />
+                    <textarea name="text" class="comment-input" placeholder="What are your thoughts?" rows="3" required></textarea>
+                    <button type="submit" class="comment-submit-btn">Post Comment</button>
+                </form>
 
-                <div class="comment-item" th:each="comment : ${comments}">
-                    <div class="comment-card">
-                        <div class="comment-meta">
-                            <div class="user-avatar" th:text="${#strings.substring(comment.user.username,0,1)}">U</div>
-                            <span class="comment-author" th:text="${comment.user.username}">User</span>
-                            <span class="comment-date" th:text="${#temporals.format(comment.createdAt, 'MMM d, yyyy')}">Date</span>
-                        </div>
-
-                        <div class="comment-body" th:text="${comment.text}">Comment body text content...</div>
-
-                        <div class="comment-actions">
-                            <button type="button" class="btn-text" onclick="toggleReply(this)">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                                Reply
-                            </button>
-                            <a class="btn-text" th:href="@{/comments/edit/{id}(id=${comment.id}, postId=${post.id})}">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                                Edit
-                            </a>
-                            <a class="btn-text danger" th:href="@{/comments/delete/{id}(id=${comment.id}, postId=${post.id})}" onclick="return confirm('Delete comment?')">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
-                                Delete
-                            </a>
-                        </div>
-
-                        <form class="reply-form" th:action="@{/comments/save}" method="post" style="display:none;">
-                            <input type="hidden" name="postId" th:value="${post.id}" />
-                            <input type="hidden" name="parentId" th:value="${comment.id}" />
-                            <textarea name="text" placeholder="Write a reply..." required></textarea>
-                            <div class="form-btns">
-                                <button type="button" class="btn-cancel" onclick="toggleReply(this)">Cancel</button>
-                                <button type="submit" class="btn-submit-small">Post Reply</button>
-                            </div>
-                        </form>
+                <div class="comments-list">
+                    <div class="no-comments" th:if="${#lists.isEmpty(comments)}" style="color: var(--text-muted); text-align: center; padding: 20px;">
+                        No comments yet. Start the conversation!
                     </div>
 
-                    <div class="replies-container" th:if="${comment.replies != null && !#lists.isEmpty(comment.replies)}">
-                        <div th:each="reply : ${comment.replies}" class="comment-card reply-card">
+                    <div class="comment-item" th:each="comment : ${comments}">
+                        <div class="comment-card">
                             <div class="comment-meta">
-                                <div class="user-avatar" style="width:20px; height:20px; font-size:0.6rem;" th:text="${#strings.substring(reply.user.username,0,1)}">R</div>
-                                <span class="comment-author" th:text="${reply.user.username}">Reply User</span>
-                                <span class="comment-date" th:text="${#temporals.format(reply.createdAt, 'MMM d')}">Date</span>
+                                <div class="user-avatar" th:text="${#strings.substring(comment.user.username,0,1)}">U</div>
+                                <span class="comment-author" th:text="${comment.user.username}">User</span>
+                                <span class="comment-date" th:text="${#temporals.format(comment.createdAt, 'MMM d, yyyy')}">Date</span>
                             </div>
-                            <div class="comment-body" th:text="${reply.text}">Nested reply content...</div>
+
+                            <div class="comment-body" th:text="${comment.text}">Comment body text content...</div>
+
                             <div class="comment-actions">
-                                <a class="btn-text" th:href="@{/comments/edit/{id}(id=${reply.id}, postId=${post.id})}">Edit</a>
-                                <a class="btn-text danger" th:href="@{/comments/delete/{id}(id=${reply.id}, postId=${post.id})}" onclick="return confirm('Delete reply?')">Delete</a>
+                                <button type="button" class="btn-text" onclick="toggleReply(this)">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                                    Reply
+                                </button>
+                                <a class="btn-text" th:href="@{/comments/edit/{id}(id=${comment.id}, postId=${post.id})}">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                    Edit
+                                </a>
+                                <a class="btn-text danger" th:href="@{/comments/delete/{id}(id=${comment.id}, postId=${post.id})}" onclick="return confirm('Delete comment?')">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                                    Delete
+                                </a>
+                            </div>
+
+                            <form class="reply-form" th:action="@{/comments/save}" method="post" style="display:none;">
+                                <input type="hidden" name="postId" th:value="${post.id}" />
+                                <input type="hidden" name="parentId" th:value="${comment.id}" />
+                                <textarea name="text" placeholder="Write a reply..." required></textarea>
+                                <div class="form-btns">
+                                    <button type="button" class="btn-cancel" onclick="toggleReply(this)">Cancel</button>
+                                    <button type="submit" class="btn-submit-small">Post Reply</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="replies-container" th:if="${comment.replies != null && !#lists.isEmpty(comment.replies)}">
+                            <div th:each="reply : ${comment.replies}" class="comment-card reply-card">
+                                <div class="comment-meta">
+                                    <div class="user-avatar" style="width:20px; height:20px; font-size:0.6rem;" th:text="${#strings.substring(reply.user.username,0,1)}">R</div>
+                                    <span class="comment-author" th:text="${reply.user.username}">Reply User</span>
+                                    <span class="comment-date" th:text="${#temporals.format(reply.createdAt, 'MMM d')}">Date</span>
+                                </div>
+                                <div class="comment-body" th:text="${reply.text}">Nested reply content...</div>
+                                <div class="comment-actions">
+                                    <a class="btn-text" th:href="@{/comments/edit/{id}(id=${reply.id}, postId=${post.id})}">Edit</a>
+                                    <a class="btn-text danger" th:href="@{/comments/delete/{id}(id=${reply.id}, postId=${post.id})}" onclick="return confirm('Delete reply?')">Delete</a>
+                                </div>
                             </div>
                         </div>
-                    </div>
-                </div> </div>
-        </div> </div>
-</div>
+                    </div> </div>
+            </div> </div>
+    </div>
 
-<script>
-    /**
-     * Toggles the visibility of the reply form inside a comment card.
-     */
-    function toggleReply(element) {
-        const card = element.closest('.comment-card');
-        const form = card.querySelector('.reply-form');
+    <script>
+        /**
+         * Toggles the visibility of the reply form inside a comment card.
+         */
+        function toggleReply(element) {
+            const card = element.closest('.comment-card');
+            const form = card.querySelector('.reply-form');
 
-        if (form) {
-            const isHidden = form.style.display === "none" || form.style.display === "";
-            form.style.display = isHidden ? "block" : "none";
+            if (form) {
+                const isHidden = form.style.display === "none" || form.style.display === "";
+                form.style.display = isHidden ? "block" : "none";
 
-            if (isHidden) {
-                form.querySelector('textarea').focus();
+                if (isHidden) {
+                    form.querySelector('textarea').focus();
+                }
             }
         }
-    }
-</script>
+    </script>
 
-</body>
-</html>
+    </body>
+    </html>

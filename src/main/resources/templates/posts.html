@@ -37,7 +37,8 @@
 
             <!-- ── Three-dot menu: only visible to post author ── -->
             <div class="post-options"
-                 th:if="${sessionUserId != null && post.user != null && sessionUserId == post.user.id}">
+                 th:if="${sessionUserId != null && post.user != null &&
+                  sessionUserId.equals(post.user.id)}">
                 <button class="menu-btn" onclick="toggleMenu(event, this)">&#8942;</button>
                 <div class="dropdown-menu">
                     <a th:href="@{/posts/edit/{id}(id=${post.id})}">Edit Post</a>
@@ -106,6 +107,7 @@
                          stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                     </svg>
                     Comments
+                    <span class="comments-count" th:text="${totalCommentCount}">0</span>
                 </a>
 
                 <!-- Share -->
@@ -146,7 +148,6 @@
         }
     }
 </script>
-
 <script>
     function sharePost(postId) {
         const url = window.location.origin + '/posts/' + postId;
@@ -156,7 +157,8 @@
             setTimeout(() => toast.classList.remove('show'), 2000);
         });
     }
-
+</script>
+<script>
     function vote(postId, value) {
         fetch("/vote", {
             method: "POST",
