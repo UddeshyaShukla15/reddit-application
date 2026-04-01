@@ -1,0 +1,570 @@
+<!--<!DOCTYPE html>-->
+<!--<html xmlns:th="http://www.thymeleaf.org">-->
+<!--<head>-->
+<!--    <title>User Profile</title>-->
+<!--</head>-->
+<!--<body>-->
+
+<!--<h2 th:text="${user.username}"></h2>-->
+
+<!--<img th:src="${user.profileImageUrl}" width="150" alt="Profile Image"/>-->
+
+<!--<p><strong>Email:</strong> <span th:text="${user.email}"></span></p>-->
+
+<!--<p><strong>Bio:</strong></p>-->
+<!--<p th:text="${user.bio}"></p>-->
+
+<!--<p><strong>Joined:</strong>-->
+<!--    <span th:text="${#temporals.format(user.createdAt, 'dd MMM yyyy')}"></span>-->
+<!--</p>-->
+
+<!--<a href="/profile/edit">Edit Profile</a>-->
+
+<!--</body>-->
+<!--</html>-->
+
+
+
+
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${user.username} + ' • Reddit Clone'">User Profile</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --orange:       #FF4500;
+            --orange-light: #FF6534;
+            --orange-pale:  #FFF3EF;
+            --bg:           #DAE0E6;
+            --surface:      #FFFFFF;
+            --surface-2:    #F6F7F8;
+            --border:       #EDEFF1;
+            --text-primary: #1C1C1C;
+            --text-muted:   #878A8C;
+            --blue:         #0045AC;
+            --blue-hover:   #003D99;
+            --radius:       4px;
+            --radius-lg:    12px;
+        }
+
+        body {
+            font-family: 'IBM Plex Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        /* ─── NAV ─── */
+        nav {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            height: 48px;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            gap: 12px;
+            position: sticky; top: 0; z-index: 200;
+        }
+        .nav-logo { display:flex; align-items:center; gap:8px; text-decoration:none; }
+        .nav-logo svg { width:32px; height:32px; }
+        .nav-logo span { font-weight:700; font-size:17px; color:var(--text-primary); letter-spacing:-.4px; }
+
+        .search-bar {
+            flex: 1; max-width: 460px; margin: 0 auto;
+            display: flex; align-items: center;
+            background: var(--surface-2); border: 1px solid var(--border);
+            border-radius: 9999px; padding: 0 14px; gap: 8px; height: 36px;
+        }
+        .search-bar svg { width:16px; height:16px; color:var(--text-muted); flex-shrink:0; }
+        .search-bar input {
+            border:none; background:transparent; font-family:inherit;
+            font-size:13px; color:var(--text-primary); outline:none; width:100%;
+        }
+
+        .nav-right { display:flex; align-items:center; gap:10px; margin-left:auto; }
+        .nav-btn {
+            padding:6px 16px; border-radius:9999px; font-family:inherit;
+            font-size:13px; font-weight:700; cursor:pointer; text-decoration:none;
+            border:1px solid var(--orange); transition:background .15s;
+        }
+        .nav-btn.outline { background:transparent; color:var(--orange); }
+        .nav-btn.filled  { background:var(--orange); color:#fff; }
+        .nav-btn.outline:hover { background:var(--orange-pale); }
+        .nav-btn.filled:hover  { background:var(--orange-light); }
+
+        /* ─── PAGE LAYOUT ─── */
+        .page { max-width: 1100px; margin: 0 auto; padding: 24px 20px 48px; }
+        .layout { display: grid; grid-template-columns: 1fr 312px; gap: 24px; align-items: start; }
+
+        /* ─── PROFILE HEADER ─── */
+        .profile-header {
+            display: flex; align-items: center; gap: 16px; margin-bottom: 20px;
+        }
+        .avatar-wrap { position:relative; flex-shrink:0; }
+        .avatar-wrap img, .avatar-initials {
+            width: 72px; height: 72px; border-radius: 50%; object-fit: cover; display: block;
+        }
+        .avatar-initials {
+            background: var(--orange); display:flex; align-items:center;
+            justify-content:center; font-size:28px; font-weight:700; color:#fff;
+        }
+        .avatar-edit-btn {
+            position:absolute; bottom:0; right:0;
+            width:22px; height:22px; border-radius:50%;
+            background:var(--surface); border:1px solid var(--border);
+            display:flex; align-items:center; justify-content:center;
+            cursor:pointer; color:var(--text-muted); text-decoration:none;
+        }
+        .avatar-edit-btn svg { width:12px; height:12px; }
+        .profile-name-block h1 { font-size:22px; font-weight:700; letter-spacing:-.4px; }
+        .profile-name-block .handle { font-size:13px; color:var(--text-muted); margin-top:2px; }
+
+        /* ─── TABS ─── */
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid var(--border);
+            margin-bottom: 16px;
+            overflow-x: auto;
+            gap: 0;
+        }
+        .tab {
+            padding: 10px 18px; font-size: 14px; font-weight: 600;
+            color: var(--text-muted); border-bottom: 2px solid transparent;
+            cursor: pointer; white-space: nowrap; margin-bottom: -2px;
+            transition: color .15s;
+            background: none; border-top:none; border-left:none; border-right:none;
+            font-family: inherit;
+        }
+        .tab.active { color:var(--text-primary); border-bottom-color:var(--text-primary); }
+        .tab:hover:not(.active) { color:var(--text-primary); }
+
+        /* ─── FILTER ROW ─── */
+        .filter-row {
+            display:flex; align-items:center; justify-content:space-between;
+            background:var(--surface); border:1px solid var(--border);
+            border-radius:var(--radius-lg); padding:10px 16px;
+            margin-bottom:12px; cursor:pointer;
+        }
+        .filter-left { display:flex; align-items:center; gap:8px; font-size:14px; font-weight:500; }
+        .filter-left svg { width:18px; height:18px; color:var(--text-muted); }
+        .chevron { width:16px; height:16px; color:var(--text-muted); }
+
+        /* ─── ACTION ROW ─── */
+        .action-row { display:flex; align-items:center; gap:10px; margin-bottom:20px; }
+        .create-post-btn {
+            display:flex; align-items:center; gap:6px;
+            padding:8px 16px; border-radius:9999px;
+            border:1px solid var(--border); background:var(--surface);
+            font-family:inherit; font-size:13px; font-weight:700;
+            color:var(--text-primary); cursor:pointer; text-decoration:none;
+            transition:background .15s;
+        }
+        .create-post-btn:hover { background:var(--surface-2); }
+        .create-post-btn svg { width:16px; height:16px; }
+        .icon-btn {
+            width:36px; height:36px; border-radius:50%;
+            border:1px solid var(--border); background:var(--surface);
+            display:flex; align-items:center; justify-content:center;
+            cursor:pointer; color:var(--text-muted); transition:background .15s;
+        }
+        .icon-btn:hover { background:var(--surface-2); }
+        .icon-btn svg { width:16px; height:16px; }
+
+        /* ─── POST CARD ─── */
+        .post-card {
+            background:var(--surface); border:1px solid var(--border);
+            border-radius:var(--radius-lg); margin-bottom:10px; overflow:hidden;
+            transition:border-color .15s;
+        }
+        .post-card:hover { border-color:#c8cbcd; }
+        .post-inner { display:flex; }
+
+        .vote-col {
+            display:flex; flex-direction:column; align-items:center;
+            gap:2px; padding:8px 4px 8px 8px;
+            background:var(--surface-2); border-right:1px solid var(--border);
+            min-width:40px;
+        }
+        .vote-btn {
+            width:24px; height:24px; border:none; background:transparent;
+            cursor:pointer; border-radius:var(--radius);
+            display:flex; align-items:center; justify-content:center;
+            color:var(--text-muted); transition:color .1s, background .1s;
+        }
+        .vote-btn:hover { background:var(--border); }
+        .vote-btn.up:hover, .vote-btn.up.active { color:var(--orange); }
+        .vote-btn.down:hover { color:#7193FF; }
+        .vote-btn svg { width:16px; height:16px; }
+        .vote-count { font-size:11px; font-weight:700; color:var(--text-muted); }
+
+        .post-body { flex:1; padding:8px 12px; min-width:0; }
+        .post-meta {
+            font-size:12px; color:var(--text-muted);
+            display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:6px;
+        }
+        .post-subreddit { font-weight:700; color:var(--text-primary); text-decoration:none; font-size:12px; }
+        .post-subreddit:hover { text-decoration:underline; }
+        .post-title { font-size:15px; font-weight:600; line-height:1.4; margin-bottom:8px; }
+        .post-footer { display:flex; gap:4px; align-items:center; flex-wrap:wrap; }
+        .post-action {
+            display:flex; align-items:center; gap:4px;
+            font-size:12px; font-weight:600; color:var(--text-muted);
+            padding:5px 8px; border-radius:var(--radius);
+            border:none; background:transparent; cursor:pointer; font-family:inherit;
+            transition:background .1s, color .1s;
+        }
+        .post-action:hover { background:var(--surface-2); color:var(--text-primary); }
+        .post-action svg { width:15px; height:15px; }
+
+        /* ─── EMPTY STATE ─── */
+        .empty-state {
+            background:var(--surface); border:1px solid var(--border);
+            border-radius:var(--radius-lg); padding:60px 24px; text-align:center;
+        }
+        .empty-snoo { font-size:72px; margin-bottom:16px; }
+        .empty-state h3 { font-size:18px; font-weight:700; color:var(--text-primary); margin-bottom:8px; }
+        .empty-state p { font-size:14px; line-height:1.6; color:var(--text-muted); max-width:380px; margin:0 auto 20px; }
+        .empty-cta {
+            display:inline-block; padding:10px 24px; border-radius:9999px;
+            background:var(--blue); color:#fff; font-weight:700; font-size:14px;
+            text-decoration:none; cursor:pointer; transition:background .15s;
+        }
+        .empty-cta:hover { background:var(--blue-hover); }
+
+        /* ─── SIDEBAR ─── */
+        .sidebar-card {
+            background:var(--surface); border:1px solid var(--border);
+            border-radius:var(--radius-lg); overflow:hidden; margin-bottom:16px;
+        }
+        .sidebar-banner {
+            height:80px;
+            background:linear-gradient(180deg,#001f4d 0%,#00102a 100%);
+            position:relative;
+        }
+        .sidebar-banner-edit {
+            position:absolute; top:8px; right:8px;
+            width:28px; height:28px; border-radius:50%;
+            background:rgba(255,255,255,.18); border:none;
+            display:flex; align-items:center; justify-content:center;
+            cursor:pointer; color:#fff;
+        }
+        .sidebar-banner-edit svg { width:14px; height:14px; }
+
+        .sidebar-avatar-row {
+            padding: 0 16px;
+            margin-top: -28px;
+            margin-bottom: 0;
+        }
+        .sidebar-avatar-wrap img, .sidebar-avatar-initials {
+            width:56px; height:56px; border-radius:50%;
+            border:3px solid var(--surface); object-fit:cover; display:block;
+        }
+        .sidebar-avatar-initials {
+            background:var(--orange); display:flex; align-items:center;
+            justify-content:center; font-size:20px; font-weight:700; color:#fff;
+        }
+
+        .sidebar-body { padding:10px 16px 16px; }
+        .sidebar-username { font-size:16px; font-weight:700; margin-bottom:12px; }
+
+        .share-btn {
+            display:flex; align-items:center; gap:6px;
+            padding:6px 14px; border-radius:9999px;
+            border:1px solid var(--border); background:var(--surface);
+            font-family:inherit; font-size:13px; font-weight:700;
+            color:var(--text-primary); cursor:pointer; margin-bottom:16px;
+            transition:background .15s; width:fit-content;
+        }
+        .share-btn:hover { background:var(--surface-2); }
+        .share-btn svg { width:15px; height:15px; }
+
+        .followers-label { font-size:14px; color:var(--text-muted); margin-bottom:16px; }
+        .followers-label strong { color:var(--text-primary); }
+
+        .stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+        .stat-block .val { font-size:16px; font-weight:700; }
+        .stat-block .lbl { font-size:12px; color:var(--text-muted); margin-top:1px; }
+
+        .divider { height:1px; background:var(--border); margin:12px 0; }
+
+        .section-label {
+            font-size:11px; font-weight:700; letter-spacing:.8px;
+            text-transform:uppercase; color:var(--text-muted); margin-bottom:10px;
+        }
+
+        .achievement-row { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+        .ach-icons { display:flex; }
+        .ach-icon {
+            width:34px; height:34px; border-radius:50%;
+            border:2px solid var(--surface); display:flex;
+            align-items:center; justify-content:center; font-size:16px;
+            margin-right:-6px;
+        }
+        .ach-text { font-size:13px; line-height:1.4; }
+        .ach-text a { color:var(--blue); font-weight:600; text-decoration:none; }
+
+        .ach-footer { display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; }
+        .ach-unlocked { font-size:13px; color:var(--text-muted); }
+        .view-all-btn {
+            padding:5px 14px; border-radius:9999px;
+            border:1px solid var(--border); background:var(--surface);
+            font-family:inherit; font-size:13px; font-weight:700;
+            color:var(--text-primary); cursor:pointer; transition:background .15s;
+        }
+        .view-all-btn:hover { background:var(--surface-2); }
+
+        .settings-row {
+            display:flex; align-items:center; gap:12px;
+            padding:10px 0; border-bottom:1px solid var(--border);
+        }
+        .settings-row:last-child { border-bottom:none; }
+        .settings-icon {
+            width:38px; height:38px; border-radius:50%; overflow:hidden; flex-shrink:0;
+            display:flex; align-items:center; justify-content:center; background:var(--surface-2);
+        }
+        .settings-icon img { width:100%; height:100%; object-fit:cover; }
+        .settings-icon svg { width:18px; height:18px; color:var(--text-muted); }
+        .settings-text { flex:1; }
+        .settings-text .s-title { font-size:14px; font-weight:600; }
+        .settings-text .s-desc { font-size:12px; color:var(--text-muted); margin-top:1px; }
+        .update-btn {
+            padding:6px 14px; border-radius:9999px;
+            border:1px solid var(--border); background:var(--surface);
+            font-family:inherit; font-size:13px; font-weight:700;
+            color:var(--text-primary); cursor:pointer; white-space:nowrap;
+            text-decoration:none; transition:background .15s;
+        }
+        .update-btn:hover { background:var(--surface-2); }
+
+        /* ─── TAB PANELS ─── */
+        .tab-panel { display:none; }
+        .tab-panel.active { display:block; }
+
+        /* ─── RESPONSIVE ─── */
+        @media (max-width:760px) {
+            .layout { grid-template-columns:1fr; }
+            .sidebar { display:none; }
+        }
+
+        @keyframes fadeUp {
+            from { opacity:0; transform:translateY(8px); }
+            to   { opacity:1; transform:translateY(0); }
+        }
+        .layout { animation: fadeUp .28s ease both; }
+    </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+    <a href="/posts" class="nav-logo">
+        <svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="10" cy="10" r="10" fill="#FF4500"/>
+            <path d="M16.67 10a1.46 1.46 0 0 0-2.47-1 7.12 7.12 0 0 0-3.85-1.23l.65-3.06 2.13.45a1 1 0 1 0 .07-.64l-2.38-.5a.19.19 0 0 0-.22.14l-.73 3.43a7.14 7.14 0 0 0-3.89 1.23 1.46 1.46 0 1 0-1.61 2.39 2.87 2.87 0 0 0 0 .44c0 2.24 2.61 4.06 5.83 4.06s5.83-1.82 5.83-4.06a2.87 2.87 0 0 0 0-.44 1.46 1.46 0 0 0 .65-1.21zM7.27 11a1 1 0 1 1 1 1 1 1 0 0 1-1-1zm5.58 2.71a3.58 3.58 0 0 1-2.85.89 3.58 3.58 0 0 1-2.85-.89.19.19 0 0 1 .27-.27 3.23 3.23 0 0 0 2.58.73 3.23 3.23 0 0 0 2.58-.73.19.19 0 1 1 .27.27zm-.17-1.71a1 1 0 1 1 1-1 1 1 0 0 1-1 1z" fill="#fff"/>
+        </svg>
+        <span>redditclone</span>
+    </a>
+
+    <div class="search-bar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="text" th:placeholder="'Search in u/' + ${user.username}"/>
+    </div>
+
+    <div class="nav-right">
+        <a href="/login"    class="nav-btn outline">Log In</a>
+        <a href="/register" class="nav-btn filled">Sign Up</a>
+    </div>
+</nav>
+
+<!-- PAGE -->
+<div class="page">
+    <div class="layout">
+
+        <!-- ══ LEFT COLUMN ══ -->
+        <div>
+
+            <!-- Profile Header -->
+            <div class="profile-header">
+                <div class="avatar-wrap">
+                    <th:block th:if="${user.profileImageUrl != null and !user.profileImageUrl.isEmpty()}">
+                        <img th:src="${user.profileImageUrl}" alt="Avatar"/>
+                    </th:block>
+                    <th:block th:if="${user.profileImageUrl == null or user.profileImageUrl.isEmpty()}">
+                        <div class="avatar-initials"
+                             th:text="${#strings.substring(user.username,0,1).toUpperCase()}">U</div>
+                    </th:block>
+                    <a href="/profile/edit" class="avatar-edit-btn" title="Edit avatar">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                        </svg>
+                    </a>
+                </div>
+                <div class="profile-name-block">
+                    <h1 th:text="${user.username}">Username</h1>
+                    <div class="handle" th:text="'u/' + ${user.username}">u/username</div>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="tabs">
+                <button class="tab active"    onclick="switchTab(event,'overview')">Overview</button>
+                <button class="tab"           onclick="switchTab(event,'posts')">Posts</button>
+                <button class="tab"           onclick="switchTab(event,'upvoted')">Upvoted</button>
+                <button class="tab"           onclick="switchTab(event,'downvoted')">Downvoted</button>
+            </div>
+
+            <!-- ── OVERVIEW ── -->
+            <div id="tab-overview" class="tab-panel active">
+
+                <div class="action-row">
+                    <a href="/posts/create" class="create-post-btn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                        </svg>
+                        Create Post
+                    </a>
+                </div>
+
+                <!-- posts list -->
+                <th:block th:if="${user.post != null and !user.post.isEmpty()}">
+                    <div th:each="post : ${user.post}" class="post-card">
+                        <div class="post-inner">
+<!--                            <div class="vote-col">-->
+<!--                                <button class="vote-btn up"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4l8 8H4z"/></svg></button>-->
+<!--                                <span class="vote-count">0</span>-->
+<!--                                <button class="vote-btn down"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20l-8-8h16z"/></svg></button>-->
+<!--                            </div>-->
+                            <div class="post-body">
+                                <div class="post-meta">
+                                    <a href="#" class="post-subreddit">r/general</a>
+                                    <span>•</span>
+                                    <span>Posted by u/<th:block th:text="${user.username}">user</th:block></span>
+                                    <span th:if="${post.createdAt != null}"
+                                          th:text="${#temporals.format(post.createdAt,'dd MMM yyyy')}">date</span>
+                                </div>
+                                <div class="post-title" th:text="${post.title}">Post title</div>
+                            </div>
+                        </div>
+                    </div>
+                </th:block>
+
+                <th:block th:if="${user.post == null or user.post.isEmpty()}">
+                    <div class="empty-state">
+                        <div class="empty-snoo">🤖</div>
+                        <h3>You don't have any posts yet</h3>
+                        <p>Once you post to a community, it'll show up here. If you'd rather hide your posts, update your settings.</p>
+                        <a href="/profile/edit" class="empty-cta">Update Settings</a>
+                    </div>
+                </th:block>
+            </div>
+
+            <!-- ── POSTS TAB ── -->
+            <div id="tab-posts" class="tab-panel">
+                <th:block th:if="${user.post != null and !user.post.isEmpty()}">
+                    <div th:each="post : ${user.post}" class="post-card">
+                        <div class="post-inner">
+                            <div class="vote-col">
+                                <button class="vote-btn up"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4l8 8H4z"/></svg></button>
+                                <span class="vote-count">0</span>
+                                <button class="vote-btn down"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20l-8-8h16z"/></svg></button>
+                            </div>
+                            <div class="post-body">
+                                <div class="post-meta">
+                                    <a href="#" class="post-subreddit">r/general</a>
+                                    <span>•</span>
+                                    <span>u/<th:block th:text="${user.username}">user</th:block></span>
+                                </div>
+                                <div class="post-title" th:text="${post.title}">Post title</div>
+                                <div class="post-footer">
+                                    <button class="post-action">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                                        </svg> Comments
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </th:block>
+                <th:block th:if="${user.post == null or user.post.isEmpty()}">
+                    <div class="empty-state">
+                        <div class="empty-snoo">📝</div>
+                        <h3>No posts yet</h3>
+                        <p>Posts you make will appear here.</p>
+                    </div>
+                </th:block>
+            </div>
+
+
+            <!-- ── UPVOTED TAB ── -->
+            <div id="tab-upvoted" class="tab-panel">
+                <div class="empty-state">
+                    <div class="empty-snoo">👍</div>
+                    <h3>No upvoted posts</h3>
+                    <p>Posts you upvote will appear here.</p>
+                </div>
+            </div>
+
+            <!-- ── DOWNVOTED TAB ── -->
+            <div id="tab-downvoted" class="tab-panel">
+                <div class="empty-state">
+                    <div class="empty-snoo">👎</div>
+                    <h3>No downvoted posts</h3>
+                    <p>Posts you downvote will appear here.</p>
+                </div>
+            </div>
+
+        </div><!-- /left col -->
+
+        <!-- ══ SIDEBAR ══ -->
+        <div class="sidebar">
+            <div class="sidebar-card">
+
+                <!-- Dark banner -->
+                <div class="sidebar-banner">
+                    <button class="sidebar-banner-edit" title="Edit banner">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="sidebar-body">
+                    <div class="sidebar-username" th:text="${user.username}">Username</div>
+
+                    <div class="stats-grid">
+                        <div class="stat-block">
+                            <div class="val">1</div>
+                            <div class="lbl">Karma</div>
+                        </div>
+                    </div>
+
+                    <div class="divider"></div>
+
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    function switchTab(e, id) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        e.currentTarget.classList.add('active');
+        document.getElementById('tab-' + id).classList.add('active');
+    }
+</script>
+</body>
+</html>
