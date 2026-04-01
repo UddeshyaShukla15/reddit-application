@@ -60,4 +60,19 @@ public class UserService {
 
         return userRepository.save(user);
     }
+
+    public User getUserById(Long id) {
+        return userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+    }
+
+    public User updateProfile(Long id, String bio, String profileImageUrl) {
+
+        User user = getUserById(id);
+
+        user.setBio(bio);
+        user.setProfileImageUrl(profileImageUrl);
+
+        return userRepository.save(user);
+    }
 }

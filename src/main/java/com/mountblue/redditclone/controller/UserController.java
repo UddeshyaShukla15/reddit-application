@@ -75,4 +75,48 @@ public class UserController {
         session.invalidate();
         return "redirect:/posts";
     }
+
+
+    @GetMapping("/profile")
+    public String viewProfile(HttpSession session, Model model) {
+
+        Long userId = (Long) session.getAttribute("userId");
+
+        if (userId == null) {
+            return "redirect:/login";
+        }
+
+        User user = userService.getUserById(userId);
+
+        model.addAttribute("user", user);
+        return "profile";
+    }
+
+    @GetMapping("/profile/edit")
+    public String editProfile(HttpSession session, Model model) {
+
+        Long userId = (Long) session.getAttribute("userId");
+
+        if (userId == null) {
+            return "redirect:/login";
+        }
+
+        User user = userService.getUserById(userId);
+
+        model.addAttribute("user", user);
+        return "edit-profile";
+    }
+
+    @PostMapping("/profile/update")
+    public String updateProfile(
+            @RequestParam String bio,
+            @RequestParam String profileImageUrl,
+            HttpSession session) {
+
+        Long userId = (Long) session.getAttribute("userId");
+
+        userService.updateProfile(userId, bio, profileImageUrl);
+
+        return "redirect:/profile";
+    }
 }
