@@ -33,12 +33,12 @@ public class SubredditService {
         subreddit.setCategories(categories);
 
         if (bannerFile != null && !bannerFile.isEmpty()) {
-            String bannerUrl = cloudinaryService.uploadFile(bannerFile);
+            String bannerUrl = cloudinaryService.uploadFile(bannerFile, "subreddits/banner");
             subreddit.setBannerUrl(bannerUrl);
         }
 
         if (logoFile != null && !logoFile.isEmpty()) {
-            String logoUrl = cloudinaryService.uploadFile(logoFile);
+            String logoUrl = cloudinaryService.uploadFile(logoFile, "subreddits/logo");
             subreddit.setLogoUrl(logoUrl);
         }
 
