@@ -23,11 +23,6 @@
         </svg>
         <input type="text" th:placeholder="'Search in u/' + ${user.username}"/>
     </div>
-
-    <div class="nav-right">
-        <a href="/login"    class="nav-btn outline">Log In</a>
-        <a href="/register" class="nav-btn filled">Sign Up</a>
-    </div>
 </nav>
 
 <!-- PAGE -->
@@ -84,11 +79,6 @@
                 <th:block th:if="${user.post != null and !user.post.isEmpty()}">
                     <div th:each="post : ${user.post}" class="post-card">
                         <div class="post-inner">
-<!--                            <div class="vote-col">-->
-<!--                                <button class="vote-btn up"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4l8 8H4z"/></svg></button>-->
-<!--                                <span class="vote-count">0</span>-->
-<!--                                <button class="vote-btn down"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20l-8-8h16z"/></svg></button>-->
-<!--                            </div>-->
                             <div class="post-body">
                                 <div class="post-meta">
                                     <a href="#" class="post-subreddit">r/general</a>
@@ -97,7 +87,10 @@
                                     <span th:if="${post.createdAt != null}"
                                           th:text="${#temporals.format(post.createdAt,'dd MMM yyyy')}">date</span>
                                 </div>
-                                <div class="post-title" th:text="${post.title}">Post title</div>
+<!--                                <div class="post-title" th:text="${post.title}">Post title</div>-->
+                                <a th:href="@{'/posts/' + ${post.id}}" class="post-title-link">
+                                    <div class="post-title" th:text="${post.title}">Post title</div>
+                                </a>
                             </div>
                         </div>
                     </div>
@@ -129,7 +122,10 @@
                                     <span>•</span>
                                     <span>u/<th:block th:text="${user.username}">user</th:block></span>
                                 </div>
-                                <div class="post-title" th:text="${post.title}">Post title</div>
+<!--                                <div class="post-title" th:text="${post.title}">Post title</div>-->
+                                <a th:href="@{'/posts/' + ${post.id}}" class="post-title-link">
+                                    <div class="post-title" th:text="${post.title}">Post title</div>
+                                </a>
                                 <div class="post-footer">
                                     <button class="post-action">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
