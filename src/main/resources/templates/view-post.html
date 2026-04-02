@@ -15,31 +15,53 @@
     <div class="comment-card">
         <div class="comment-meta">
             <div class="user-avatar"
-                 th:text="${comment.user != null && comment.user.username != null
-                            ? #strings.substring(comment.user.username, 0, 1) : 'U'}">U</div>
+                 th:text="${comment.user != null ? #strings.substring(comment.user.username, 0, 1) : 'U'}">U</div>
             <span class="comment-author" th:text="${comment.user != null ? comment.user.username : 'Unknown'}">User</span>
             <span class="comment-date" th:text="${comment.createdAt != null ? #temporals.format(comment.createdAt, 'MMM d, yyyy') : ''}">Date</span>
         </div>
 
-        <div class="comment-body" th:text="${comment.text}"></div>
+        <div class="comment-body" th:id="'comment-text-' + ${comment.id}" th:text="${comment.text}"></div>
 
-        <div class="comment-actions">
+
+        <form th:id="'edit-form-' + ${comment.id}" class="edit-form"
+              th:action="@{/comments/update}" method="post" style="display:none; margin-top: 10px;">
+            <input type="hidden" name="commentId" th:value="${comment.id}" />
+            <input type="hidden" name="postId" th:value="${post.id}" />
+            <textarea name="text" th:text="${comment.text}" required style="width: 100%;" rows="3"></textarea>
+            <div class="form-btns">
+                <button type="button" th:onclick="|toggleEdit(${comment.id})|">Cancel</button>
+                <button type="submit">Save Changes</button>
+            </div>
+        </form>
+
+        <div class="comment-actions" style="display: flex; align-items: center; gap: 12px; margin-top: 8px;">
+
+            <div class="comment-vote-group" style="display: flex; align-items: center; gap: 5px;">
+                <button class="vote-btn" th:id="'up-btn-' + ${comment.id}" th:onclick="|voteComment(${comment.id}, 1)|">▲</button>
+                <span th:id="'c-score-' + ${comment.id}"
+                      th:text="${comment.votes != null ? #aggregates.sum(comment.votes.![value]) : 0}">0</span>
+                <button class="vote-btn" th:id="'down-btn-' + ${comment.id}" th:onclick="|voteComment(${comment.id}, -1)|">▼</button>
+            </div>
+
             <button type="button" class="btn-text" onclick="toggleReply(this)">Reply</button>
 
-            <a class="btn-text"
-               th:if="${sessionUserId != null && comment.user != null && sessionUserId == comment.user.id}"
-               th:href="@{/comments/edit/{id}(id=${comment.id}, postId=${post.id})}">Edit</a>
+            <th:block th:if="${sessionUserId != null && comment.user != null}">
 
-            <a class="btn-text danger"
-               th:if="${sessionUserId != null && comment.user != null && (sessionUserId == comment.user.id || sessionUserId == post.user.id)}"
-               th:href="@{/comments/delete/{id}(id=${comment.id}, postId=${post.id})}"
-               onclick="return confirm('Delete this comment?')">Delete</a>
+                <button type="button" class="btn-text"
+                        th:if="${#strings.toString(sessionUserId) == #strings.toString(comment.user.id)}"
+                        th:onclick="|toggleEdit(${comment.id})|">Edit</button>
+
+                <a class="btn-text danger"
+                   th:if="${#strings.toString(sessionUserId) == #strings.toString(comment.user.id) || (post.user != null && #strings.toString(sessionUserId) == #strings.toString(post.user.id))}"
+                   th:href="@{/comments/delete/{id}(id=${comment.id}, postId=${post.id})}"
+                   onclick="return confirm('Delete this comment?')">Delete</a>
+            </th:block>
         </div>
 
-        <form class="reply-form" th:action="@{/comments/save}" method="post" style="display:none;">
+        <form class="reply-form" th:action="@{/comments/save}" method="post" style="display:none; margin-top: 10px;">
             <input type="hidden" name="postId" th:value="${post.id}" />
             <input type="hidden" name="parentId" th:value="${comment.id}" />
-            <textarea name="text" placeholder="Write a reply..." required></textarea>
+            <textarea name="text" placeholder="Write a reply..." required style="width: 100%;"></textarea>
             <div class="form-btns">
                 <button type="button" onclick="toggleReply(this)">Cancel</button>
                 <button type="submit">Reply</button>
@@ -135,7 +157,57 @@
     function toggleReply(element) {
         const card = element.closest('.comment-card');
         const form = card.querySelector('.reply-form');
+        const editForm = card.querySelector('.edit-form');
+        if (editForm) editForm.style.display = 'none';
         form.style.display = (form.style.display === 'none' || form.style.display === '') ? 'block' : 'none';
+    }
+
+   function voteComment(commentId, value) {
+    const params = new URLSearchParams();
+    params.append('commentId', commentId);
+    params.append('value', value);
+
+    fetch('/comments/vote', {
+        method: 'POST',
+        body: params
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data) {
+            // 1. Update the numerical score
+            document.getElementById('c-score-' + commentId).innerText = data.netScore;
+
+            // 2. Update button colors (Active states)
+            const upBtn = document.getElementById('up-btn-' + commentId);
+            const downBtn = document.getElementById('down-btn-' + commentId);
+
+            if (upBtn && downBtn) {
+                upBtn.classList.remove('active');
+                downBtn.classList.remove('active');
+
+                if (data.userVote === 1) upBtn.classList.add('active');
+                if (data.userVote === -1) downBtn.classList.add('active');
+            }
+        }
+    })
+    .catch(err => console.error('Error:', err));
+}
+
+   function toggleEdit(commentId) {
+        const textElement = document.getElementById('comment-text-' + commentId);
+        const editForm = document.getElementById('edit-form-' + commentId);
+        const card = textElement.closest('.comment-card');
+        const replyForm = card.querySelector('.reply-form');
+
+        if (replyForm) replyForm.style.display = 'none';
+
+        if (editForm.style.display === 'none' || editForm.style.display === '') {
+            editForm.style.display = 'block';
+            textElement.style.display = 'none';
+        } else {
+            editForm.style.display = 'none';
+            textElement.style.display = 'block';
+        }
     }
 
     window.onclick = () => document.querySelectorAll('.dropdown-menu').forEach(m => m.style.display = 'none');
