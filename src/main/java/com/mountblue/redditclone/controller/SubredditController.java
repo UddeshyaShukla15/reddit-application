@@ -69,4 +69,12 @@ public class SubredditController {
         model.addAttribute("subreddit", subreddit);
         return "subreddit-view";
     }
+
+    @GetMapping("/r/{name}")
+    public String viewSubredditByName(@PathVariable String name, Model model) {
+        Subreddit subreddit = subredditService.getSubredditByName(name)
+                .orElseThrow(() -> new RuntimeException("Subreddit not found"));
+        model.addAttribute("subreddit", subreddit);
+        return "subreddit-view";
+    }
 }

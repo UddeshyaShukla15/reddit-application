@@ -3,122 +3,58 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Communities</title>
-    <link rel="stylesheet" href="/css/subreddit-list.css">
+    <title>Reddit</title>
+    <link rel="stylesheet" th:href="@{/css/subreddit-list.css}">
 </head>
 <body>
 
-<!--<div class="page-header">-->
-<!--    <h1>Communities</h1>-->
-<!--    <a th:href="@{/subreddits/create}" class="btn-create">+ Create Community</a>-->
-<!--</div>-->
+<div class="page-header">
+    <h1>Communities</h1>
+    <a th:href="@{/subreddits/create}" class="btn-create">+ Create Community</a>
+</div>
 
-<!--<div class="empty" th:if="${#lists.isEmpty(subreddits)}">-->
-<!--    <h2>No communities yet</h2>-->
-<!--    <p>Be the first to create one!</p>-->
-<!--    <a th:href="@{/subreddits/create}" class="btn-create">Create Community</a>-->
-<!--</div>-->
+<div class="empty" th:if="${#lists.isEmpty(subreddits)}">
+    <h2>No communities yet</h2>
+    <p>Be the first to create one!</p>
+    <a th:href="@{/subreddits/create}" class="btn-create">Create Community</a>
+</div>
 
-<!--<div class="grid" th:unless="${#lists.isEmpty(subreddits)}">-->
-<!--    <a th:each="sub : ${subreddits}"-->
-<!--       th:href="@{/subreddits/{id}(id=${sub.id})}"-->
-<!--       class="card">-->
+<div class="grid" th:unless="${#lists.isEmpty(subreddits)}">
+    <a th:each="sub : ${subreddits}"
+       th:href="@{/subreddits/r/{name}(name=${sub.name})}"
+       class="card">
 
-<!--        <div class="card-banner"-->
-<!--             th:style="${sub.bannerUrl != null} ? 'background-image: url(' + ${sub.bannerUrl} + '); background-size: cover;' : ''">-->
-<!--            <div class="card-logo"-->
-<!--                 th:style="${sub.logoUrl != null} ? 'background-image: url(' + ${sub.logoUrl} + '); background-size: cover;' : ''"-->
-<!--                 th:text="${sub.logoUrl == null} ? ${#strings.substring(sub.name, 0, 1).toUpperCase()} : ''">-->
-<!--            </div>-->
-<!--        </div>-->
-
-<!--        <div class="card-body">-->
-<!--            <div class="card-name">-->
-<!--                r/<th:block th:text="${sub.name}"></th:block>-->
-<!--                <span th:if="${sub.createdBy != null}">-->
-<!--                    &nbsp;by u/<th:block th:text="${sub.createdBy.username}"></th:block>-->
-<!--                </span>-->
-<!--            </div>-->
-<!--            <p class="card-desc"-->
-<!--               th:text="${sub.description != null && !sub.description.isEmpty()} ? ${sub.description} : 'No description provided.'">-->
-<!--            </p>-->
-<!--        </div>-->
-
-<!--        <div class="card-footer">-->
-<!--            <span class="badge badge-public"-->
-<!--                  th:if="${sub.visibility != null && sub.visibility.name() == 'PUBLIC'}">🌐 Public</span>-->
-<!--            <span class="badge badge-private"-->
-<!--                  th:if="${sub.visibility != null && sub.visibility.name() == 'PRIVATE'}">🔒 Private</span>-->
-<!--            <span class="badge"-->
-<!--                  th:if="${sub.category != null}"-->
-<!--                  th:text="${sub.category.name}"></span>-->
-<!--        </div>-->
-
-<!--    </a>-->
-<!--</div>-->
-
-<div class="layout">
-
-    <!-- MAIN CONTENT -->
-    <div class="main">
-
-        <!-- Banner -->
-        <div class="banner"
-             th:style="${subreddit.bannerUrl != null} ? 'background-image:url(' + ${subreddit.bannerUrl} + ')' : ''">
-        </div>
-
-        <!-- Header (OVERLAY like Reddit) -->
-        <div class="header">
-
-            <div class="header-left">
-
-                <div class="logo"
-                     th:style="${subreddit.logoUrl != null} ? 'background-image:url(' + ${subreddit.logoUrl} + ')' : ''"
-                     th:text="${subreddit.logoUrl == null} ? ${#strings.substring(subreddit.name,0,1).toUpperCase()} : ''">
-                </div>
-
-                <div class="title">
-                    <h2>r/<span th:text="${subreddit.name}"></span></h2>
-                </div>
-
+        <div class="card-banner"
+             th:style="${sub.bannerUrl != null} ? 'background-image: url(' + ${sub.bannerUrl} + '); background-size: cover;' : ''">
+            <div class="card-logo"
+                 th:style="${sub.logoUrl != null} ? 'background-image: url(' + ${sub.logoUrl} + '); background-size: cover;' : ''"
+                 th:text="${sub.logoUrl == null} ? ${#strings.substring(sub.name, 0, 1).toUpperCase()} : ''">
             </div>
+        </div>
 
-            <div class="actions">
-                <a th:href="@{/posts/create}" class="btn create">+ Create Post</a>
-                <button class="btn join">Join</button>
+        <div class="card-body">
+            <div class="card-name">
+                r/<th:block th:text="${sub.name}"></th:block>
+                <span th:if="${sub.createdBy != null}">
+                    &nbsp;by u/<th:block th:text="${sub.createdBy.username}"></th:block>
+                </span>
             </div>
-
-        </div>
-
-        <!-- Posts -->
-        <div class="posts">
-            <h3>Posts</h3>
-            <div class="post-card">No posts yet</div>
-        </div>
-
-    </div>
-
-    <!-- RIGHT SIDEBAR -->
-    <div class="sidebar">
-
-        <div class="sidebar-box">
-            <h3>r/<span th:text="${subreddit.name}"></span></h3>
-
-            <p th:text="${subreddit.description}"></p>
-
-            <p>
-                Created:
-                <span th:text="${#temporals.format(subreddit.createdAt,'dd MMM yyyy')}"></span>
-            </p>
-
-            <p>
-                Visibility:
-                <span th:text="${subreddit.visibility.name()}"></span>
+            <p class="card-desc"
+               th:text="${sub.description != null && !sub.description.isEmpty()} ? ${sub.description} : 'No description provided.'">
             </p>
         </div>
 
-    </div>
+        <div class="card-footer">
+            <span class="badge badge-public"
+                  th:if="${sub.visibility != null && sub.visibility.name() == 'PUBLIC'}">🌐 Public</span>
+            <span class="badge badge-private"
+                  th:if="${sub.visibility != null && sub.visibility.name() == 'PRIVATE'}">🔒 Private</span>
+            <span class="badge"
+                  th:if="${sub.category != null}"
+                  th:text="${sub.category.name}"></span>
+        </div>
 
+    </a>
 </div>
 </body>
 </html>
