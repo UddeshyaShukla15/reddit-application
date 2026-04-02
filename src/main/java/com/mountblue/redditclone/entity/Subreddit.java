@@ -1,13 +1,10 @@
 package com.mountblue.redditclone.entity;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 @Entity
 @Getter
@@ -30,10 +27,9 @@ public class Subreddit {
     @Enumerated(EnumType.STRING)
     private Visibility visibility;
 
-    @ElementCollection
-    @CollectionTable(name = "subreddit_categories", joinColumns = @JoinColumn(name = "subreddit_id"))
-    @Column(name = "category")
-    private List<String> categories;
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "category_id", nullable = false)
+    private Category category;
 
     @Column(name = "banner_url")
     private String bannerUrl;
@@ -41,7 +37,7 @@ public class Subreddit {
     @Column(name = "logo_url")
     private String logoUrl;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "user_id")
     private User createdBy;
 

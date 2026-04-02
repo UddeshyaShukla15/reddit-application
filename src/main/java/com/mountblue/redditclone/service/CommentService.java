@@ -6,8 +6,10 @@ import com.mountblue.redditclone.entity.User;
 import com.mountblue.redditclone.repository.CommentRepository;
 import com.mountblue.redditclone.repository.PostRepository;
 import com.mountblue.redditclone.repository.UserRepository;
+import org.hibernate.Hibernate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -39,6 +41,8 @@ public class CommentService {
             Comment parent = commentRepository.findById(parentId)
                     .orElseThrow(() -> new RuntimeException("Parent comment not found"));
             comment.setParent(parent);
+
+            parent.getReplies().add(comment);
         }
 
         return commentRepository.save(comment);
@@ -59,8 +63,28 @@ public class CommentService {
         commentRepository.delete(comment);
     }
 
+//    @Transactional
+//    public List<Comment> getCommentsByPostId(Long postId) {
+//        return commentRepository.findByPostIdAndParentIsNullOrderByCreatedAtDesc(postId);
+//    }
+
+    @Transactional
     public List<Comment> getCommentsByPostId(Long postId) {
-        return commentRepository.findByPostIdAndParentIsNullOrderByCreatedAtDesc(postId);
+        List<Comment> comments = commentRepository.findByPostIdAndParentIsNullOrderByCreatedAtDesc(postId);
+        // Force-initialize replies recursively while session is open
+        comments.forEach(c -> initializeReplies(c));
+        return comments;
+    }
+
+    private void initializeReplies(Comment comment) {
+        if (comment.getReplies() != null) {
+            comment.getReplies().forEach(reply -> {
+                if (reply != null) {
+                    Hibernate.initialize(reply.getUser());
+                    initializeReplies(reply);
+                }
+            });
+        }
     }
 
     // Returns total count of ALL comments including replies

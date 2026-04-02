@@ -36,7 +36,7 @@ public class UserController {
 
             session.setAttribute("userId", user.getId());
             session.setAttribute("loggedInUser", user);
-
+            session.setAttribute("username", user.getUsername());
             System.out.println("DB password:" + user.getPassword());
             return "redirect:/posts";
 
@@ -87,6 +87,15 @@ public class UserController {
         }
 
         User user = userService.getUserById(userId);
+
+        model.addAttribute("user", user);
+        return "profile";
+    }
+
+    @GetMapping("/u/{username}")
+    public String viewProfile(@PathVariable String username, Model model) {
+
+        User user = userService.getUserByUsername(username);
 
         model.addAttribute("user", user);
         return "profile";

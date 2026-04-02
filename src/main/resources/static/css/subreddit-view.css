@@ -1,0 +1,139 @@
+body {
+    font-family: Arial, sans-serif;
+    background: #ffffff;
+    margin: 0;
+}
+
+/* Layout */
+.layout {
+    display: flex;
+    max-width: 1000px;
+    margin: 20px auto;
+    gap: 25px;
+}
+
+/* Main */
+.main {
+    flex: 3;
+}
+
+/* Sidebar */
+.sidebar {
+    flex: 1;
+}
+
+/* Banner */
+.banner {
+    height: 220px;
+    background: linear-gradient(135deg, #ff6a00, #ffa94d);
+    background-size: cover;
+    border-radius: 10px;
+}
+/* Header */
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    margin-top: -50px;
+    padding: 0 20px;
+}
+
+
+/* Left section */
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+/* Logo */
+.logo {
+    width: 85px;
+    height: 85px;
+    border-radius: 50%;
+    background: white;
+    border: 4px solid white;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-size: 30px;
+    font-weight: bold;
+    color: #ff6a00;
+
+    background-size: cover;
+}
+
+/* Title */
+.title {
+    margin-bottom: 10px;
+}
+
+.title h2 {
+    margin: 0;
+    font-size: 24px;
+    color: #ff6a00;
+}
+
+/* Buttons */
+.actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.btn {
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.btn.create {
+    background: #ff6a00;
+    color: white;
+}
+
+.btn.join {
+    background: white;
+    color: #ff6a00;
+    border: 1px solid #ff6a00;
+}
+
+/* Description */
+.description {
+    margin-top: 15px;
+    padding: 0 20px;
+    color: #444;
+}
+
+
+/* Posts */
+.posts {
+    padding: 20px;
+}
+
+.posts h3 {
+    color: #ff6a00;
+}
+
+.post-card {
+    background: #fafafa;
+    border: 1px solid #eee;
+    padding: 15px;
+    border-radius: 10px;
+}
+
+/* Sidebar */
+.sidebar-box {
+    background: #fff;
+    border: 1px solid #eee;
+    padding: 18px;
+    border-radius: 12px;
+    margin-top: 10px;
+}
+.sidebar-box h3 {
+    margin-top: 0;
+    color: #ff6a00;
+}

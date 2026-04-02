@@ -18,7 +18,7 @@ public class UserService {
         String input = emailOrUsername.trim();
         String pass = password.trim();
 
-        Optional<User> userOpt = userRepository.findByEmail(input);
+        Optional<User> userOpt = userRepository.findByEmailOrUsername(input, input);
 
 
         if (userOpt.isEmpty()) {
@@ -74,5 +74,9 @@ public class UserService {
         user.setProfileImageUrl(profileImageUrl);
 
         return userRepository.save(user);
+    }
+
+    public User getUserByUsername(String username){
+        return userRepository.findByUsername(username).orElseThrow(() -> new RuntimeException("User not found"));
     }
 }
