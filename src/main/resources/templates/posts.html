@@ -15,6 +15,7 @@
         <a th:if="${session.userId != null}" th:href="@{/logout}">Logout</a>
         <a th:if="${session.userId != null}" th:href="@{/posts/create}">+ Create Post</a>
         <a th:if="${session.userId != null}" th:href="@{/subreddits/create}">+ Create Community</a>
+        <a th:href="@{/subreddits/exploreCommunities}">Explore Communities</a>
         <a th:if="${session.userId != null}"
            th:href="@{/u/{username}(username=${session.username})}">
             My Profile
@@ -56,6 +57,10 @@
                 <span>Posted</span>
                 <span class="post-author" th:text="${post.user.username}">Username</span>
                 <span th:text="${#temporals.format(post.createdAt, 'MMM d, yyyy · HH:mm')}"></span>
+            </div>
+            <div class="post-meta">
+                <span>Author:</span>
+                <a th:href="@{/u/{username}(username=${post.user.username})}">u/<span th:text="${post.user.username}">user</span></a>
             </div>
 
             <div class="post-title">

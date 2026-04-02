@@ -2,6 +2,7 @@ package com.mountblue.redditclone.service;
 
 import com.mountblue.redditclone.entity.User;
 import com.mountblue.redditclone.repository.UserRepository;
+import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -78,5 +79,62 @@ public class UserService {
 
     public User getUserByUsername(String username){
         return userRepository.findByUsername(username).orElseThrow(() -> new RuntimeException("User not found"));
+    }
+
+
+    @Transactional
+    public void followUser(Long followerId, Long followedId) {
+        if (followerId.equals(followedId)) {
+            return;
+        }
+
+        User follower = getUserById(followerId);
+        User followed = getUserById(followedId);
+
+        if (follower.getFollowing().contains(followed)) {
+            return;
+        }
+
+        follower.getFollowing().add(followed);
+        followed.getFollowers().add(follower);
+
+        userRepository.save(follower);
+    }
+
+    @Transactional
+    public void unfollowUser(Long followerId, Long followedId) {
+        if (followerId.equals(followedId)) {
+            return;
+        }
+
+        User follower = getUserById(followerId);
+        User followed = getUserById(followedId);
+
+        if (!follower.getFollowing().contains(followed)) {
+            return;
+        }
+
+        follower.getFollowing().remove(followed);
+        followed.getFollowers().remove(follower);
+
+        userRepository.save(follower);
+    }
+
+    public boolean isFollowing(Long followerId, Long followedId) {
+        if (followerId == null || followedId == null) {
+            return false;
+        }
+
+        User follower = getUserById(followerId);
+        return follower.getFollowing().stream()
+                .anyMatch(user -> user.getId().equals(followedId));
+    }
+
+    public int getFollowersCount(Long userId) {
+        return getUserById(userId).getFollowers().size();
+    }
+
+    public int getFollowingCount(Long userId) {
+        return getUserById(userId).getFollowing().size();
     }
 }

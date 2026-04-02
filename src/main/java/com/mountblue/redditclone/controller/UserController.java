@@ -77,29 +77,23 @@ public class UserController {
     }
 
 
-    @GetMapping("/profile")
-    public String viewProfile(HttpSession session, Model model) {
-
-        Long userId = (Long) session.getAttribute("userId");
-
-        if (userId == null) {
-            return "redirect:/login";
-        }
-
-        User user = userService.getUserById(userId);
-
-        model.addAttribute("user", user);
-        return "profile";
-    }
-
     @GetMapping("/u/{username}")
-    public String viewProfile(@PathVariable String username, Model model) {
-
+    public String viewOtherUserProfile(@PathVariable String username, HttpSession session, Model model) {
         User user = userService.getUserByUsername(username);
+        Long currentUserId = (Long) session.getAttribute("userId");
+
+        boolean isOwnProfile = currentUserId != null && currentUserId.equals(user.getId());
+        boolean isFollowing = !isOwnProfile && currentUserId != null && userService.isFollowing(currentUserId, user.getId());
 
         model.addAttribute("user", user);
+        model.addAttribute("isOwnProfile", isOwnProfile);
+        model.addAttribute("isFollowing", isFollowing);
+        model.addAttribute("followersCount", userService.getFollowersCount(user.getId()));
+        model.addAttribute("followingCount", userService.getFollowingCount(user.getId()));
+
         return "profile";
     }
+
 
     @GetMapping("/profile/edit")
     public String editProfile(HttpSession session, Model model) {

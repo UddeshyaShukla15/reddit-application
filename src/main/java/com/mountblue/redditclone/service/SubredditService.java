@@ -63,4 +63,8 @@ public class SubredditService {
     public Optional<Subreddit> getSubredditByName(String name) {
         return subredditRepository.findByName(name);
     }
+
+    public List<Subreddit> getSubredditsByCategory(Long categoryId) {
+        return subredditRepository.findByCategoryId(categoryId);
+    }
 }
