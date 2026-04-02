@@ -17,12 +17,12 @@
         <span>redditclone</span>
     </a>
 
-    <div class="search-bar">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-        </svg>
-        <input type="text" th:placeholder="'Search in u/' + ${user.username}"/>
-    </div>
+<!--    <div class="search-bar">-->
+<!--        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">-->
+<!--            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>-->
+<!--        </svg>-->
+<!--        <input type="text" th:placeholder="'Search in u/' + ${user.username}"/>-->
+<!--    </div>-->
 </nav>
 
 <!-- PAGE -->
@@ -149,19 +149,45 @@
 
             <!-- ── UPVOTED TAB ── -->
             <div id="tab-upvoted" class="tab-panel">
-                <div class="empty-state">
+                <th:block th:each="vote : ${user.votes}">
+                    <div th:if="${vote.value == 1}" class="post-card">
+                        <div class="post-inner">
+                            <div class="post-body">
+                                <div class="post-meta">
+                                    <span th:text="'u/' + ${vote.post.user.username}">Author</span>
+                                </div>
+                                <a th:href="@{'/posts/' + ${vote.post.id}}" class="post-title-link">
+                                    <div class="post-title" th:text="${vote.post.title}">Post title</div>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </th:block>
+                <div th:if="${#lists.isEmpty(user.votes) or !#lists.contains(user.votes.![value], 1)}" class="empty-state">
                     <div class="empty-snoo">👍</div>
                     <h3>No upvoted posts</h3>
-                    <p>Posts you upvote will appear here.</p>
                 </div>
             </div>
 
             <!-- ── DOWNVOTED TAB ── -->
             <div id="tab-downvoted" class="tab-panel">
-                <div class="empty-state">
+                <th:block th:each="vote : ${user.votes}">
+                    <div th:if="${vote.value == -1}" class="post-card">
+                        <div class="post-inner">
+                            <div class="post-body">
+                                <div class="post-meta">
+                                    <span th:text="'u/' + ${vote.post.user.username}">Author</span>
+                                </div>
+                                <a th:href="@{'/posts/' + ${vote.post.id}}" class="post-title-link">
+                                    <div class="post-title" th:text="${vote.post.title}">Post title</div>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </th:block>
+                <div th:if="${#lists.isEmpty(user.votes) or !#lists.contains(user.votes.![value], -1)}" class="empty-state">
                     <div class="empty-snoo">👎</div>
                     <h3>No downvoted posts</h3>
-                    <p>Posts you downvote will appear here.</p>
                 </div>
             </div>
 
@@ -184,12 +210,24 @@
                 <div class="sidebar-body">
                     <div class="sidebar-username" th:text="${user.username}">Username</div>
 
+                    <div class="sidebar-bio">
+                        <p th:if="${user.bio != null and !user.bio.isEmpty()}" th:text="${user.bio}">User bio goes here...</p>
+                        <p th:if="${user.bio == null or user.bio.isEmpty()}" style="color: #787c7e; font-style: italic;">No bio yet.</p>
+                    </div>
+
                     <div class="stats-grid">
+<!--                        <div class="stat-block">-->
+<!--                            <div class="val">1</div>-->
+<!--                            <div class="lbl">Karma</div>-->
+<!--                        </div>-->
+
                         <div class="stat-block">
-                            <div class="val">1</div>
+                            <div class="val" th:text="${karma}">0</div>
                             <div class="lbl">Karma</div>
                         </div>
                     </div>
+
+                    <a href="/profile/edit" class="edit-bio-link" style="font-size: 12px; color: #0079d3; text-decoration: none;">Edit Bio</a>
 
                     <div class="divider"></div>
 
