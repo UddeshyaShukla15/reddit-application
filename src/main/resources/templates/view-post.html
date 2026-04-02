@@ -80,10 +80,26 @@
         </div>
 
         <div th:if="${!#lists.isEmpty(post.mediaList)}"
-             th:class="${#lists.size(post.mediaList) == 1 ? 'media-gallery single' : 'media-gallery multi'}">
-            <th:block th:each="media : ${post.mediaList}">
-                <img th:if="${media.type.name() == 'IMAGE'}" th:src="${media.url}">
-                <video th:if="${media.type.name() == 'VIDEO'}" th:src="${media.url}" controls></video>
+             class="media-carousel" data-post-id="view">
+
+            <div class="carousel-track" id="track-view">
+                <th:block th:each="media : ${post.mediaList}">
+                    <div class="carousel-slide">
+                        <img th:if="${media.type.name() == 'IMAGE'}" th:src="${media.url}">
+                        <video th:if="${media.type.name() == 'VIDEO'}" th:src="${media.url}" controls></video>
+                    </div>
+                </th:block>
+            </div>
+
+            <th:block th:if="${#lists.size(post.mediaList) > 1}">
+                <button class="carousel-btn carousel-btn-prev" onclick="carouselPrev('view')">&#8249;</button>
+                <button class="carousel-btn carousel-btn-next" onclick="carouselNext('view')">&#8250;</button>
+                <div class="carousel-dots" id="dots-view">
+                    <th:block th:each="media, iter : ${post.mediaList}">
+                <span class="dot" th:classappend="${iter.index == 0} ? ' active' : ''"
+                      th:attr="onclick=|carouselGoto('view', ${iter.index})|"></span>
+                    </th:block>
+                </div>
             </th:block>
         </div>
 
@@ -120,6 +136,45 @@
     }
 
     window.onclick = () => document.querySelectorAll('.dropdown-menu').forEach(m => m.style.display = 'none');
+</script>
+
+<script>
+    const carouselState = {};
+
+function carouselPrev(postId) {
+    const track = document.getElementById('track-' + postId);
+    const slides = track.querySelectorAll('.carousel-slide');
+    if (!carouselState[postId]) carouselState[postId] = 0;
+    carouselState[postId] = (carouselState[postId] - 1 + slides.length) % slides.length;
+    updateCarousel(postId, slides.length);
+}
+
+function carouselNext(postId) {
+    const track = document.getElementById('track-' + postId);
+    const slides = track.querySelectorAll('.carousel-slide');
+    if (!carouselState[postId]) carouselState[postId] = 0;
+    carouselState[postId] = (carouselState[postId] + 1) % slides.length;
+    updateCarousel(postId, slides.length);
+}
+
+function carouselGoto(postId, index) {
+    const track = document.getElementById('track-' + postId);
+    const slides = track.querySelectorAll('.carousel-slide');
+    carouselState[postId] = index;
+    updateCarousel(postId, slides.length);
+}
+
+function updateCarousel(postId, total) {
+    const idx = carouselState[postId];
+    const track = document.getElementById('track-' + postId);
+    track.style.transform = `translateX(-${idx * 100}%)`;
+    const dotsEl = document.getElementById('dots-' + postId);
+    if (dotsEl) {
+        dotsEl.querySelectorAll('.dot').forEach((d, i) => {
+            d.classList.toggle('active', i === idx);
+        });
+    }
+}
 </script>
 
 </body>

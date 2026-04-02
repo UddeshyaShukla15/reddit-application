@@ -72,18 +72,32 @@
                    th:text="${post.linkURL}"></a>
             </div>
             <div th:if="${post.mediaList != null && !#lists.isEmpty(post.mediaList)}"
-                 th:class="${#lists.size(post.mediaList) == 1 ? 'media-gallery single' :
-                #lists.size(post.mediaList) == 2 ? 'media-gallery two' :
-                'media-gallery multi'}">
+                 class="media-carousel"
+                 th:attr="data-post-id=${post.id}">
 
-                <th:block th:each="media, iter : ${post.mediaList}" th:if="${iter.index < 4}">
+                <div class="carousel-track" th:attr="id='track-' + ${post.id}">
+                    <th:block th:each="media : ${post.mediaList}">
+                        <div class="carousel-slide">
+                            <img th:if="${media.type.name() == 'IMAGE'}"
+                                 th:src="${media.url}" alt="media">
+                            <video th:if="${media.type.name() == 'VIDEO'}"
+                                   th:src="${media.url}" muted controls></video>
+                        </div>
+                    </th:block>
+                </div>
 
-                    <img th:if="${media.type.name() == 'IMAGE'}"
-                         th:src="${media.url}" alt="media">
-
-                    <video th:if="${media.type.name() == 'VIDEO'}"
-                           th:src="${media.url}" muted controls></video>
-
+                <!-- Only show buttons if more than 1 media item -->
+                <th:block th:if="${#lists.size(post.mediaList) > 1}">
+                    <button class="carousel-btn carousel-btn-prev"
+                            th:attr="onclick=|carouselPrev('${post.id}')|">&#8249;</button>
+                    <button class="carousel-btn carousel-btn-next"
+                            th:attr="onclick=|carouselNext('${post.id}')|">&#8250;</button>
+                    <div class="carousel-dots" th:attr="id='dots-' + ${post.id}">
+                        <th:block th:each="media, iter : ${post.mediaList}">
+                <span class="dot" th:classappend="${iter.index == 0} ? ' active' : ''"
+                      th:attr="onclick=|carouselGoto('${post.id}', ${iter.index})|"></span>
+                        </th:block>
+                    </div>
                 </th:block>
             </div>
 
@@ -191,6 +205,46 @@
         })
         .catch(err => console.error("Vote error:", err));
     }
+</script>
+
+<script>
+
+const carouselState = {};
+
+function carouselPrev(postId) {
+const track = document.getElementById('track-' + postId);
+const slides = track.querySelectorAll('.carousel-slide');
+if (!carouselState[postId]) carouselState[postId] = 0;
+carouselState[postId] = (carouselState[postId] - 1 + slides.length) % slides.length;
+updateCarousel(postId, slides.length);
+}
+
+function carouselNext(postId) {
+const track = document.getElementById('track-' + postId);
+const slides = track.querySelectorAll('.carousel-slide');
+if (!carouselState[postId]) carouselState[postId] = 0;
+carouselState[postId] = (carouselState[postId] + 1) % slides.length;
+updateCarousel(postId, slides.length);
+}
+
+function carouselGoto(postId, index) {
+const track = document.getElementById('track-' + postId);
+const slides = track.querySelectorAll('.carousel-slide');
+carouselState[postId] = index;
+updateCarousel(postId, slides.length);
+}
+
+function updateCarousel(postId, total) {
+const idx = carouselState[postId];
+const track = document.getElementById('track-' + postId);
+track.style.transform = `translateX(-${idx * 100}%)`;
+const dotsEl = document.getElementById('dots-' + postId);
+if (dotsEl) {
+dotsEl.querySelectorAll('.dot').forEach((d, i) => {
+d.classList.toggle('active', i === idx);
+});
+}
+}
 </script>
 
 </body>
