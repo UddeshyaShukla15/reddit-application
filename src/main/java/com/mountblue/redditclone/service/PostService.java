@@ -34,7 +34,7 @@ public class PostService {
         if (files != null) {
             for (MultipartFile file : files) {
                 if (file.isEmpty()) continue;
-                String url = cloudinaryService.uploadFile(file, "posts");
+                String url = cloudinaryService.uploadFile(file);
                 Media media = new Media();
                 media.setUrl(url);
                 media.setPost(post);

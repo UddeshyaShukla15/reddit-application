@@ -21,9 +21,14 @@ public class CategoryConfig {
             );
 
             for (String name : defaults) {
-                if (categoryRepository.findByName(name).isEmpty()) {
-                    categoryRepository.save(new Category(null, name));
+                try {
+                    if (categoryRepository.findByName(name).isEmpty()) {
+                        categoryRepository.save(new Category(null, name));
+                    }
+                } catch (Exception e) {
+                    System.err.println("Skipping category seed for '" + name + "': " + e.getMessage());
                 }
+
             }
         };
     }

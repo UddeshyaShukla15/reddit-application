@@ -15,7 +15,7 @@
         <a th:if="${session.userId != null}" th:href="@{/logout}">Logout</a>
         <a th:if="${session.userId != null}" th:href="@{/posts/create}">+ Create Post</a>
         <a th:if="${session.userId != null}" th:href="@{/subreddits/create}">+ Create Community</a>
-        <a href="/profile">My Profile</a>
+        <a th:if="${session.userId != null}" th:href="@{/profile}">My Profile</a>
     </div>
 </div>
 <input type="hidden" id="userId" th:value="${session.userId}" />
