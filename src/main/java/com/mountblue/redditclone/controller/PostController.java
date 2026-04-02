@@ -61,12 +61,13 @@ class PostController {
         try {
             Post post = postService.getPostById(id);
             Long sessionUserId = (Long) session.getAttribute("userId");
+            List comments = commentService.getCommentsByPostId(id);
 
             model.addAttribute("post", post);
-            model.addAttribute("comments", commentService.getCommentsByPostId(id));
+            model.addAttribute("comments", comments);
             model.addAttribute("newComment", "");
-
             model.addAttribute("sessionUserId", sessionUserId);
+            model.addAttribute("commentCount", commentService.getTotalCommentCount(id)); // add this
 
             return "view-post";
         } catch (RuntimeException ex) {

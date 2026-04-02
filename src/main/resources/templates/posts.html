@@ -51,8 +51,8 @@
 
             <div class="post-meta">
                 <span>Posted</span>
+                <span class="post-author" th:text="${post.user.username}">Username</span>
                 <span th:text="${#temporals.format(post.createdAt, 'MMM d, yyyy · HH:mm')}"></span>
-                <span class="post-type-badge" th:text="${post.postType}"></span>
             </div>
 
             <div class="post-title">
