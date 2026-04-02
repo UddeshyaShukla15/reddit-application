@@ -57,6 +57,10 @@
                 <span class="post-author" th:text="${post.user.username}">Username</span>
                 <span th:text="${#temporals.format(post.createdAt, 'MMM d, yyyy · HH:mm')}"></span>
             </div>
+            <div class="post-meta">
+                <span>Author:</span>
+                <a th:href="@{/u/{username}(username=${post.user.username})}">u/<span th:text="${post.user.username}">user</span></a>
+            </div>
 
             <div class="post-title">
                 <a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}"></a>
