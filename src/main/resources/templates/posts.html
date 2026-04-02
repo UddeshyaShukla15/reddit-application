@@ -15,6 +15,7 @@
         <a th:if="${session.userId != null}" th:href="@{/logout}">Logout</a>
         <a th:if="${session.userId != null}" th:href="@{/posts/create}">+ Create Post</a>
         <a th:if="${session.userId != null}" th:href="@{/subreddits/create}">+ Create Community</a>
+        <a th:href="@{/subreddits/exploreCommunities}">Explore Communities</a>
         <a th:if="${session.userId != null}"
            th:href="@{/u/{username}(username=${session.username})}">
             My Profile
