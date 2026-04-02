@@ -38,15 +38,12 @@
         </div>
 
         <div class="field">
-            <label>Category</label>
-            <div class="field">
-                <label>Category</label>
-                <div class="radio-group" style="flex-wrap: wrap; gap: 8px;">
-                    <label th:each="cat : ${categories}">
-                        <input type="radio" name="category" th:value="${cat.name}">
-                        <span th:text="${cat.name}"></span>
-                    </label>
-                </div>
+            <label>Category *</label>
+            <div class="radio-group category-group">
+                <label th:each="cat : ${categories}">
+                    <input type="radio" name="categoryId" th:value="${cat.id}" required>
+                    <span th:text="${cat.name}"></span>
+                </label>
             </div>
         </div>
 

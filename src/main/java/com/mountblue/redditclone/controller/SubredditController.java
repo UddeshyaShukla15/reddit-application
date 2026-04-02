@@ -38,7 +38,7 @@ public class SubredditController {
             @ModelAttribute Subreddit subreddit,
             @RequestParam(value = "bannerFile", required = false) MultipartFile bannerFile,
             @RequestParam(value = "logoFile",   required = false) MultipartFile logoFile,
-            @RequestParam(value = "categories", required = false) List<String> categories,
+            @RequestParam(value = "categoryId", required = false) Long categoryId,
             HttpSession session,
             Model model) {
 
@@ -46,7 +46,7 @@ public class SubredditController {
         if (user == null) return "redirect:/login";
 
         try {
-            subredditService.createSubreddit(subreddit, user, bannerFile, logoFile, categories);
+            subredditService.createSubreddit(subreddit, user, bannerFile, logoFile, categoryId);
             return "redirect:/subreddits/list";
         } catch (Exception e) {
             model.addAttribute("error", e.getMessage());

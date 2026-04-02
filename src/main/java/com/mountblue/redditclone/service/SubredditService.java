@@ -1,7 +1,9 @@
 package com.mountblue.redditclone.service;
 
+import com.mountblue.redditclone.entity.Category;
 import com.mountblue.redditclone.entity.Subreddit;
 import com.mountblue.redditclone.entity.User;
+import com.mountblue.redditclone.repository.CategoryRepository;
 import com.mountblue.redditclone.repository.SubredditRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -19,29 +21,34 @@ public class SubredditService {
     @Autowired
     private CloudinaryService cloudinaryService;
 
+    @Autowired
+    private CategoryRepository categoryRepository;
+
     public Subreddit createSubreddit(Subreddit subreddit,
                                      User user,
                                      MultipartFile bannerFile,
                                      MultipartFile logoFile,
-                                     List<String> categories) {
+                                     Long categoryId) {
 
         if (subredditRepository.existsByName(subreddit.getName())) {
             throw new RuntimeException("A community with that name already exists.");
         }
 
         subreddit.setCreatedBy(user);
-        subreddit.setCategories(categories);
+        Category category = categoryRepository.findById(categoryId)
+                .orElseThrow(() -> new RuntimeException("Category not found"));
+
+        subreddit.setCategory(category);
 
         if (bannerFile != null && !bannerFile.isEmpty()) {
-            String bannerUrl = cloudinaryService.uploadFile(bannerFile, "subreddits/banner");
+            String bannerUrl = cloudinaryService.uploadFile(bannerFile);
             subreddit.setBannerUrl(bannerUrl);
         }
 
         if (logoFile != null && !logoFile.isEmpty()) {
-            String logoUrl = cloudinaryService.uploadFile(logoFile, "subreddits/logo");
+            String logoUrl = cloudinaryService.uploadFile(logoFile);
             subreddit.setLogoUrl(logoUrl);
         }
-
         return subredditRepository.save(subreddit);
     }
 
@@ -51,9 +58,5 @@ public class SubredditService {
 
     public Optional<Subreddit> getSubredditById(Long id) {
         return subredditRepository.findById(id);
-    }
-
-    public Optional<Subreddit> getByName(String name) {
-        return subredditRepository.findByName(name);
     }
 }

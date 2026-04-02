@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Community</title>
+    <link rel="stylesheet" href="/css/subreddit-view.css">
+</head>
+<body>
+
+<div class="layout">
+
+    <!-- MAIN -->
+    <div class="main">
+
+        <!-- Banner -->
+        <div class="banner"
+             th:style="${subreddit.bannerUrl != null} ?
+             'background-image:url(' + ${subreddit.bannerUrl} + ')' : ''">
+        </div>
+
+        <!-- Header -->
+        <div class="header">
+
+            <div class="header-left">
+                <div class="logo"
+                     th:style="${subreddit.logoUrl != null} ?
+                     'background-image:url(' + ${subreddit.logoUrl} + ')' : ''"
+                     th:text="${subreddit.logoUrl == null} ?
+                     ${#strings.substring(subreddit.name,0,1).toUpperCase()} : ''">
+                </div>
+
+                <div class="title">
+                    <h2>r/<span th:text="${subreddit.name}"></span></h2>
+                </div>
+            </div>
+
+            <div class="actions">
+                <a th:href="@{/posts/create}" class="btn create">+ Create Post</a>
+                <button class="btn join">Join</button>
+            </div>
+
+        </div>
+
+        <!-- Description -->
+        <div class="description">
+            <p th:text="${subreddit.description}"></p>
+        </div>
+
+        <!-- Posts -->
+        <div class="posts">
+            <h3>Posts</h3>
+            <div class="post-card">
+                <p>No posts yet</p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+
+        <div class="sidebar-box">
+            <h3>r/<span th:text="${subreddit.name}"></span></h3>
+
+            <p th:text="${subreddit.description}"></p>
+
+            <p>
+                <b>Created:</b>
+                <span th:text="${#temporals.format(subreddit.createdAt,'dd MMM yyyy')}"></span>
+            </p>
+
+            <p>
+                <b>Visibility:</b>
+                <span th:text="${subreddit.visibility.name()}"></span>
+            </p>
+        </div>
+
+    </div>
+
+</div>
+
+</body>
+</html>
