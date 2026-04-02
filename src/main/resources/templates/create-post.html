@@ -71,14 +71,18 @@
         <div class="panel active" id="panel-text"></div>
 
         <div class="panel" id="panel-media">
-            <div class="media-drop-zone" id="mediaDropZone" onclick="document.getElementById('mediaFileInput').click()">
+            <div class="media-drop-zone" id="mediaDropZone"
+                 onclick="document.getElementById('mediaFileInput').click()"
+                 ondragover="event.preventDefault(); this.classList.add('drag-over')"
+                 ondragleave="this.classList.remove('drag-over')"
+                 ondrop="handleMediaDrop(event)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                     <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>
                 </svg>
-                <p><strong>Click to upload</strong> or drag &amp; drop</p>
+                <p><strong>Click to upload</strong></p>
             </div>
             <div class="media-grid" id="mediaGrid"></div>
-            <input type="file" id="mediaFileInput" name="files" accept="image/*,video/*" multiple onchange="handleMediaFiles(event)" style="display:none">
+            <input type="file" id="mediaFileInput" name="files" accept="image/*,video/*" multiple style="display:none">
         </div>
 
         <div class="panel" id="panel-link">
@@ -99,8 +103,8 @@
                 <button type="button" class="tb-btn" onclick="fmt('formatBlock','h2')" style="color: #787C7E; font-size: 13px;">h1</button>
                 <button type="button" class="tb-btn" onclick="const url=prompt('Enter URL'); if(url) fmt('createLink', url)" title="Link">🔗</button>
 
-                <button type="button" class="tb-btn" onclick="document.getElementById('inlineImgInput').click()" title="Image">🖼️</button>
-                <button type="button" class="tb-btn" onclick="document.getElementById('inlineVidInput').click()" title="Video">🎥</button>
+                <button type="button" class="tb-btn" id="inlineImgBtn" onclick="document.getElementById('inlineImgInput').click()" title="Image">🖼️</button>
+                <button type="button" class="tb-btn" id="inlineVidBtn" onclick="document.getElementById('inlineVidInput').click()" title="Video">🎥</button>
 
                 <div style="border-left: 1px solid #EDEFF1; height: 18px;"></div>
 
@@ -124,22 +128,50 @@
 
 <script>
 
-    document.querySelectorAll('.tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-        // Remove active class from tabs and panels
-        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    // Store content per tab
+    const tabContent = { text: '', media: '', link: '' };
+let activePanel = 'text';
 
-        // Set clicked tab and corresponding panel to active
-        tab.classList.add('active');
-        const panelId = 'panel-' + tab.getAttribute('data-panel');
-        document.getElementById(panelId).classList.add('active');
+const mediaFilesData = [];
 
-        // Update hidden post type for backend
-        const typeMap = { 'text': 'TEXT', 'media': 'IMAGE', 'link': 'LINK' };
-        document.getElementById('postTypeHidden').value = typeMap[tab.getAttribute('data-panel')];
-    });
+document.getElementById('mediaFileInput').addEventListener('change', function(event) {
+    const incoming = Array.from(event.target.files);
+    const remaining = 5 - mediaFilesData.length;
+    if (incoming.length > remaining) {
+        showToast('Maximum 5 files allowed — only first ' + remaining + ' added');
+        incoming.splice(remaining);
+    }
+    incoming.forEach(addMediaFile);
+    // Reset so same file can be re-selected
+    event.target.value = '';
 });
+
+    document.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            // Save current tab's content before switching
+            tabContent[activePanel] = document.getElementById('contentEditor').innerHTML;
+
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+
+            tab.classList.add('active');
+            const panelId = 'panel-' + tab.getAttribute('data-panel');
+            document.getElementById(panelId).classList.add('active');
+
+            // Switch active panel and restore its saved content
+            activePanel = tab.getAttribute('data-panel');
+document.getElementById('contentEditor').innerHTML = tabContent[activePanel];
+
+const typeMap = { 'text': 'TEXT', 'media': 'IMAGE', 'link': 'LINK' };
+document.getElementById('postTypeHidden').value = typeMap[activePanel];
+
+const onMediaTab = activePanel === 'media';
+document.getElementById('inlineImgBtn').style.display = onMediaTab ? 'none' : '';
+document.getElementById('inlineVidBtn').style.display = onMediaTab ? 'none' : '';
+
+            updatePostBtn();
+        });
+    });
 
     <!--    title char counter-->
 
@@ -156,7 +188,8 @@
     <!--post button enable/disable-->
 
         document.getElementById('titleInput').addEventListener('input', updatePostBtn);
-        document.getElementById('contentEditor').addEventListener('input', updatePostBtn);
+document.getElementById('contentEditor').addEventListener('input', updatePostBtn);
+document.getElementById('linkUrlInput').addEventListener('input', updatePostBtn);
 
         function updatePostBtn() {
             let enabled = false;
@@ -166,9 +199,8 @@
                 enabled = mediaFilesData.length > 0
                        && document.getElementById('titleInput').value.trim().length > 0;
             } else if (activePanel === 'link') {
-                const t = document.getElementById('linkTitleInput').value.trim();
                 const u = document.getElementById('linkUrlInput').value.trim();
-                enabled = t.length > 0 && u.length > 0;
+                enabled = document.getElementById('titleInput').value.trim().length > 0 && u.length > 0;
             }
             document.getElementById('postBtn').disabled = !enabled;
         }
@@ -179,16 +211,27 @@
            — for link tab: copies linkTitleInput → titleInput (the th:field bound field)
         ════════════════════════════════════════ */
         function syncContentBeforeSubmit() {
-            // Always sync rich text content
-            document.getElementById('contentHidden').value =
-                document.getElementById('contentEditor').innerHTML;
+    if (activePanel === 'text') {
+        // Text tab — sync editor content, clear link and media
+        document.getElementById('contentHidden').value =
+            document.getElementById('contentEditor').innerHTML;
+        document.getElementById('linkUrlInput').value = '';
+        const dt = new DataTransfer();
+        document.getElementById('mediaFileInput').files = dt.files;
 
-            // For link tab: title comes from linkTitleInput
-            if (activePanel === 'link') {
-                document.getElementById('titleInput').value =
-                    document.getElementById('linkTitleInput').value;
-            }
-        }
+    } else if (activePanel === 'media') {
+        // Media tab — clear text content and link URL
+        // mediaFileInput already has files via syncFileInputToServer()
+        document.getElementById('contentHidden').value = '';
+        document.getElementById('linkUrlInput').value = '';
+
+    } else if (activePanel === 'link') {
+        // Link tab — clear text content and media files
+        document.getElementById('contentHidden').value = '';
+        const dt = new DataTransfer();
+        document.getElementById('mediaFileInput').files = dt.files;
+    }
+}
 
     <!--    rich text formatting-->
         let savedRange = null;
@@ -266,16 +309,6 @@
             };
             reader.readAsDataURL(file);
             event.target.value = '';
-        }
-
-        const mediaFilesData = [];   // array of { file, url }
-
-        function handleMediaFiles(event) {
-            const incoming = Array.from(event.target.files);
-            if (mediaFilesData.length + incoming.length > 5) {
-                showToast('Maximum 5 files allowed'); return;
-            }
-            incoming.forEach(addMediaFile);
         }
 
         function handleMediaDrop(event) {
@@ -394,9 +427,11 @@
            INIT — restore char count if title pre-filled (e.g. after validation error)
         ════════════════════════════════════════ */
         window.addEventListener('DOMContentLoaded', () => {
-            const ti = document.getElementById('titleInput');
-            if (ti.value) updateCharCount(ti);
-        });
+    const ti = document.getElementById('titleInput');
+    if (ti.value) updateCharCount(ti);
+    document.getElementById('inlineImgBtn').style.display = '';
+    document.getElementById('inlineVidBtn').style.display = '';
+});
 
     /**
  * Handles inserting locally selected media (images/video)
@@ -413,84 +448,38 @@ function handleInlineMedia(input, type) {
             let element;
 
             if (type === 'IMAGE') {
-                element = `<img src="${e.target.result}" style="max-width: 100%; border-radius: 4px; margin: 10px 0;" alt="embedded image">`;
+                // Wrap image in a div with a delete button
+                element = `
+                <div class="inline-media-wrap" style="position:relative;display:inline-block;margin:10px 0;">
+                    <img src="${e.target.result}" style="max-width:100%;border-radius:4px;display:block;" alt="embedded image">
+                    <button type="button" onclick="this.parentNode.remove()"
+                        style="position:absolute;top:6px;right:6px;background:rgba(0,0,0,0.6);
+                        color:white;border:none;border-radius:50%;width:24px;height:24px;
+                        cursor:pointer;font-size:14px;display:flex;align-items:center;
+                        justify-content:center;line-height:1;">×</button>
+                </div>`;
             } else if (type === 'VIDEO') {
-                element = `<video src="${e.target.result}" controls style="max-width: 100%; border-radius: 4px; margin: 10px 0;">Your browser does not support the video tag.</video>`;
+                // Wrap video in a div with a delete button
+                element = `
+                <div class="inline-media-wrap" style="position:relative;display:inline-block;margin:10px 0;">
+                    <video controls style="max-width:100%;border-radius:4px;display:block;">
+                        <source src="${e.target.result}" type="${file.type}">
+                    </video>
+                    <button type="button" onclick="this.parentNode.remove()"
+                        style="position:absolute;top:6px;right:6px;background:rgba(0,0,0,0.6);
+                        color:white;border:none;border-radius:50%;width:24px;height:24px;
+                        cursor:pointer;font-size:14px;display:flex;align-items:center;
+                        justify-content:center;line-height:1;">×</button>
+                </div>`;
             }
 
-            // Insert at current cursor position
             document.execCommand('insertHTML', false, element + '<br>');
-        }
+        };
         reader.readAsDataURL(file);
     }
-    input.value = ''; // Reset input so same file can be chosen again
+    input.value = '';
 }
 
-// Ensure the existing 'fmt' function is present to handle Bold, Italic, lists, etc.
-function fmt(command, value = null) {
-    document.execCommand(command, false, value);
-    document.getElementById('contentEditor').focus();
-}
-    // 1. Tab Switching Logic (Updated for unified Title/Body)
-    document.querySelectorAll('.tab').forEach(tab => {
-        tab.addEventListener('click', () => {
-            // Remove active class from tabs and panels
-            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-
-            // Set clicked tab and corresponding panel to active
-            tab.classList.add('active');
-            const panelId = 'panel-' + tab.getAttribute('data-panel');
-            document.getElementById(panelId).classList.add('active');
-
-            // Update hidden post type for backend
-            const typeMap = { 'text': 'TEXT', 'media': 'IMAGE', 'link': 'LINK' };
-            document.getElementById('postTypeHidden').value = typeMap[tab.getAttribute('data-panel')];
-        });
-    });
-
-    /**
-     * 2. Media Insertion Logic (Handles new Inline Image/Video tools)
-     * Takes selected file, converts it, and inserts it into the content editor.
-     */
-    function handleInlineMedia(input, type) {
-        if (input.files && input.files[0]) {
-            const file = input.files[0];
-            const reader = new FileReader();
-
-            reader.onload = function(e) {
-                const editor = document.getElementById('contentEditor');
-                editor.focus();
-                let element;
-
-                // Create the HTML tag (using base64 string for local insertion)
-                if (type === 'IMAGE') {
-                    element = `<img src="${e.target.result}" style="max-width: 100%; border-radius: 4px; margin: 10px 0;" alt="embedded image">`;
-                } else if (type === 'VIDEO') {
-                    element = `<video src="${e.target.result}" controls style="max-width: 100%; border-radius: 4px; margin: 10px 0;">Your browser does not support the video tag.</video>`;
-                }
-
-                // Insert HTML at current cursor position
-                document.execCommand('insertHTML', false, element + '<br>');
-            };
-            reader.readAsDataURL(file);
-        }
-        // Reset input to allow choosing the same file again
-        input.value = '';
-    }
-
-    // 3. General Formatting Logic
-    function fmt(command, value = null) {
-        document.execCommand(command, false, value);
-        document.getElementById('contentEditor').focus();
-    }
-
-    // 4. Content Sync Before Submit
-    function syncContentBeforeSubmit() {
-        const editor = document.getElementById('contentEditor');
-        const hiddenInput = document.getElementById('contentHidden');
-        hiddenInput.value = editor.innerHTML;
-    }
 </script>
 </body>
 </html>

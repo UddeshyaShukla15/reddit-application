@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Reddit</title>
+    <link rel="stylesheet" href="/css/explore-communities.css">
+</head>
+<body>
+
+<h1 class="title">Explore Communities</h1>
+
+<div class="explore-container">
+
+    <div class="category-block" th:each="entry : ${categoryMap}">
+
+        <!-- Category Title -->
+        <h2 class="category-title" th:text="${entry.key.name}"></h2>
+
+        <!-- Communities Grid -->
+        <div class="community-grid">
+
+            <!-- First 4 -->
+            <div th:each="sub, iter : ${entry.value}"
+                 th:if="${iter.index < 4}"
+                 class="community-card">
+
+                <a th:href="@{/subreddits/r/{name}(name=${sub.name})}" class="card-link">
+
+                    <div class="card">
+
+                        <!-- Logo -->
+                        <div class="logo"
+                             th:style="${sub.logoUrl != null} ?
+                             'background-image:url(' + ${sub.logoUrl} + ')' : ''"
+                             th:text="${sub.logoUrl == null} ?
+                             ${#strings.substring(sub.name,0,1).toUpperCase()} : ''">
+                        </div>
+
+                        <!-- Content -->
+                        <div class="content">
+                            <h4 th:text="'r/' + ${sub.name}"></h4>
+                            <p th:text="${sub.description}"></p>
+                        </div>
+
+                        <!-- Join Button -->
+                        <button class="join-btn">Join</button>
+
+                    </div>
+                </a>
+            </div>
+
+        </div>
+
+        <!-- Show More -->
+        <button class="show-more-btn"
+                th:if="${#lists.size(entry.value) > 4}"
+                onclick="toggleMore(this)">
+            Show More
+        </button>
+
+        <!-- Hidden Extra -->
+        <div class="community-grid more hidden">
+
+            <div th:each="sub, iter : ${entry.value}"
+                 th:if="${iter.index >= 4}"
+                 class="community-card">
+
+                <a th:href="@{/subreddits/r/{name}(name=${sub.name})}" class="card-link">
+
+                    <div class="card">
+
+                        <div class="logo"
+                             th:style="${sub.logoUrl != null} ?
+                             'background-image:url(' + ${sub.logoUrl} + ')' : ''"
+                             th:text="${sub.logoUrl == null} ?
+                             ${#strings.substring(sub.name,0,1).toUpperCase()} : ''">
+                        </div>
+
+                        <div class="content">
+                            <h4 th:text="'r/' + ${sub.name}"></h4>
+                            <p th:text="${sub.description}"></p>
+                        </div>
+
+                        <button class="join-btn">Join</button>
+
+                    </div>
+                </a>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+    function toggleMore(btn) {
+        const more = btn.nextElementSibling;
+
+        if (more.classList.contains("hidden")) {
+            more.classList.remove("hidden");
+            btn.innerText = "Show Less";
+        } else {
+            more.classList.add("hidden");
+            btn.innerText = "Show More";
+        }
+    }
+</script>
+
+</body>
+</html>

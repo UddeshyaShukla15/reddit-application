@@ -1,5 +1,6 @@
 package com.mountblue.redditclone.controller;
 
+import com.mountblue.redditclone.entity.Category;
 import com.mountblue.redditclone.entity.Subreddit;
 import com.mountblue.redditclone.entity.User;
 import com.mountblue.redditclone.service.CategoryService;
@@ -11,7 +12,10 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Controller
 @RequestMapping("/subreddits")
@@ -76,5 +80,21 @@ public class SubredditController {
                 .orElseThrow(() -> new RuntimeException("Subreddit not found"));
         model.addAttribute("subreddit", subreddit);
         return "subreddit-view";
+    }
+
+    @GetMapping("/exploreCommunities")
+    public String exploreCommunities(Model model) {
+
+        List<Category> categories = categoryService.getAllCategories();
+
+        Map<Category, List<Subreddit>> categoryMap = new HashMap<>();
+
+        for (Category category : categories) {
+            List<Subreddit> subs = subredditService.getSubredditsByCategory(category.getId());
+            categoryMap.put(category, subs);
+        }
+
+        model.addAttribute("categoryMap", categoryMap);
+        return "explore-communities";
     }
 }

@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Reddit</title>
+    <title th:text="${user.username} + ' • Reddit Clone'">User Profile</title>
     <link th:href="@{/css/profile.css/}" rel="stylesheet">
 </head>
 <body>
@@ -52,6 +52,10 @@
                 <div class="profile-name-block">
                     <h1 th:text="${user.username}">Username</h1>
                     <div class="handle" th:text="'u/' + ${user.username}">u/username</div>
+                    <div class="profile-actions" th:if="${!isOwnProfile}">
+                        <button th:if="${!isFollowing}" class="follow-btn" th:attr="onclick=|followUser('${user.username}')|" type="button">Follow</button>
+                        <button th:if="${isFollowing}" class="unfollow-btn" th:attr="onclick=|unfollowUser('${user.username}')|" type="button">Unfollow</button>
+                    </div>
                 </div>
             </div>
 
@@ -83,7 +87,7 @@
                                 <div class="post-meta">
                                     <a href="#" class="post-subreddit">r/general</a>
                                     <span>•</span>
-                                    <span>Posted by u/<th:block th:text="${user.username}">user</th:block></span>
+                                    <span>Posted by <a th:href="@{/users/{username}(username=${user.username})}">u/<span th:text="${user.username}">user</span></a></span>
                                     <span th:if="${post.createdAt != null}"
                                           th:text="${#temporals.format(post.createdAt,'dd MMM yyyy')}">date</span>
                                 </div>
@@ -99,9 +103,10 @@
                 <th:block th:if="${user.post == null or user.post.isEmpty()}">
                     <div class="empty-state">
                         <div class="empty-snoo">🤖</div>
-                        <h3>You don't have any posts yet</h3>
-                        <p>Once you post to a community, it'll show up here. If you'd rather hide your posts, update your settings.</p>
-                        <a href="/profile/edit" class="empty-cta">Update Settings</a>
+                        <h3 th:text="${isOwnProfile} ? 'You don\'t have any posts yet' : 'This user has not posted yet'">You don't have any posts yet</h3>
+                        <p th:if="${isOwnProfile}">Once you post to a community, it'll show up here. If you'd rather hide your posts, update your settings.</p>
+                        <p th:if="${!isOwnProfile}">Follow the user to see their future activity and come back later.</p>
+                        <a th:if="${isOwnProfile}" href="/profile/edit" class="empty-cta">Update Settings</a>
                     </div>
                 </th:block>
             </div>
@@ -166,6 +171,7 @@
                 <div th:if="${#lists.isEmpty(user.votes) or !#lists.contains(user.votes.![value], 1)}" class="empty-state">
                     <div class="empty-snoo">👍</div>
                     <h3>No upvoted posts</h3>
+                    <p>Posts you upvote will appear here.</p>
                 </div>
             </div>
 
@@ -188,6 +194,7 @@
                 <div th:if="${#lists.isEmpty(user.votes) or !#lists.contains(user.votes.![value], -1)}" class="empty-state">
                     <div class="empty-snoo">👎</div>
                     <h3>No downvoted posts</h3>
+                    <p>Posts you downvote will appear here.</p>
                 </div>
             </div>
 
@@ -222,7 +229,15 @@
 <!--                        </div>-->
 
                         <div class="stat-block">
-                            <div class="val" th:text="${karma}">0</div>
+                            <div class="val" th:text="${followersCount}">0</div>
+                            <div class="lbl">Followers</div>
+                        </div>
+                        <div class="stat-block">
+                            <div class="val" th:text="${followingCount}">0</div>
+                            <div class="lbl">Following</div>
+                        </div>
+                        <div class="stat-block">
+                            <div class="val">1</div>
                             <div class="lbl">Karma</div>
                         </div>
                     </div>
@@ -245,6 +260,64 @@
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
         e.currentTarget.classList.add('active');
         document.getElementById('tab-' + id).classList.add('active');
+    }
+
+    function followUser(username) {
+        fetch(`/u/${username}/follow`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const actionDiv = document.querySelector('.profile-actions');
+                actionDiv.innerHTML = `
+                    <button class="unfollow-btn" onclick="unfollowUser('${username}')" type="button">Unfollow</button>
+                `;
+                const followerCountEl = document.querySelector('.stat-block .val');
+                if (followerCountEl && followerCountEl.parentElement.querySelector('.lbl').textContent === 'Followers') {
+                    followerCountEl.textContent = data.followersCount;
+                }
+            } else {
+                if (data.message === 'Please login first') {
+                    window.location.href = '/login';
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            }
+        })
+        .catch(error => console.error('Error:', error));
+    }
+
+    function unfollowUser(username) {
+        fetch(`/u/${username}/unfollow`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const actionDiv = document.querySelector('.profile-actions');
+                actionDiv.innerHTML = `
+                    <button class="follow-btn" onclick="followUser('${username}')" type="button">Follow</button>
+                `;
+                const followerCountEl = document.querySelector('.stat-block .val');
+                if (followerCountEl && followerCountEl.parentElement.querySelector('.lbl').textContent === 'Followers') {
+                    followerCountEl.textContent = data.followersCount;
+                }
+            } else {
+                if (data.message === 'Please login first') {
+                    window.location.href = '/login';
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            }
+        })
+        .catch(error => console.error('Error:', error));
     }
 </script>
 </body>
