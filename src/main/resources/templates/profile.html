@@ -239,9 +239,24 @@
                             <div class="val" th:text="${followingCount}">0</div>
                             <div class="lbl">Following</div>
                         </div>
+<!--                        <div class="stat-block">-->
+<!--                            <div class="val">1</div>-->
+<!--                            <div class="lbl">Karma</div>-->
+<!--                        </div>-->
+
                         <div class="stat-block">
-                            <div class="val">1</div>
-                            <div class="lbl">Karma</div>
+                            <div class="val" th:text="${postKarma}">0</div>
+                            <div class="lbl">Post Karma</div>
+                        </div>
+
+                        <div class="stat-block">
+                            <div class="val" th:text="${commentKarma}">0</div>
+                            <div class="lbl">Comment Karma</div>
+                        </div>
+
+                        <div class="stat-block">
+                            <div class="val" th:text="${totalKarma}">0</div>
+                            <div class="lbl">Total Karma</div>
                         </div>
                     </div>
 
