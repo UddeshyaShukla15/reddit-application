@@ -1,9 +1,11 @@
 package com.mountblue.redditclone.controller;
 
 import com.mountblue.redditclone.entity.Category;
+import com.mountblue.redditclone.entity.Post;
 import com.mountblue.redditclone.entity.Subreddit;
 import com.mountblue.redditclone.entity.User;
 import com.mountblue.redditclone.service.CategoryService;
+import com.mountblue.redditclone.service.PostService;
 import com.mountblue.redditclone.service.SubredditService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +22,9 @@ import java.util.Map;
 @Controller
 @RequestMapping("/subreddits")
 public class SubredditController {
+
+    @Autowired
+    private PostService postService;
 
     @Autowired
     private SubredditService subredditService;
@@ -75,9 +80,30 @@ public class SubredditController {
     }
 
     @GetMapping("/r/{name}")
-    public String viewSubredditByName(@PathVariable String name, Model model) {
+    public String viewSubredditByName(@PathVariable String name, HttpSession session, Model model) {
+
         Subreddit subreddit = subredditService.getSubredditByName(name)
                 .orElseThrow(() -> new RuntimeException("Subreddit not found"));
+
+        List<Post> posts = List.of();
+
+
+        if (subreddit.getVisibility() == Subreddit.Visibility.PUBLIC) {
+
+            posts = postService.getPostsBySubreddit(subreddit.getId());
+
+        } else {
+            User user = (User) session.getAttribute("loggedInUser");
+
+            if (user != null && subreddit.getCreatedBy().getId().equals(user.getId())) {
+                posts = postService.getPostsBySubreddit(subreddit.getId());
+            } else {
+                model.addAttribute("isPrivate", true);
+            }
+        }
+
+        model.addAttribute("subreddit", subreddit);
+        model.addAttribute("posts", posts);
         model.addAttribute("subreddit", subreddit);
         return "subreddit-view";
     }

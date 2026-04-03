@@ -92,4 +92,8 @@ public class PostService {
         Post post = getPostById(id);
         postRepository.delete(post);
     }
+
+    public List<Post> getPostsBySubreddit(Long subredditId) {
+        return postRepository.findBySubredditIdOrderByCreatedAtDesc(subredditId);
+    }
 }

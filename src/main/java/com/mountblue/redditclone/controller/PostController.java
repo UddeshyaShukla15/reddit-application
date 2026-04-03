@@ -5,6 +5,7 @@ import com.mountblue.redditclone.entity.User;
 import com.mountblue.redditclone.repository.UserRepository;
 import com.mountblue.redditclone.service.CommentService;
 import com.mountblue.redditclone.service.PostService;
+import com.mountblue.redditclone.service.SubredditService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -29,6 +30,9 @@ class PostController {
 
     @Autowired
     private CommentService commentService;
+
+    @Autowired
+    private SubredditService subredditService;
 
     @PostMapping("/save")
     public String createPost(
@@ -80,7 +84,6 @@ class PostController {
         List<Post> posts = postService.getAllPosts();
         model.addAttribute("posts", posts);
 
-        // Pass session user id so posts list can hide edit/delete for non-authors
         Long sessionUserId = (Long) session.getAttribute("userId");
         model.addAttribute("sessionUserId", sessionUserId);
 
@@ -90,6 +93,7 @@ class PostController {
     @GetMapping("/create")
     public String showCreateForm(Model model) {
         model.addAttribute("post", new Post());
+        model.addAttribute("subreddits", subredditService.getAllSubreddits());
         return "create-post";
     }
 
