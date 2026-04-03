@@ -47,4 +47,12 @@ public class Comment {
 
     @OneToMany(mappedBy = "parent", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<Comment> replies = new ArrayList<>();
+
+    @OneToMany(mappedBy = "comment", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<CommentVote> votes = new ArrayList<>();
+
+    public int getNetScore() {
+        if (this.votes == null || this.votes.isEmpty()) return 0;
+        return votes.stream().mapToInt(CommentVote::getValue).sum();
+    }
 }

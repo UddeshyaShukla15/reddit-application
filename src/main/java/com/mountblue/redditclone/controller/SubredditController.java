@@ -23,14 +23,17 @@ import java.util.Map;
 @RequestMapping("/subreddits")
 public class SubredditController {
 
-    @Autowired
-    private PostService postService;
+    final private SubredditService subredditService;
 
-    @Autowired
-    private SubredditService subredditService;
+    final private PostService postService;
 
-    @Autowired
-    private CategoryService categoryService;
+    final private CategoryService categoryService;
+
+    public SubredditController(SubredditService subredditService, CategoryService categoryService, PostService postService) {
+        this.subredditService = subredditService;
+        this.categoryService = categoryService;
+        this.postService = postService;
+    }
 
     @GetMapping("/create")
     public String showCreateForm(HttpSession session, Model model) {

@@ -19,17 +19,20 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Controller
-@RequestMapping("/posts")
 class PostController {
 
-    @Autowired
-    private PostService postService;
+    final private PostService postService;
 
-    @Autowired
-    private UserRepository userRepository;
+    final private UserRepository userRepository;
 
-    @Autowired
-    private CommentService commentService;
+    final private CommentService commentService;
+
+    public PostController(PostService postService, UserRepository userRepository, CommentService commentService) {
+        this.postService = postService;
+        this.userRepository = userRepository;
+        this.commentService = commentService;
+    }
+
 
     @Autowired
     private SubredditService subredditService;
@@ -52,7 +55,7 @@ class PostController {
                     .collect(Collectors.toList());
 
             postService.createPost(post, realFiles, user.getId());
-            return "redirect:/posts";
+            return "redirect:/";
 
         } catch (RuntimeException ex) {
             ra.addFlashAttribute("errorMessage", ex.getMessage());
@@ -60,7 +63,7 @@ class PostController {
         }
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/posts/{id}")
     public String getPostById(@PathVariable Long id, Model model, HttpSession session) {
         try {
             Post post = postService.getPostById(id);
@@ -75,29 +78,30 @@ class PostController {
 
             return "view-post";
         } catch (RuntimeException ex) {
-            return "redirect:/posts";
+            return "redirect:/";
         }
     }
 
-    @GetMapping
+    @GetMapping("/")
     public String getAllPosts(Model model, HttpSession session) {
         List<Post> posts = postService.getAllPosts();
         model.addAttribute("posts", posts);
 
+        // Pass session user id so posts list can hide edit/delete for non-authors
         Long sessionUserId = (Long) session.getAttribute("userId");
         model.addAttribute("sessionUserId", sessionUserId);
 
         return "posts";
     }
 
-    @GetMapping("/create")
+    @GetMapping("/posts/create")
     public String showCreateForm(Model model) {
         model.addAttribute("post", new Post());
         model.addAttribute("subreddits", subredditService.getAllSubreddits());
         return "create-post";
     }
 
-    @GetMapping("/edit/{id}")
+    @GetMapping("/posts/edit/{id}")
     public String showEditForm(@PathVariable Long id, Model model, HttpSession session,
                                RedirectAttributes ra) {
         Post post = postService.getPostById(id);
@@ -115,7 +119,7 @@ class PostController {
         return "edit-post";
     }
 
-    @PostMapping("/update/{id}")
+    @PostMapping("/posts/update/{id}")
     public String updatePost(@PathVariable Long id,
                              @RequestParam("content") String content,
                              HttpSession session,
@@ -144,7 +148,7 @@ class PostController {
         }
     }
 
-    @GetMapping("/delete/{id}")
+    @GetMapping("/posts/delete/{id}")
     public String deletePost(@PathVariable Long id, HttpSession session, RedirectAttributes ra) {
         Post post = postService.getPostById(id);
         Long sessionUserId = (Long) session.getAttribute("userId");
@@ -158,6 +162,6 @@ class PostController {
         }
 
         postService.deletePost(id);
-        return "redirect:/posts";
+        return "redirect:/";
     }
 }

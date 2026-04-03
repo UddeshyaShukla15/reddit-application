@@ -1,6 +1,7 @@
 package com.mountblue.redditclone.controller;
 
 import com.mountblue.redditclone.entity.Comment;
+import com.mountblue.redditclone.entity.User;
 import com.mountblue.redditclone.service.CommentService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,8 +14,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/comments")
 public class CommentController {
 
-    @Autowired
-    private CommentService commentService;
+    final private CommentService commentService;
+
+    public CommentController(CommentService commentService) {
+        this.commentService = commentService;
+    }
 
     @PostMapping("/save")
     public String addComment(
@@ -25,7 +29,13 @@ public class CommentController {
             RedirectAttributes ra) {
 
         try {
+            Object userId = session.getAttribute("userId");
             String email = (String) session.getAttribute("userEmail");
+
+            if (userId == null || email == null) {
+                return "redirect:/login";
+            }
+
             commentService.addComment(postId, email, text, parentId);
             ra.addFlashAttribute("successMessage", "Comment added!");
         } catch (RuntimeException ex) {
@@ -35,7 +45,7 @@ public class CommentController {
         return "redirect:/posts/" + postId;
     }
 
-    @GetMapping("/edit/{commentId}")
+    @PostMapping("/edit/{commentId}")
     public String showEditForm(
             @PathVariable Long commentId, @RequestParam("postId") Long postId,
             HttpSession session, Model model, RedirectAttributes ra) {
@@ -84,7 +94,7 @@ public class CommentController {
         return "redirect:/posts/" + postId;
     }
 
-    @GetMapping("/delete/{commentId}")
+    @PostMapping("/delete/{commentId}")
     public String deleteComment(
             @PathVariable Long commentId,
             @RequestParam("postId") Long postId,
@@ -108,6 +118,15 @@ public class CommentController {
             ra.addFlashAttribute("errorMessage", ex.getMessage());
         }
 
+        return "redirect:/posts/" + postId;
+    }
+
+
+    @PostMapping("/update")
+    public String updateComment(@RequestParam Long commentId,
+                                @RequestParam Long postId,
+                                @RequestParam String text) {
+        commentService.updateComment(commentId, text);
         return "redirect:/posts/" + postId;
     }
 }

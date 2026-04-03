@@ -11,8 +11,11 @@ import java.util.Optional;
 @Service
 public class UserService {
 
-    @Autowired
-    private UserRepository userRepository;
+    final private UserRepository userRepository;
+
+    public UserService(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
 
     public User loginUser(String emailOrUsername, String password) {
 
@@ -40,6 +43,7 @@ public class UserService {
         return user;
     }
 
+    @Transactional
     public User registerUser(String username, String email, String password) {
 
         username = username.trim();
@@ -67,6 +71,7 @@ public class UserService {
                 .orElseThrow(() -> new RuntimeException("User not found"));
     }
 
+    @Transactional
     public User updateProfile(Long id, String bio, String profileImageUrl) {
 
         User user = getUserById(id);

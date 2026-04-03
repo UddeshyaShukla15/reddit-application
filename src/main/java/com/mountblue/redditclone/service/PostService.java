@@ -7,6 +7,7 @@ import com.mountblue.redditclone.entity.User;
 import com.mountblue.redditclone.repository.PostRepository;
 import com.mountblue.redditclone.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -17,14 +18,17 @@ import java.util.Optional;
 @Service
 public class PostService {
 
-    @Autowired
-    private PostRepository postRepository;
+    final private PostRepository postRepository;
 
-    @Autowired
-    private CloudinaryService cloudinaryService;
+    final private CloudinaryService cloudinaryService;
 
-    @Autowired
-    private UserRepository userRepository;
+    final private UserRepository userRepository;
+
+    public PostService(PostRepository postRepository, CloudinaryService cloudinaryService, UserRepository userRepository) {
+        this.postRepository = postRepository;
+        this.cloudinaryService = cloudinaryService;
+        this.userRepository = userRepository;
+    }
 
     public Post createPost(Post post, List<MultipartFile> files, Long userId) {
         User user = userRepository.findById(userId)
@@ -54,7 +58,7 @@ public class PostService {
     }
 
     public List<Post> getAllPosts() {
-        List<Post> posts = postRepository.findAll();
+        List<Post> posts = postRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"));
         for (Post post : posts) {
             int upvotes = (int) post.getVotes().stream()
                     .filter(v -> v.getValue() == 1)

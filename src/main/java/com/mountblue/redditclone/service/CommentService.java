@@ -16,14 +16,18 @@ import java.util.List;
 @Service
 public class CommentService {
 
-    @Autowired
-    private CommentRepository commentRepository;
+    final private CommentRepository commentRepository;
 
-    @Autowired
-    private PostRepository postRepository;
+    final private PostRepository postRepository;
 
-    @Autowired
-    private UserRepository userRepository;
+    final private UserRepository userRepository;
+
+    public CommentService(CommentRepository commentRepository, PostRepository postRepository, UserRepository userRepository) {
+        this.commentRepository = commentRepository;
+        this.postRepository = postRepository;
+        this.userRepository = userRepository;
+    }
+
 
     public Comment addComment(Long postId, String email, String text, Long parentId) {
         User user = userRepository.findByEmail(email)
