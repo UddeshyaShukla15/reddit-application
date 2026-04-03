@@ -1,20 +1,28 @@
 package com.mountblue.redditclone.controller;
 
 import com.mountblue.redditclone.entity.User;
+import com.mountblue.redditclone.repository.UserRepository;
+import com.mountblue.redditclone.service.CloudinaryService;
 import com.mountblue.redditclone.service.UserService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class UserController {
 
+    final private UserRepository userRepository;
+    final private CloudinaryService cloudinaryService;
     final private UserService userService;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, UserRepository userRepository, CloudinaryService cloudinaryService) {
         this.userService = userService;
+        this.userRepository = userRepository;
+        this.cloudinaryService = cloudinaryService;
     }
 
     @GetMapping("/login")
@@ -139,5 +147,24 @@ public class UserController {
 
         String username = (String) session.getAttribute("username");
         return "redirect:/u/" + username;
+    }
+
+    @PostMapping("/profile/update-avatar")
+    public String updateAvatar(@RequestParam("file") MultipartFile file, HttpSession session, RedirectAttributes ra) {
+        try {
+            String email = (String) session.getAttribute("userEmail");
+            User user = userRepository.findByEmail(email)
+                    .orElseThrow(() -> new RuntimeException("User not found"));
+
+            if (!file.isEmpty()) {
+                String imageUrl = cloudinaryService.uploadFile(file);
+                user.setProfileImageUrl(imageUrl);
+                userRepository.save(user);
+                ra.addFlashAttribute("successMessage", "Avatar updated!");
+            }
+        } catch (Exception e) {
+            ra.addFlashAttribute("errorMessage", "Failed to upload image: " + e.getMessage());
+        }
+        return "redirect:/u/" + session.getAttribute("username");
     }
 }

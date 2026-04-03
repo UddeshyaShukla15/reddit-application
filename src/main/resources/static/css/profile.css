@@ -337,3 +337,59 @@
         .edit-bio-link:hover {
             text-decoration: underline;
         }
+
+.avatar-wrap {
+    position: relative;
+    width: 72px;
+    height: 72px;
+}
+
+.avatar-edit-btn {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 26px; /* Slightly larger for better mobile clicking */
+    height: 26px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--text-muted);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    z-index: 10;
+}
+
+.avatar-edit-btn:hover {
+    background: var(--orange-pale);
+    color: var(--orange);
+}.avatar-wrap {
+     position: relative;
+     width: 72px;
+     height: 72px;
+ }
+
+ .avatar-edit-btn {
+     position: absolute;
+     bottom: 0;
+     right: 0;
+     width: 26px; /* Slightly larger for better mobile clicking */
+     height: 26px;
+     border-radius: 50%;
+     background: var(--surface);
+     border: 1px solid var(--border);
+     display: flex;
+     align-items: center;
+     justify-content: center;
+     cursor: pointer;
+     color: var(--text-muted);
+     box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+     z-index: 10;
+ }
+
+ .avatar-edit-btn:hover {
+     background: var(--orange-pale);
+     color: var(--orange);
+ }

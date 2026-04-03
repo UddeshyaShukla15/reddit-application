@@ -34,20 +34,41 @@
 
             <!-- Profile Header -->
             <div class="profile-header">
+<!--                <div class="avatar-wrap">-->
+<!--                    <th:block th:if="${user.profileImageUrl != null and !user.profileImageUrl.isEmpty()}">-->
+<!--                        <img th:src="${user.profileImageUrl}" alt="Avatar"/>-->
+<!--                    </th:block>-->
+<!--                    <th:block th:if="${user.profileImageUrl == null or user.profileImageUrl.isEmpty()}">-->
+<!--                        <div class="avatar-initials"-->
+<!--                             th:text="${#strings.substring(user.username,0,1).toUpperCase()}">U</div>-->
+<!--                    </th:block>-->
+<!--                    <a href="/profile/edit" class="avatar-edit-btn" title="Edit avatar">-->
+<!--                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">-->
+<!--                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>-->
+<!--                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>-->
+<!--                        </svg>-->
+<!--                    </a>-->
+<!--                </div>-->
+
                 <div class="avatar-wrap">
                     <th:block th:if="${user.profileImageUrl != null and !user.profileImageUrl.isEmpty()}">
-                        <img th:src="${user.profileImageUrl}" alt="Avatar"/>
+                        <img th:src="${user.profileImageUrl}" id="profile-avatar-preview" alt="Avatar"/>
                     </th:block>
                     <th:block th:if="${user.profileImageUrl == null or user.profileImageUrl.isEmpty()}">
-                        <div class="avatar-initials"
+                        <div class="avatar-initials" id="avatar-placeholder"
                              th:text="${#strings.substring(user.username,0,1).toUpperCase()}">U</div>
                     </th:block>
-                    <a href="/profile/edit" class="avatar-edit-btn" title="Edit avatar">
+
+                    <form th:if="${isOwnProfile}" id="avatar-form" action="/profile/update-avatar" method="POST" enctype="multipart/form-data" style="display: none;">
+                        <input type="file" id="avatar-input" name="file" accept="image/*" onchange="submitAvatar()">
+                    </form>
+
+                    <button th:if="${isOwnProfile}" type="button" class="avatar-edit-btn" title="Edit avatar" onclick="document.getElementById('avatar-input').click();">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                             <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
                             <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
                         </svg>
-                    </a>
+                    </button>
                 </div>
                 <div class="profile-name-block">
                     <h1 th:text="${user.username}">Username</h1>
@@ -279,6 +300,15 @@
         e.currentTarget.classList.add('active');
         document.getElementById('tab-' + id).classList.add('active');
     }
+
+    function submitAvatar() {
+    const form = document.getElementById('avatar-form');
+    const input = document.getElementById('avatar-input');
+
+    if (input.files && input.files[0]) {
+        form.submit();
+    }
+}
 
     function followUser(username) {
         fetch(`/u/${username}/follow`, {
