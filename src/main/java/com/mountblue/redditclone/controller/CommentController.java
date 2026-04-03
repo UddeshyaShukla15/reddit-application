@@ -29,10 +29,13 @@ public class CommentController {
             RedirectAttributes ra) {
 
         try {
-            User user = (User) session.getAttribute("userId");
-            if (user == null) return "redirect:/login";
-
+            Object userId = session.getAttribute("userId");
             String email = (String) session.getAttribute("userEmail");
+
+            if (userId == null || email == null) {
+                return "redirect:/login";
+            }
+
             commentService.addComment(postId, email, text, parentId);
             ra.addFlashAttribute("successMessage", "Comment added!");
         } catch (RuntimeException ex) {
