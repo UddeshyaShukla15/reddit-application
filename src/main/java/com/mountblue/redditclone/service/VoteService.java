@@ -16,14 +16,17 @@ import java.util.Optional;
 @Service
 public class VoteService {
 
-    @Autowired
-    private VoteRepository voteRepository;
+    final private VoteRepository voteRepository;
 
-    @Autowired
-    private PostRepository postRepository;
+    final private PostRepository postRepository;
 
-    @Autowired
-    private UserRepository userRepository;
+    final private UserRepository userRepository;
+
+    public VoteService(VoteRepository voteRepository, PostRepository postRepository, UserRepository userRepository) {
+        this.voteRepository = voteRepository;
+        this.postRepository = postRepository;
+        this.userRepository = userRepository;
+    }
 
     public Map<String, Object> vote(Long postId, Long userId, int newValue) {
 

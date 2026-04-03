@@ -11,8 +11,11 @@ import java.util.Map;
 @RestController
 public class VoteRestController {
 
-    @Autowired
-    private VoteService voteService;
+    final private VoteService voteService;
+
+    public VoteRestController(VoteService voteService) {
+        this.voteService = voteService;
+    }
 
     @PostMapping("/vote")
     public ResponseEntity<Map<String, Object>> vote(

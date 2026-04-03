@@ -1,6 +1,7 @@
 package com.mountblue.redditclone.controller;
 
 import com.mountblue.redditclone.entity.Comment;
+import com.mountblue.redditclone.entity.User;
 import com.mountblue.redditclone.service.CommentService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,8 +14,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/comments")
 public class CommentController {
 
-    @Autowired
-    private CommentService commentService;
+    final private CommentService commentService;
+
+    public CommentController(CommentService commentService) {
+        this.commentService = commentService;
+    }
 
     @PostMapping("/save")
     public String addComment(
@@ -25,6 +29,9 @@ public class CommentController {
             RedirectAttributes ra) {
 
         try {
+            User user = (User) session.getAttribute("userId");
+            if (user == null) return "redirect:/login";
+
             String email = (String) session.getAttribute("userEmail");
             commentService.addComment(postId, email, text, parentId);
             ra.addFlashAttribute("successMessage", "Comment added!");
@@ -35,7 +42,7 @@ public class CommentController {
         return "redirect:/posts/" + postId;
     }
 
-    @GetMapping("/edit/{commentId}")
+    @PostMapping("/edit/{commentId}")
     public String showEditForm(
             @PathVariable Long commentId, @RequestParam("postId") Long postId,
             HttpSession session, Model model, RedirectAttributes ra) {
@@ -84,7 +91,7 @@ public class CommentController {
         return "redirect:/posts/" + postId;
     }
 
-    @GetMapping("/delete/{commentId}")
+    @PostMapping("/delete/{commentId}")
     public String deleteComment(
             @PathVariable Long commentId,
             @RequestParam("postId") Long postId,

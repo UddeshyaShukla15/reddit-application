@@ -11,8 +11,11 @@ import org.springframework.web.bind.annotation.*;
 @Controller
 public class UserController {
 
-    @Autowired
-    private UserService userService;
+    final private UserService userService;
+
+    public UserController(UserService userService) {
+        this.userService = userService;
+    }
 
     @GetMapping("/login")
     public String loginPage() {
@@ -38,7 +41,7 @@ public class UserController {
             session.setAttribute("loggedInUser", user);
             session.setAttribute("username", user.getUsername());
             System.out.println("DB password:" + user.getPassword());
-            return "redirect:/posts";
+            return "redirect:/";
 
         } catch (Exception e) {
             System.out.println("ERROR: " + e.getMessage());
@@ -73,7 +76,7 @@ public class UserController {
     @GetMapping("/logout")
     public String logout(HttpSession session) {
         session.invalidate();
-        return "redirect:/posts";
+        return "redirect:/";
     }
 
 

@@ -15,14 +15,17 @@ import java.util.Optional;
 @Service
 public class SubredditService {
 
-    @Autowired
     private SubredditRepository subredditRepository;
 
-    @Autowired
     private CloudinaryService cloudinaryService;
 
-    @Autowired
     private CategoryRepository categoryRepository;
+
+    public SubredditService(SubredditRepository subredditRepository, CloudinaryService cloudinaryService, CategoryRepository categoryRepository) {
+        this.subredditRepository = subredditRepository;
+        this.cloudinaryService = cloudinaryService;
+        this.categoryRepository = categoryRepository;
+    }
 
     public Subreddit createSubreddit(Subreddit subreddit,
                                      User user,

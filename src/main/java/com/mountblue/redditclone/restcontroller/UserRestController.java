@@ -13,8 +13,11 @@ import java.util.Map;
 @RestController
 public class UserRestController {
 
-    @Autowired
-    private UserService userService;
+    final private UserService userService;
+
+    public UserRestController(UserService userService) {
+        this.userService = userService;
+    }
 
     @PostMapping("/u/{username}/follow")
     public ResponseEntity<Map<String, Object>> follow(@PathVariable String username, HttpSession session) {
