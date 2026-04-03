@@ -28,7 +28,6 @@ public class CommentService {
         this.userRepository = userRepository;
     }
 
-
     public Comment addComment(Long postId, String email, String text, Long parentId) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));

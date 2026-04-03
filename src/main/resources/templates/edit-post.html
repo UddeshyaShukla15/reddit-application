@@ -71,20 +71,42 @@
   }
 
   function handleInlineMedia(input, type) {
-      if (input.files && input.files[0]) {
-          const reader = new FileReader();
-          reader.onload = function(e) {
-              const editor = document.getElementById('contentEditor');
-              editor.focus();
-              let element = type === 'IMAGE'
-                  ? `<img src="${e.target.result}" style="max-width: 100%; margin: 10px 0;">`
-                  : `<video src="${e.target.result}" controls style="max-width: 100%; margin: 10px 0;"></video>`;
-              document.execCommand('insertHTML', false, element + '<br>');
-          };
-          reader.readAsDataURL(input.files[0]);
-      }
-      input.value = '';
-  }
+    if (input.files && input.files[0]) {
+        const file = input.files[0];
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const editor = document.getElementById('contentEditor');
+            editor.focus();
+            let element;
+            if (type === 'IMAGE') {
+                element = `
+                <div class="inline-media-wrap" style="position:relative;display:inline-block;margin:10px 0;">
+                    <img src="${e.target.result}" style="max-width:100%;border-radius:4px;display:block;" alt="embedded image">
+                    <button type="button" onclick="this.parentNode.remove()"
+                        style="position:absolute;top:6px;right:6px;background:rgba(0,0,0,0.6);
+                        color:white;border:none;border-radius:50%;width:24px;height:24px;
+                        cursor:pointer;font-size:14px;display:flex;align-items:center;
+                        justify-content:center;line-height:1;">×</button>
+                </div>`;
+            } else {
+                element = `
+                <div class="inline-media-wrap" style="position:relative;display:inline-block;margin:10px 0;">
+                    <video controls style="max-width:100%;border-radius:4px;display:block;">
+                        <source src="${e.target.result}" type="${file.type}">
+                    </video>
+                    <button type="button" onclick="this.parentNode.remove()"
+                        style="position:absolute;top:6px;right:6px;background:rgba(0,0,0,0.6);
+                        color:white;border:none;border-radius:50%;width:24px;height:24px;
+                        cursor:pointer;font-size:14px;display:flex;align-items:center;
+                        justify-content:center;line-height:1;">×</button>
+                </div>`;
+            }
+            document.execCommand('insertHTML', false, element + '<br>');
+        };
+        reader.readAsDataURL(file);
+    }
+    input.value = '';
+}
 
   function syncContentBeforeSubmit() {
       document.getElementById('contentHidden').value = document.getElementById('contentEditor').innerHTML;
