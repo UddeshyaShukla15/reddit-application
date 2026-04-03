@@ -61,11 +61,11 @@ public class Post {
     @JoinColumn(name = "subreddit_id")
     private Subreddit subreddit;
 
-    @Transient
-    private int upvoteCount;
+    @Column(name = "upvote_count", nullable = false, columnDefinition = "int default 0")
+    private int upvoteCount = 0;
 
-    @Transient
-    private int downvoteCount;
+    @Column(name = "downvote_count", nullable = false, columnDefinition = "int default 0")
+    private int downvoteCount = 0;
 
     @Transient
     private int userVote;

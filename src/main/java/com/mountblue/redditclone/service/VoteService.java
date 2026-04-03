@@ -37,6 +37,7 @@ public class VoteService {
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         Optional<Vote> existingVoteOpt = voteRepository.findByUserAndPost(user, post);
+        int userVote;
 
         if (existingVoteOpt.isEmpty()) {
             Vote vote = new Vote();
@@ -45,27 +46,42 @@ public class VoteService {
             vote.setValue(newValue);
             voteRepository.save(vote);
 
+            increment(post, newValue);
+            userVote = newValue;
+
         } else {
             Vote existing = existingVoteOpt.get();
 
             if (existing.getValue() == newValue) {
                 voteRepository.delete(existing);
+                decrement(post, newValue);
+                userVote = 0;
+
             } else {
+                decrement(post, existing.getValue());
+                increment(post, newValue);
                 existing.setValue(newValue);
                 voteRepository.save(existing);
+                userVote = newValue;
             }
         }
 
-        long upvotes = voteRepository.countByPostAndValue(post, 1);
-        long downvotes = voteRepository.countByPostAndValue(post, -1);
-
-        Optional<Vote> currentVote = voteRepository.findByUserAndPost(user, post);
-        Integer userVote = currentVote.map(Vote::getValue).orElse(0);
+        postRepository.save(post);
 
         Map<String, Object> result = new HashMap<>();
-        result.put("upvotes", upvotes);
-        result.put("downvotes", downvotes);
+        result.put("upvotes", post.getUpvoteCount());
+        result.put("downvotes", post.getDownvoteCount());
         result.put("userVote", userVote);
         return result;
+    }
+
+    private void increment(Post post, int value) {
+        if (value == 1)       post.setUpvoteCount(post.getUpvoteCount() + 1);
+        else if (value == -1) post.setDownvoteCount(post.getDownvoteCount() + 1);
+    }
+
+    private void decrement(Post post, int value) {
+        if (value == 1)       post.setUpvoteCount(Math.max(0, post.getUpvoteCount() - 1));
+        else if (value == -1) post.setDownvoteCount(Math.max(0, post.getDownvoteCount() - 1));
     }
 }

@@ -58,18 +58,7 @@ public class PostService {
     }
 
     public List<Post> getAllPosts() {
-        List<Post> posts = postRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"));
-        for (Post post : posts) {
-            int upvotes = (int) post.getVotes().stream()
-                    .filter(v -> v.getValue() == 1)
-                    .count();
-            int downvotes = (int) post.getVotes().stream()
-                    .filter(v -> v.getValue() == -1)
-                    .count();
-            post.setUpvoteCount(upvotes);
-            post.setDownvoteCount(downvotes);
-        }
-        return posts;
+        return postRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"));
     }
 
     public Post getPostById(Long id) {
