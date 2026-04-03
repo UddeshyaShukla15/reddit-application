@@ -51,7 +51,8 @@
 
         <div class="header-actions">
             <a th:href="@{/posts/create}" class="btn btn-create">+ Create Post</a>
-            <button class="btn btn-join">Join</button>
+            <!-- Member count -->
+
         </div>
     </div>
 </div>
@@ -235,7 +236,45 @@
                     </div>
                 </div>
 
-                <button class="sidebar-join-btn">Join Community</button>
+                <span th:text="${memberCount} + ' members'"></span>
+
+                <!-- Logged in, not owner -->
+                <div th:if="${session.userId != null and !isOwner}">
+                    <form th:if="${isMember}"
+                          th:action="@{/subreddits/leave/{id}(id=${subreddit.id})}" method="post">
+                        <button type="submit" class="sidebar-join-btn"
+                                style="background:#ccc; color:#333;">Leave Community</button>
+                    </form>
+                    <span th:if="${!isMember and hasPendingRequest}"
+                          class="sidebar-join-btn"
+                          style="background:#aaa; cursor:default;">Request Pending...</span>
+                    <form th:if="${!isMember and !hasPendingRequest}"
+                          th:action="@{/subreddits/join/{id}(id=${subreddit.id})}" method="post">
+                        <button type="submit" class="sidebar-join-btn">Join Community</button>
+                    </form>
+                </div>
+
+                <!-- Not logged in -->
+                <div th:if="${session.userId == null}">
+                    <a th:href="@{/login}" class="sidebar-join-btn"
+                       style="display:block; text-align:center;">Login to Join</a>
+                </div>
+
+                <!-- Owner -->
+                <div th:if="${isOwner}">
+                    <span class="sidebar-join-btn" style="background:#aaa; cursor:default;">
+                        You own this community</span>
+                </div>
+
+                <!-- Only owner of a PRIVATE community sees this -->
+                <div th:if="${isOwner and subreddit.visibility.name() == 'PRIVATE'}"
+                     style="margin-top: 10px; text-align:center;">
+                    <a th:href="@{/subreddits/r/{name}/requests(name=${subreddit.name})}"
+                       style="color: #ff4500; font-weight: bold; text-decoration: none;">
+                        🔔 Manage Join Requests
+                    </a>
+                </div>
+
             </div>
         </div>
 

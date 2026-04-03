@@ -61,4 +61,7 @@ public class User {
 
     @OneToMany(mappedBy = "user")
     private List<Comment> comments;
+
+    @ManyToMany(mappedBy = "members")
+    private Set<Subreddit> joinedSubreddits = new HashSet<>();
 }
