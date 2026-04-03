@@ -123,6 +123,7 @@ public class UserController {
 
         userService.updateProfile(userId, bio, profileImageUrl);
 
-        return "redirect:/profile";
+        String username = (String) session.getAttribute("username");
+        return "redirect:/u/" + username;
     }
 }
