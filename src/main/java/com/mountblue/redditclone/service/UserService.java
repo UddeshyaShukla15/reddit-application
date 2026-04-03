@@ -1,10 +1,12 @@
 package com.mountblue.redditclone.service;
 
 import com.mountblue.redditclone.entity.User;
+import com.mountblue.redditclone.repository.CommentVoteRepository;
 import com.mountblue.redditclone.repository.UserRepository;
-import jakarta.transaction.Transactional;
+//import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
@@ -13,8 +15,11 @@ public class UserService {
 
     final private UserRepository userRepository;
 
-    public UserService(UserRepository userRepository) {
+    final private CommentVoteRepository commentVoteRepository;
+
+    public UserService(UserRepository userRepository, CommentVoteRepository commentVoteRepository) {
         this.userRepository = userRepository;
+        this.commentVoteRepository = commentVoteRepository;
     }
 
     public User loginUser(String emailOrUsername, String password) {
@@ -142,4 +147,18 @@ public class UserService {
     public int getFollowingCount(Long userId) {
         return getUserById(userId).getFollowing().size();
     }
+
+
+    @Transactional(readOnly = true)
+    public int calculatePostKarma(Long userId) {
+        return userRepository.getPostKarmaByUserId(userId);
+    }
+
+
+    @Transactional(readOnly = true)
+    public int calculateCommentKarma(Long userId) {
+        return userRepository.getCommentKarmaByUserId(userId);
+    }
+
+
 }

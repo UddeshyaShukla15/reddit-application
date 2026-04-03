@@ -88,11 +88,25 @@ public class UserController {
         boolean isOwnProfile = currentUserId != null && currentUserId.equals(user.getId());
         boolean isFollowing = !isOwnProfile && currentUserId != null && userService.isFollowing(currentUserId, user.getId());
 
+
+        int postKarma = userService.calculatePostKarma(user.getId());
+        int commentKarma = userService.calculateCommentKarma(user.getId());
+        int totalKarma = postKarma + commentKarma;
+
+
         model.addAttribute("user", user);
         model.addAttribute("isOwnProfile", isOwnProfile);
         model.addAttribute("isFollowing", isFollowing);
         model.addAttribute("followersCount", userService.getFollowersCount(user.getId()));
         model.addAttribute("followingCount", userService.getFollowingCount(user.getId()));
+
+        model.addAttribute("postKarma", postKarma);
+        model.addAttribute("commentKarma", commentKarma);
+        model.addAttribute("totalKarma", totalKarma);
+
+        System.out.println("post karma:" + postKarma);
+        System.out.println("comment karma:" + commentKarma);
+        System.out.println("total karma:" + totalKarma);
 
         return "profile";
     }

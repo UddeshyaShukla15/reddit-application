@@ -58,4 +58,7 @@ public class User {
     private String profileImageUrl;
 
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    @OneToMany(mappedBy = "user")
+    private List<Comment> comments;
 }
