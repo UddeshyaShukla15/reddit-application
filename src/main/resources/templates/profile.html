@@ -5,18 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="${user.username} + ' • Reddit Clone'">User Profile</title>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link th:href="@{/css/profile.css/}" rel="stylesheet">
+    <link th:href="@{/css/profile.css}" rel="stylesheet">
 </head>
 <body>
 
 <!-- NAV -->
 <nav>
-    <a href="/posts" class="nav-logo">
+    <a th:href="@{/}" class="nav-logo">
         <svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
             <circle cx="10" cy="10" r="10" fill="#FF4500"/>
             <path d="M16.67 10a1.46 1.46 0 0 0-2.47-1 7.12 7.12 0 0 0-3.85-1.23l.65-3.06 2.13.45a1 1 0 1 0 .07-.64l-2.38-.5a.19.19 0 0 0-.22.14l-.73 3.43a7.14 7.14 0 0 0-3.89 1.23 1.46 1.46 0 1 0-1.61 2.39 2.87 2.87 0 0 0 0 .44c0 2.24 2.61 4.06 5.83 4.06s5.83-1.82 5.83-4.06a2.87 2.87 0 0 0 0-.44 1.46 1.46 0 0 0 .65-1.21zM7.27 11a1 1 0 1 1 1 1 1 1 0 0 1-1-1zm5.58 2.71a3.58 3.58 0 0 1-2.85.89 3.58 3.58 0 0 1-2.85-.89.19.19 0 0 1 .27-.27 3.23 3.23 0 0 0 2.58.73 3.23 3.23 0 0 0 2.58-.73.19.19 0 1 1 .27.27zm-.17-1.71a1 1 0 1 1 1-1 1 1 0 0 1-1 1z" fill="#fff"/>
         </svg>
-        <span>redditclone</span>
+        <span>reddit</span>
     </a>
 </nav>
 
@@ -64,20 +64,31 @@
                 </div>
             </div>
 
-            <!-- Tabs -->
+            <!-- ── Tabs (now URL-based links) ── -->
             <div class="tabs">
-                <button class="tab active" onclick="switchTab(event,'overview')">Overview</button>
-                <button class="tab"        onclick="switchTab(event,'posts')">Posts</button>
+                <a th:href="@{/u/{u}(u=${user.username})}"
+                   th:classappend="${activeTab == 'overview'} ? ' active' : ''"
+                   class="tab">Overview</a>
+
+                <a th:href="@{/u/{u}/posts(u=${user.username})}"
+                   th:classappend="${activeTab == 'posts'} ? ' active' : ''"
+                   class="tab">Posts</a>
+
                 <th:block th:if="${isOwnProfile}">
-                    <button class="tab" onclick="switchTab(event,'upvoted')">Upvoted</button>
-                    <button class="tab" onclick="switchTab(event,'downvoted')">Downvoted</button>
+                    <a th:href="@{/u/{u}/upvoted(u=${user.username})}"
+                       th:classappend="${activeTab == 'upvoted'} ? ' active' : ''"
+                       class="tab">Upvoted</a>
+
+                    <a th:href="@{/u/{u}/downvoted(u=${user.username})}"
+                       th:classappend="${activeTab == 'downvoted'} ? ' active' : ''"
+                       class="tab">Downvoted</a>
                 </th:block>
             </div>
 
             <!-- ══════════════════════════════════════
                  ── OVERVIEW TAB ──
             ══════════════════════════════════════ -->
-            <div id="tab-overview" class="tab-panel active">
+            <div th:if="${activeTab == 'overview'}" id="tab-overview" class="tab-panel active">
 
                 <div class="action-row">
                     <a href="/posts/create" class="create-post-btn">
@@ -92,13 +103,12 @@
                 <th:block th:if="${user.post != null and !user.post.isEmpty()}">
                     <div th:each="post : ${user.post}" class="post-card">
                         <div class="post-inner">
-
-                            <!-- Vote Column -->
                             <div class="vote-col">
+
                                 <button class="vote-btn up"
                                         th:id="'ov-up-' + ${post.id}"
                                         th:classappend="${post.userVote == 1} ? ' active' : ''"
-                                        th:attr="onclick=|profileVote(${post.id}, 1, 'ov')|">
+                                        th:attr="onclick=|vote(${post.id}, 1, 'ov')|">
                                     <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4l8 8H4z"/></svg>
                                 </button>
                                 <span class="vote-count" th:id="'ov-up-count-' + ${post.id}"
@@ -106,14 +116,13 @@
                                 <button class="vote-btn down"
                                         th:id="'ov-down-' + ${post.id}"
                                         th:classappend="${post.userVote == -1} ? ' active' : ''"
-                                        th:attr="onclick=|profileVote(${post.id}, -1, 'ov')|">
+                                        th:attr="onclick=|vote(${post.id}, -1, 'ov')|">
                                     <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20l-8-8h16z"/></svg>
                                 </button>
                                 <span class="vote-count" th:id="'ov-down-count-' + ${post.id}"
                                       th:text="${post.downvoteCount}">0</span>
                             </div>
 
-                            <!-- Post Body -->
                             <div class="post-body">
                                 <div class="post-meta">
                                     <span>Posted by
@@ -124,25 +133,16 @@
                                     <span th:if="${post.createdAt != null}"
                                           th:text="${#temporals.format(post.createdAt,'dd MMM yyyy')}"></span>
                                 </div>
-
                                 <a th:href="@{'/posts/' + ${post.id}}" class="post-title-link">
                                     <div class="post-title" th:text="${post.title}">Post title</div>
                                 </a>
-
-                                <!-- Text content -->
                                 <div th:if="${post.postType != null and post.postType.name() == 'TEXT'
                                              and post.content != null and !post.content.isEmpty()}"
-                                     class="post-content-preview"
-                                     th:utext="${post.content}"></div>
-
-                                <!-- Link -->
+                                     class="post-content-preview" th:utext="${post.content}"></div>
                                 <div th:if="${post.postType != null and post.postType.name() == 'LINK'
-                                             and post.linkURL != null}"
-                                     class="post-link-box">
+                                             and post.linkURL != null}" class="post-link-box">
                                     <a th:href="${post.linkURL}" target="_blank" th:text="${post.linkURL}"></a>
                                 </div>
-
-                                <!-- Media -->
                                 <div th:if="${post.mediaList != null and !#lists.isEmpty(post.mediaList)}"
                                      class="media-carousel">
                                     <div class="carousel-track" th:id="'track-ov-' + ${post.id}">
@@ -160,7 +160,6 @@
                                                 th:attr="onclick=|carouselNext('ov-' + ${post.id})|">&#8250;</button>
                                     </th:block>
                                 </div>
-
                                 <div class="post-footer">
                                     <a th:href="@{'/posts/' + ${post.id}}" class="post-action">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -188,16 +187,15 @@
             <!-- ══════════════════════════════════════
                  ── POSTS TAB ──
             ══════════════════════════════════════ -->
-            <div id="tab-posts" class="tab-panel">
+            <div th:if="${activeTab == 'posts'}" id="tab-posts" class="tab-panel active">
                 <th:block th:if="${user.post != null and !user.post.isEmpty()}">
                     <div th:each="post : ${user.post}" class="post-card">
                         <div class="post-inner">
-
                             <div class="vote-col">
                                 <button class="vote-btn up"
                                         th:id="'pt-up-' + ${post.id}"
                                         th:classappend="${post.userVote == 1} ? ' active' : ''"
-                                        th:attr="onclick=|profileVote(${post.id}, 1, 'pt')|">
+                                        th:attr="onclick=|vote(${post.id}, 1, 'pt')|">
                                     <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4l8 8H4z"/></svg>
                                 </button>
                                 <span class="vote-count" th:id="'pt-up-count-' + ${post.id}"
@@ -205,38 +203,28 @@
                                 <button class="vote-btn down"
                                         th:id="'pt-down-' + ${post.id}"
                                         th:classappend="${post.userVote == -1} ? ' active' : ''"
-                                        th:attr="onclick=|profileVote(${post.id}, -1, 'pt')|">
+                                        th:attr="onclick=|vote(${post.id}, -1, 'pt')|">
                                     <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20l-8-8h16z"/></svg>
                                 </button>
                                 <span class="vote-count" th:id="'pt-down-count-' + ${post.id}"
                                       th:text="${post.downvoteCount}">0</span>
                             </div>
-
                             <div class="post-body">
                                 <div class="post-meta">
                                     <span>u/<th:block th:text="${user.username}"></th:block></span>
                                     <span th:if="${post.createdAt != null}"
                                           th:text="${#temporals.format(post.createdAt,'dd MMM yyyy')}"></span>
                                 </div>
-
                                 <a th:href="@{'/posts/' + ${post.id}}" class="post-title-link">
                                     <div class="post-title" th:text="${post.title}">Post title</div>
                                 </a>
-
-                                <!-- Text content -->
                                 <div th:if="${post.postType != null and post.postType.name() == 'TEXT'
                                              and post.content != null and !post.content.isEmpty()}"
-                                     class="post-content-preview"
-                                     th:utext="${post.content}"></div>
-
-                                <!-- Link -->
+                                     class="post-content-preview" th:utext="${post.content}"></div>
                                 <div th:if="${post.postType != null and post.postType.name() == 'LINK'
-                                             and post.linkURL != null}"
-                                     class="post-link-box">
+                                             and post.linkURL != null}" class="post-link-box">
                                     <a th:href="${post.linkURL}" target="_blank" th:text="${post.linkURL}"></a>
                                 </div>
-
-                                <!-- Media -->
                                 <div th:if="${post.mediaList != null and !#lists.isEmpty(post.mediaList)}"
                                      class="media-carousel">
                                     <div class="carousel-track" th:id="'track-pt-' + ${post.id}">
@@ -254,7 +242,6 @@
                                                 th:attr="onclick=|carouselNext('pt-' + ${post.id})|">&#8250;</button>
                                     </th:block>
                                 </div>
-
                                 <div class="post-footer">
                                     <a th:href="@{'/posts/' + ${post.id}}" class="post-action">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -267,7 +254,6 @@
                         </div>
                     </div>
                 </th:block>
-
                 <th:block th:if="${user.post == null or user.post.isEmpty()}">
                     <div class="empty-state">
                         <div class="empty-snoo">📝</div>
@@ -280,186 +266,172 @@
             <!-- ══════════════════════════════════════
                  ── UPVOTED TAB ──
             ══════════════════════════════════════ -->
+            <div th:if="${isOwnProfile and activeTab == 'upvoted'}" id="tab-upvoted" class="tab-panel active">
 
+                <!-- collect only upvotes once for empty-state check -->
+                <th:block th:with="upvotes=${user.votes.?[value == 1]}">
 
-            <div th:if="${isOwnProfile}" id="tab-upvoted" class="tab-panel">
-                <th:block th:each="vote : ${user.votes}">
-                    <div th:if="${vote.value == 1}" class="post-card">
-                        <div class="post-inner">
-                            <div class="vote-col">
-                                <button class="vote-btn up active"
-                                        th:id="'uv-up-' + ${vote.post.id}"
-                                        th:attr="onclick=|profileVote(${vote.post.id}, 1, 'uv')|">
-                                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4l8 8H4z"/></svg>
-                                </button>
-                                <span class="vote-count" th:id="'uv-up-count-' + ${vote.post.id}"
-                                      th:text="${vote.post.upvoteCount}">0</span>
-                                <button class="vote-btn down"
-                                        th:id="'uv-down-' + ${vote.post.id}"
-                                        th:attr="onclick=|profileVote(${vote.post.id}, -1, 'uv')|">
-                                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20l-8-8h16z"/></svg>
-                                </button>
-                                <span class="vote-count" th:id="'uv-down-count-' + ${vote.post.id}"
-                                      th:text="${vote.post.downvoteCount}">0</span>
-                            </div>
-
-                            <div class="post-body">
-                                <div class="post-meta">
-                                    <span class="vote-badge up">▲ Upvoted</span>
-                                    <span>by <a th:href="@{/u/{u}(u=${vote.post.user.username})}">
-                                        u/<span th:text="${vote.post.user.username}"></span>
-                                    </a></span>
-                                    <span th:if="${vote.post.createdAt != null}"
-                                          th:text="${#temporals.format(vote.post.createdAt,'dd MMM yyyy')}"></span>
+                    <th:block th:if="${!#lists.isEmpty(upvotes)}">
+                        <div th:each="vote : ${upvotes}" class="post-card">
+                            <div class="post-inner">
+                                <div class="vote-col">
+                                    <!-- vote.value == 1, so upvote is always active on initial render -->
+                                    <button class="vote-btn up active"
+                                            th:id="'uv-up-' + ${vote.post.id}"
+                                            th:attr="onclick=|vote(${vote.post.id}, 1, 'uv')|">
+                                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4l8 8H4z"/></svg>
+                                    </button>
+                                    <span class="vote-count" th:id="'uv-up-count-' + ${vote.post.id}"
+                                          th:text="${vote.post.upvoteCount}">0</span>
+                                    <button class="vote-btn down"
+                                            th:id="'uv-down-' + ${vote.post.id}"
+                                            th:attr="onclick=|vote(${vote.post.id}, -1, 'uv')|">
+                                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20l-8-8h16z"/></svg>
+                                    </button>
+                                    <span class="vote-count" th:id="'uv-down-count-' + ${vote.post.id}"
+                                          th:text="${vote.post.downvoteCount}">0</span>
                                 </div>
-
-                                <a th:href="@{'/posts/' + ${vote.post.id}}" class="post-title-link">
-                                    <div class="post-title" th:text="${vote.post.title}">Post title</div>
-                                </a>
-
-                                <!-- Text content -->
-                                <div th:if="${vote.post.postType != null and vote.post.postType.name() == 'TEXT'
-                                             and vote.post.content != null and !vote.post.content.isEmpty()}"
-                                     class="post-content-preview"
-                                     th:utext="${vote.post.content}"></div>
-
-                                <!-- Link -->
-                                <div th:if="${vote.post.postType != null and vote.post.postType.name() == 'LINK'
-                                             and vote.post.linkURL != null}"
-                                     class="post-link-box">
-                                    <a th:href="${vote.post.linkURL}" target="_blank" th:text="${vote.post.linkURL}"></a>
-                                </div>
-
-                                <!-- Media -->
-                                <div th:if="${vote.post.mediaList != null and !#lists.isEmpty(vote.post.mediaList)}"
-                                     class="media-carousel">
-                                    <div class="carousel-track" th:id="'track-uv-' + ${vote.post.id}">
-                                        <th:block th:each="media : ${vote.post.mediaList}">
-                                            <div class="carousel-slide">
-                                                <img th:if="${media.type.name() == 'IMAGE'}" th:src="${media.url}">
-                                                <video th:if="${media.type.name() == 'VIDEO'}" th:src="${media.url}" controls></video>
-                                            </div>
+                                <div class="post-body">
+                                    <div class="post-meta">
+                                        <span class="vote-badge up">▲ Upvoted</span>
+                                        <span>by <a th:href="@{/u/{u}(u=${vote.post.user.username})}">
+                                            u/<span th:text="${vote.post.user.username}"></span>
+                                        </a></span>
+                                        <span th:if="${vote.post.createdAt != null}"
+                                              th:text="${#temporals.format(vote.post.createdAt,'dd MMM yyyy')}"></span>
+                                    </div>
+                                    <a th:href="@{'/posts/' + ${vote.post.id}}" class="post-title-link">
+                                        <div class="post-title" th:text="${vote.post.title}">Post title</div>
+                                    </a>
+                                    <div th:if="${vote.post.postType != null and vote.post.postType.name() == 'TEXT'
+                                                 and vote.post.content != null and !vote.post.content.isEmpty()}"
+                                         class="post-content-preview" th:utext="${vote.post.content}"></div>
+                                    <div th:if="${vote.post.postType != null and vote.post.postType.name() == 'LINK'
+                                                 and vote.post.linkURL != null}" class="post-link-box">
+                                        <a th:href="${vote.post.linkURL}" target="_blank" th:text="${vote.post.linkURL}"></a>
+                                    </div>
+                                    <div th:if="${vote.post.mediaList != null and !#lists.isEmpty(vote.post.mediaList)}"
+                                         class="media-carousel">
+                                        <div class="carousel-track" th:id="'track-uv-' + ${vote.post.id}">
+                                            <th:block th:each="media : ${vote.post.mediaList}">
+                                                <div class="carousel-slide">
+                                                    <img th:if="${media.type.name() == 'IMAGE'}" th:src="${media.url}">
+                                                    <video th:if="${media.type.name() == 'VIDEO'}" th:src="${media.url}" controls></video>
+                                                </div>
+                                            </th:block>
+                                        </div>
+                                        <th:block th:if="${#lists.size(vote.post.mediaList) > 1}">
+                                            <button class="carousel-btn carousel-btn-prev"
+                                                    th:attr="onclick=|carouselPrev('uv-' + ${vote.post.id})|">&#8249;</button>
+                                            <button class="carousel-btn carousel-btn-next"
+                                                    th:attr="onclick=|carouselNext('uv-' + ${vote.post.id})|">&#8250;</button>
                                         </th:block>
                                     </div>
-                                    <th:block th:if="${#lists.size(vote.post.mediaList) > 1}">
-                                        <button class="carousel-btn carousel-btn-prev"
-                                                th:attr="onclick=|carouselPrev('uv-' + ${vote.post.id})|">&#8249;</button>
-                                        <button class="carousel-btn carousel-btn-next"
-                                                th:attr="onclick=|carouselNext('uv-' + ${vote.post.id})|">&#8250;</button>
-                                    </th:block>
-                                </div>
-
-                                <div class="post-footer">
-                                    <a th:href="@{'/posts/' + ${vote.post.id}}" class="post-action">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                                        </svg>
-                                        Comments
-                                    </a>
+                                    <div class="post-footer">
+                                        <a th:href="@{'/posts/' + ${vote.post.id}}" class="post-action">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                                            </svg>
+                                            Comments
+                                        </a>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
-                </th:block>
+                    </th:block>
 
-                <div th:if="${#lists.isEmpty(user.votes) or !#lists.contains(user.votes.![value], 1)}"
-                     class="empty-state">
-                    <div class="empty-snoo">👍</div>
-                    <h3>No upvoted posts</h3>
-                    <p>Posts you upvote will appear here.</p>
-                </div>
+                    <div th:if="${#lists.isEmpty(upvotes)}" class="empty-state">
+                        <div class="empty-snoo">👍</div>
+                        <h3>No upvoted posts</h3>
+                        <p>Posts you upvote will appear here.</p>
+                    </div>
+
+                </th:block>
             </div>
 
             <!-- ══════════════════════════════════════
                  ── DOWNVOTED TAB ──
             ══════════════════════════════════════ -->
-            <div th:if="${isOwnProfile}" id="tab-downvoted" class="tab-panel">
-                <th:block th:each="vote : ${user.votes}">
-                    <div th:if="${vote.value == -1}" class="post-card">
-                        <div class="post-inner">
+            <div th:if="${isOwnProfile and activeTab == 'downvoted'}" id="tab-downvoted" class="tab-panel active">
 
-                            <div class="vote-col">
-                                <button class="vote-btn up"
-                                        th:id="'dv-up-' + ${vote.post.id}"
-                                        th:attr="onclick=|profileVote(${vote.post.id}, 1, 'dv')|">
-                                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4l8 8H4z"/></svg>
-                                </button>
-                                <span class="vote-count" th:id="'dv-up-count-' + ${vote.post.id}"
-                                      th:text="${vote.post.upvoteCount}">0</span>
-                                <button class="vote-btn down active"
-                                        th:id="'dv-down-' + ${vote.post.id}"
-                                        th:attr="onclick=|profileVote(${vote.post.id}, -1, 'dv')|">
-                                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20l-8-8h16z"/></svg>
-                                </button>
-                                <span class="vote-count" th:id="'dv-down-count-' + ${vote.post.id}"
-                                      th:text="${vote.post.downvoteCount}">0</span>
-                            </div>
+                <th:block th:with="downvotes=${user.votes.?[value == -1]}">
 
-                            <div class="post-body">
-                                <div class="post-meta">
-                                    <span class="vote-badge down">▼ Downvoted</span>
-                                    <span>by <a th:href="@{/u/{u}(u=${vote.post.user.username})}">
-                                        u/<span th:text="${vote.post.user.username}"></span>
-                                    </a></span>
-                                    <span th:if="${vote.post.createdAt != null}"
-                                          th:text="${#temporals.format(vote.post.createdAt,'dd MMM yyyy')}"></span>
+                    <th:block th:if="${!#lists.isEmpty(downvotes)}">
+                        <div th:each="vote : ${downvotes}" class="post-card">
+                            <div class="post-inner">
+                                <div class="vote-col">
+                                    <button class="vote-btn up"
+                                            th:id="'dv-up-' + ${vote.post.id}"
+                                            th:attr="onclick=|vote(${vote.post.id}, 1, 'dv')|">
+                                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4l8 8H4z"/></svg>
+                                    </button>
+                                    <span class="vote-count" th:id="'dv-up-count-' + ${vote.post.id}"
+                                          th:text="${vote.post.upvoteCount}">0</span>
+                                    <!-- vote.value == -1, so downvote is always active on initial render -->
+                                    <button class="vote-btn down active"
+                                            th:id="'dv-down-' + ${vote.post.id}"
+                                            th:attr="onclick=|vote(${vote.post.id}, -1, 'dv')|">
+                                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20l-8-8h16z"/></svg>
+                                    </button>
+                                    <span class="vote-count" th:id="'dv-down-count-' + ${vote.post.id}"
+                                          th:text="${vote.post.downvoteCount}">0</span>
                                 </div>
-
-                                <a th:href="@{'/posts/' + ${vote.post.id}}" class="post-title-link">
-                                    <div class="post-title" th:text="${vote.post.title}">Post title</div>
-                                </a>
-
-                                <!-- Text content -->
-                                <div th:if="${vote.post.postType != null and vote.post.postType.name() == 'TEXT'
-                                             and vote.post.content != null and !vote.post.content.isEmpty()}"
-                                     class="post-content-preview"
-                                     th:utext="${vote.post.content}"></div>
-
-                                <!-- Link -->
-                                <div th:if="${vote.post.postType != null and vote.post.postType.name() == 'LINK'
-                                             and vote.post.linkURL != null}"
-                                     class="post-link-box">
-                                    <a th:href="${vote.post.linkURL}" target="_blank" th:text="${vote.post.linkURL}"></a>
-                                </div>
-
-                                <!-- Media -->
-                                <div th:if="${vote.post.mediaList != null and !#lists.isEmpty(vote.post.mediaList)}"
-                                     class="media-carousel">
-                                    <div class="carousel-track" th:id="'track-dv-' + ${vote.post.id}">
-                                        <th:block th:each="media : ${vote.post.mediaList}">
-                                            <div class="carousel-slide">
-                                                <img th:if="${media.type.name() == 'IMAGE'}" th:src="${media.url}">
-                                                <video th:if="${media.type.name() == 'VIDEO'}" th:src="${media.url}" controls></video>
-                                            </div>
+                                <div class="post-body">
+                                    <div class="post-meta">
+                                        <span class="vote-badge down">▼ Downvoted</span>
+                                        <span>by <a th:href="@{/u/{u}(u=${vote.post.user.username})}">
+                                            u/<span th:text="${vote.post.user.username}"></span>
+                                        </a></span>
+                                        <span th:if="${vote.post.createdAt != null}"
+                                              th:text="${#temporals.format(vote.post.createdAt,'dd MMM yyyy')}"></span>
+                                    </div>
+                                    <a th:href="@{'/posts/' + ${vote.post.id}}" class="post-title-link">
+                                        <div class="post-title" th:text="${vote.post.title}">Post title</div>
+                                    </a>
+                                    <div th:if="${vote.post.postType != null and vote.post.postType.name() == 'TEXT'
+                                                 and vote.post.content != null and !vote.post.content.isEmpty()}"
+                                         class="post-content-preview" th:utext="${vote.post.content}"></div>
+                                    <div th:if="${vote.post.postType != null and vote.post.postType.name() == 'LINK'
+                                                 and vote.post.linkURL != null}" class="post-link-box">
+                                        <a th:href="${vote.post.linkURL}" target="_blank" th:text="${vote.post.linkURL}"></a>
+                                    </div>
+                                    <div th:if="${vote.post.mediaList != null and !#lists.isEmpty(vote.post.mediaList)}"
+                                         class="media-carousel">
+                                        <div class="carousel-track" th:id="'track-dv-' + ${vote.post.id}">
+                                            <th:block th:each="media : ${vote.post.mediaList}">
+                                                <div class="carousel-slide">
+                                                    <img th:if="${media.type.name() == 'IMAGE'}" th:src="${media.url}">
+                                                    <video th:if="${media.type.name() == 'VIDEO'}" th:src="${media.url}" controls></video>
+                                                </div>
+                                            </th:block>
+                                        </div>
+                                        <th:block th:if="${#lists.size(vote.post.mediaList) > 1}">
+                                            <button class="carousel-btn carousel-btn-prev"
+                                                    th:attr="onclick=|carouselPrev('dv-' + ${vote.post.id})|">&#8249;</button>
+                                            <button class="carousel-btn carousel-btn-next"
+                                                    th:attr="onclick=|carouselNext('dv-' + ${vote.post.id})|">&#8250;</button>
                                         </th:block>
                                     </div>
-                                    <th:block th:if="${#lists.size(vote.post.mediaList) > 1}">
-                                        <button class="carousel-btn carousel-btn-prev"
-                                                th:attr="onclick=|carouselPrev('dv-' + ${vote.post.id})|">&#8249;</button>
-                                        <button class="carousel-btn carousel-btn-next"
-                                                th:attr="onclick=|carouselNext('dv-' + ${vote.post.id})|">&#8250;</button>
-                                    </th:block>
-                                </div>
-
-                                <div class="post-footer">
-                                    <a th:href="@{'/posts/' + ${vote.post.id}}" class="post-action">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                                        </svg>
-                                        Comments
-                                    </a>
+                                    <div class="post-footer">
+                                        <a th:href="@{'/posts/' + ${vote.post.id}}" class="post-action">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                                            </svg>
+                                            Comments
+                                        </a>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
-                </th:block>
+                    </th:block>
 
-                <div th:if="${#lists.isEmpty(user.votes) or !#lists.contains(user.votes.![value], -1)}"
-                     class="empty-state">
-                    <div class="empty-snoo">👎</div>
-                    <h3>No downvoted posts</h3>
-                    <p>Posts you downvote will appear here.</p>
-                </div>
+                    <div th:if="${#lists.isEmpty(downvotes)}" class="empty-state">
+                        <div class="empty-snoo">👎</div>
+                        <h3>No downvoted posts</h3>
+                        <p>Posts you downvote will appear here.</p>
+                    </div>
+
+                </th:block>
             </div>
 
         </div><!-- /left col -->
@@ -467,7 +439,6 @@
         <!-- ══ SIDEBAR ══ -->
         <div class="sidebar">
             <div class="sidebar-card">
-
                 <div class="sidebar-banner">
                     <button class="sidebar-banner-edit" title="Edit banner">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -476,16 +447,13 @@
                         </svg>
                     </button>
                 </div>
-
                 <div class="sidebar-body">
                     <div class="sidebar-username" th:text="${user.username}">Username</div>
-
                     <div class="sidebar-bio">
                         <p th:if="${user.bio != null and !user.bio.isEmpty()}" th:text="${user.bio}">User bio goes here...</p>
                         <p th:if="${user.bio == null or user.bio.isEmpty()}"
                            style="color:#787c7e; font-style:italic;">No bio yet.</p>
                     </div>
-
                     <div class="stats-grid">
                         <div class="stat-block">
                             <div class="val" th:text="${followersCount}">0</div>
@@ -508,11 +476,9 @@
                             <div class="lbl">Total Karma</div>
                         </div>
                     </div>
-
                     <a href="/profile/edit" class="edit-bio-link">Edit Bio</a>
                     <div class="divider"></div>
                 </div>
-
             </div>
         </div>
 
@@ -520,72 +486,67 @@
 </div>
 
 <script>
-    function switchTab(e, id) {
-        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-        e.currentTarget.classList.add('active');
-        document.getElementById('tab-' + id).classList.add('active');
-    }
-
     function submitAvatar() {
         const form  = document.getElementById('avatar-form');
         const input = document.getElementById('avatar-input');
         if (input.files && input.files[0]) form.submit();
     }
 
+    function vote(postId, value, prefix) {
+        const upBtn     = document.getElementById(prefix + '-up-'         + postId);
+        const downBtn   = document.getElementById(prefix + '-down-'       + postId);
+        const upCount   = document.getElementById(prefix + '-up-count-'   + postId);
+        const downCount = document.getElementById(prefix + '-down-count-' + postId);
 
-    function profileVote(postId, value, prefix) {
         fetch("/vote", {
             method: "POST",
             headers: { "Content-Type": "application/x-www-form-urlencoded" },
             body: `postId=${postId}&value=${value}`
         })
-        .then(res => {
-            if (res.status === 401) { alert("Please login first"); return null; }
-            return res.json();
-        })
-        .then(data => {
-            if (!data) return;
-            const upCount   = document.getElementById(prefix + '-up-count-'   + postId);
-            const downCount = document.getElementById(prefix + '-down-count-' + postId);
-            const upBtn     = document.getElementById(prefix + '-up-'         + postId);
-            const downBtn   = document.getElementById(prefix + '-down-'       + postId);
-            if (upCount)   upCount.innerText   = data.upvotes;
-            if (downCount) downCount.innerText = data.downvotes;
-            if (upBtn)     upBtn.classList.toggle('active',   data.userVote === 1);
-            if (downBtn)   downBtn.classList.toggle('active', data.userVote === -1);
-        })
-        .catch(err => console.error("Vote error:", err));
+            .then(res => {
+                if (res.status === 401) { alert("Please login first"); return null; }
+                return res.json();
+            })
+            .then(data => {
+                if (!data) return;
+
+                if (upCount)   upCount.textContent   = data.upvotes;
+                if (downCount) downCount.textContent = data.downvotes;
+
+                if (upBtn)   { upBtn.classList.toggle('active',   data.userVote === 1);  }
+                if (downBtn) { downBtn.classList.toggle('active', data.userVote === -1); }
+            })
+            .catch(err => console.error("Vote error:", err));
     }
 
     function followUser(username) {
         fetch(`/u/${username}/follow`, { method: 'POST', headers: { 'Content-Type': 'application/json' } })
-        .then(r => r.json())
-        .then(data => {
-            if (data.success) {
-                document.querySelector('.profile-actions').innerHTML =
-                    `<button class="unfollow-btn" onclick="unfollowUser('${username}')" type="button">Unfollow</button>`;
-                updateFollowerCount(data.followersCount);
-            } else {
-                if (data.message === 'Please login first') window.location.href = '/login';
-                else alert('Error: ' + data.message);
-            }
-        }).catch(e => console.error(e));
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    document.querySelector('.profile-actions').innerHTML =
+                        `<button class="unfollow-btn" onclick="unfollowUser('${username}')" type="button">Unfollow</button>`;
+                    updateFollowerCount(data.followersCount);
+                } else {
+                    if (data.message === 'Please login first') window.location.href = '/login';
+                    else alert('Error: ' + data.message);
+                }
+            }).catch(e => console.error(e));
     }
 
     function unfollowUser(username) {
         fetch(`/u/${username}/unfollow`, { method: 'POST', headers: { 'Content-Type': 'application/json' } })
-        .then(r => r.json())
-        .then(data => {
-            if (data.success) {
-                document.querySelector('.profile-actions').innerHTML =
-                    `<button class="follow-btn" onclick="followUser('${username}')" type="button">Follow</button>`;
-                updateFollowerCount(data.followersCount);
-            } else {
-                if (data.message === 'Please login first') window.location.href = '/login';
-                else alert('Error: ' + data.message);
-            }
-        }).catch(e => console.error(e));
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    document.querySelector('.profile-actions').innerHTML =
+                        `<button class="follow-btn" onclick="followUser('${username}')" type="button">Follow</button>`;
+                    updateFollowerCount(data.followersCount);
+                } else {
+                    if (data.message === 'Please login first') window.location.href = '/login';
+                    else alert('Error: ' + data.message);
+                }
+            }).catch(e => console.error(e));
     }
 
     function updateFollowerCount(count) {
@@ -595,7 +556,6 @@
             }
         });
     }
-
 
     const carouselState = {};
 

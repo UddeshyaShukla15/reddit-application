@@ -87,34 +87,58 @@ public class UserController {
         return "redirect:/";
     }
 
-
     @GetMapping("/u/{username}")
-    public String viewOtherUserProfile(@PathVariable String username, HttpSession session, Model model) {
-        User user = userService.getUserByUsername(username);
-        Long currentUserId = (Long) session.getAttribute("userId");
+    public String getUserProfile(@PathVariable String username, Model model, HttpSession session) {
+        return getUserProfileWithTab(username, "overview", model, session);
+    }
 
-        boolean isOwnProfile = currentUserId != null && currentUserId.equals(user.getId());
-        boolean isFollowing = !isOwnProfile && currentUserId != null && userService.isFollowing(currentUserId, user.getId());
+    @GetMapping("/u/{username}/posts")
+    public String getUserProfilePosts(@PathVariable String username, Model model, HttpSession session) {
+        return getUserProfileWithTab(username, "posts", model, session);
+    }
 
+    @GetMapping("/u/{username}/upvoted")
+    public String getUserProfileUpvoted(@PathVariable String username, Model model, HttpSession session) {
+        User currentUser = (User) session.getAttribute("loggedInUser");
+        User profileUser = userRepository.findByUsername(username).orElse(null);
+        if (currentUser == null || profileUser == null || !currentUser.getId().equals(profileUser.getId())) {
+            return "redirect:/u/" + username;
+        }
+        return getUserProfileWithTab(username, "upvoted", model, session);
+    }
 
-        int postKarma = userService.calculatePostKarma(user.getId());
+    @GetMapping("/u/{username}/downvoted")
+    public String getUserProfileDownvoted(@PathVariable String username, Model model, HttpSession session) {
+        User currentUser = (User) session.getAttribute("loggedInUser");
+        User profileUser = userRepository.findByUsername(username).orElse(null);
+        if (currentUser == null || profileUser == null || !currentUser.getId().equals(profileUser.getId())) {
+            return "redirect:/u/" + username;
+        }
+        return getUserProfileWithTab(username, "downvoted", model, session);
+    }
+
+    private String getUserProfileWithTab(String username, String activeTab, Model model, HttpSession session) {
+        User user = userRepository.findByUsername(username).orElse(null);
+        if (user == null) {
+            return "redirect:/";
+        }
+
+        User currentUser = (User) session.getAttribute("loggedInUser");
+        boolean isOwnProfile = currentUser != null && currentUser.getId().equals(user.getId());
+        boolean isFollowing  = currentUser != null && userService.isFollowing(currentUser.getId(), user.getId());
+
+        int postKarma    = userService.calculatePostKarma(user.getId());
         int commentKarma = userService.calculateCommentKarma(user.getId());
-        int totalKarma = postKarma + commentKarma;
 
-
-        model.addAttribute("user", user);
-        model.addAttribute("isOwnProfile", isOwnProfile);
-        model.addAttribute("isFollowing", isFollowing);
+        model.addAttribute("user",           user);
+        model.addAttribute("activeTab",      activeTab);
+        model.addAttribute("isOwnProfile",   isOwnProfile);
+        model.addAttribute("isFollowing",    isFollowing);
         model.addAttribute("followersCount", userService.getFollowersCount(user.getId()));
         model.addAttribute("followingCount", userService.getFollowingCount(user.getId()));
-
-        model.addAttribute("postKarma", postKarma);
-        model.addAttribute("commentKarma", commentKarma);
-        model.addAttribute("totalKarma", totalKarma);
-
-        System.out.println("post karma:" + postKarma);
-        System.out.println("comment karma:" + commentKarma);
-        System.out.println("total karma:" + totalKarma);
+        model.addAttribute("postKarma",      postKarma);
+        model.addAttribute("commentKarma",   commentKarma);
+        model.addAttribute("totalKarma",     postKarma + commentKarma);
 
         return "profile";
     }
