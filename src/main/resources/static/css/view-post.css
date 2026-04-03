@@ -683,3 +683,22 @@ body {
 }
 
 .dot.active { background: #fff; }
+
+.vote-btn {
+        background: none;
+        border: none;
+        cursor: pointer;
+        color: #878a8c;
+        transition: color 0.2s;
+    }
+    .vote-btn:hover { background-color: rgba(0,0,0,0.05); }
+
+    /* Reddit-style colors */
+    .vote-btn.active#up-btn-[id*='up-btn'] { color: #ff4500; }
+    .vote-btn.active#down-btn-[id*='down-btn'] { color: #7193ff; }
+
+    /* Simpler version if the above is too complex */
+    .vote-btn.active {
+        color: #ff4500 !important;
+        font-weight: bold;
+    }
