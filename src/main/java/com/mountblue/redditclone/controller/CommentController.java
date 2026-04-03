@@ -110,13 +110,4 @@ public class CommentController {
 
         return "redirect:/posts/" + postId;
     }
-
-
-    @PostMapping("/update")
-    public String updateComment(@RequestParam Long commentId,
-                                @RequestParam Long postId,
-                                @RequestParam String text) {
-        commentService.updateComment(commentId, text);
-        return "redirect:/posts/" + postId;
-    }
 }

@@ -96,7 +96,8 @@
 
     <div style="margin-top: 30px;">
       <button type="submit" class="btn-save">Save Changes</button>
-      <a href="/profile" class="btn-cancel">Cancel</a>
+      <a th:href="@{'/u/' + ${user.username}}" class="btn-cancel">Cancel</a>
+<!--      <a href="/profile" class="btn-cancel">Cancel</a>-->
     </div>
   </form>
 </div>

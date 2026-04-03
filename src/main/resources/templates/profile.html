@@ -63,8 +63,11 @@
             <div class="tabs">
                 <button class="tab active"    onclick="switchTab(event,'overview')">Overview</button>
                 <button class="tab"           onclick="switchTab(event,'posts')">Posts</button>
-                <button class="tab"           onclick="switchTab(event,'upvoted')">Upvoted</button>
-                <button class="tab"           onclick="switchTab(event,'downvoted')">Downvoted</button>
+
+                <th:block th:if="${isOwnProfile}">
+                    <button class="tab" onclick="switchTab(event,'upvoted')">Upvoted</button>
+                    <button class="tab" onclick="switchTab(event,'downvoted')">Downvoted</button>
+                </th:block>
             </div>
 
             <!-- ── OVERVIEW ── -->
@@ -153,7 +156,7 @@
 
 
             <!-- ── UPVOTED TAB ── -->
-            <div id="tab-upvoted" class="tab-panel">
+            <div th:if="${isOwnProfile}" id="tab-upvoted" class="tab-panel">
                 <th:block th:each="vote : ${user.votes}">
                     <div th:if="${vote.value == 1}" class="post-card">
                         <div class="post-inner">
@@ -176,7 +179,7 @@
             </div>
 
             <!-- ── DOWNVOTED TAB ── -->
-            <div id="tab-downvoted" class="tab-panel">
+            <div th:if="${isOwnProfile}" id="tab-downvoted" class="tab-panel">
                 <th:block th:each="vote : ${user.votes}">
                     <div th:if="${vote.value == -1}" class="post-card">
                         <div class="post-inner">
