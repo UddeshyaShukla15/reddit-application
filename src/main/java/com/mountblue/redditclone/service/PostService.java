@@ -1,10 +1,8 @@
 package com.mountblue.redditclone.service;
 
-import com.mountblue.redditclone.entity.Media;
-import com.mountblue.redditclone.entity.MediaType;
-import com.mountblue.redditclone.entity.Post;
-import com.mountblue.redditclone.entity.User;
+import com.mountblue.redditclone.entity.*;
 import com.mountblue.redditclone.repository.PostRepository;
+import com.mountblue.redditclone.repository.SubredditRepository;
 import com.mountblue.redditclone.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
@@ -24,16 +22,26 @@ public class PostService {
 
     final private UserRepository userRepository;
 
-    public PostService(PostRepository postRepository, CloudinaryService cloudinaryService, UserRepository userRepository) {
+    final private SubredditRepository subredditRepository;
+
+    public PostService(PostRepository postRepository, CloudinaryService cloudinaryService,
+                       UserRepository userRepository, SubredditRepository subredditRepository) {
         this.postRepository = postRepository;
         this.cloudinaryService = cloudinaryService;
         this.userRepository = userRepository;
+        this.subredditRepository = subredditRepository;
     }
 
-    public Post createPost(Post post, List<MultipartFile> files, Long userId) {
+    public Post createPost(Post post, List<MultipartFile> files, Long userId, Long subredditId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
+
+        Subreddit subreddit = subredditRepository.findById(subredditId)
+                .orElseThrow(() -> new RuntimeException("Subreddit not found"));
+
         post.setUser(user);
+        post.setSubreddit(subreddit);
+
         List<Media> mediaList = new ArrayList<>();
         if (files != null) {
             for (MultipartFile file : files) {
@@ -49,7 +57,6 @@ public class PostService {
                 } else if (contentType != null && contentType.startsWith("video")) {
                     media.setType(MediaType.VIDEO);
                 }
-
                 mediaList.add(media);
             }
         }

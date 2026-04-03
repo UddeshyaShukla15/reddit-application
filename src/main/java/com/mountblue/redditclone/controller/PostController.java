@@ -41,6 +41,7 @@ class PostController {
     public String createPost(
             @ModelAttribute Post post,
             @RequestParam(value = "files", required = false) List<MultipartFile> files,
+            @RequestParam("subredditId") Long subredditId,
             HttpSession session,
             RedirectAttributes ra) {
 
@@ -54,7 +55,7 @@ class PostController {
                     .filter(f -> f != null && !f.isEmpty())
                     .collect(Collectors.toList());
 
-            postService.createPost(post, realFiles, user.getId());
+            postService.createPost(post, realFiles, user.getId(), subredditId);
             return "redirect:/";
 
         } catch (RuntimeException ex) {
