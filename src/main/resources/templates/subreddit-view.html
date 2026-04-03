@@ -1,82 +1,337 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en">
 <head>
-    <title>Community</title>
-    <link rel="stylesheet" href="/css/subreddit-view.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reddit</title>
+    <link th:href="@{/css/subreddit-view.css}" rel="stylesheet">
+
 </head>
 <body>
 
-<div class="layout">
+<!-- TOPBAR -->
+<nav class="topbar">
+    <a class="topbar-logo" th:href="@{/}">
+        <svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="10" cy="10" r="10"/>
+            <path d="M16.67 10a1.46 1.46 0 0 0-2.47-1 7.12 7.12 0 0 0-3.85-1.23l.65-3.07 2.13.45a1 1 0 1 0 .14-.52l-2.38-.5a.12.12 0 0 0-.14.09l-.73 3.44a7.14 7.14 0 0 0-3.89 1.23 1.46 1.46 0 1 0-1.61 2.39 2.87 2.87 0 0 0 0 .44c0 2.24 2.61 4.06 5.83 4.06s5.83-1.82 5.83-4.06a2.87 2.87 0 0 0 0-.44 1.46 1.46 0 0 0 .49-1.28zm-9.06 1.03a1 1 0 1 1 1 1 1 1 0 0 1-1-1zm5.57 2.64a3.46 3.46 0 0 1-2.18.6 3.46 3.46 0 0 1-2.18-.6.2.2 0 0 1 .28-.28 3.06 3.06 0 0 0 1.9.48 3.06 3.06 0 0 0 1.9-.48.2.2 0 0 1 .28.28zm-.15-1.64a1 1 0 1 1 1-1 1 1 0 0 1-1 1z" fill="white"/>
+        </svg>
+        reddit
+    </a>
+    <div class="topbar-nav">
+        <a th:if="${session.userId == null}" th:href="@{/login}">Login</a>
+        <a th:if="${session.userId != null}" th:href="@{/logout}">Logout</a>
+        <a th:if="${session.userId != null}" th:href="@{/posts/create}" class="btn-primary">+ Create Post</a>
+        <a th:if="${session.userId != null}" th:href="@{/subreddits/create}">+ Create Community</a>
+        <a th:href="@{/subreddits/exploreCommunities}">Explore Communities</a>
+        <a th:if="${session.userId != null}" th:href="@{/u/{username}(username=${session.username})}">My Profile</a>
+    </div>
+</nav>
 
-    <!-- MAIN -->
-    <div class="main">
+<!-- COMMUNITY HEADER -->
+<div class="community-header">
 
-        <!-- Banner -->
-        <div class="banner"
-             th:style="${subreddit.bannerUrl != null} ?
-             'background-image:url(' + ${subreddit.bannerUrl} + ')' : ''">
-        </div>
+    <div class="banner"
+         th:style="${subreddit.bannerUrl != null} ? 'background-image:url(' + ${subreddit.bannerUrl} + ')' : ''">
+    </div>
 
-        <!-- Header -->
-        <div class="header">
+    <div class="header-inner">
+        <div class="header-left">
 
-            <div class="header-left">
-                <div class="logo"
-                     th:style="${subreddit.logoUrl != null} ?
-                     'background-image:url(' + ${subreddit.logoUrl} + ')' : ''"
-                     th:text="${subreddit.logoUrl == null} ?
-                     ${#strings.substring(subreddit.name,0,1).toUpperCase()} : ''">
-                </div>
-
-                <div class="title">
-                    <h2>r/<span th:text="${subreddit.name}"></span></h2>
-                </div>
+            <div class="community-avatar"
+                 th:style="${subreddit.logoUrl != null} ? 'background-image:url(' + ${subreddit.logoUrl} + ')' : ''"
+                 th:text="${subreddit.logoUrl == null} ? ${#strings.substring(subreddit.name,0,1).toUpperCase()} : ''">
             </div>
 
-            <div class="actions">
-                <a th:href="@{/posts/create}" class="btn create">+ Create Post</a>
-                <button class="btn join">Join</button>
+            <div class="community-info">
+                <div class="community-name">r/<span th:text="${subreddit.name}"></span></div>
+                <div class="community-slug">r/<span th:text="${subreddit.name}"></span></div>
             </div>
-
         </div>
 
-        <!-- Description -->
-        <div class="description">
+        <div class="header-actions">
+            <a th:href="@{/posts/create}" class="btn btn-create">+ Create Post</a>
+            <button class="btn btn-join">Join</button>
+        </div>
+    </div>
+</div>
+
+<!-- PAGE BODY -->
+<div class="page-body">
+
+    <!-- FEED -->
+    <div class="feed">
+
+        <div class="feed-description">
             <p th:text="${subreddit.description}"></p>
         </div>
 
-        <!-- Posts -->
-        <div class="posts">
-            <h3>Posts</h3>
-            <div class="post-card">
-                <p>No posts yet</p>
-            </div>
+        <!-- Private community notice -->
+        <div th:if="${isPrivate}" class="private-msg">
+            🔒 This community is private
         </div>
 
+        <div class="posts-header">Posts</div>
+
+        <!-- No posts -->
+        <div th:if="${#lists.isEmpty(posts)}" class="no-posts">
+            No posts yet
+        </div>
+
+        <!-- Posts loop -->
+        <div class="post-card" th:each="post : ${posts}">
+            <div class="post-body">
+
+                <!-- Three-dot menu: only visible to post author -->
+                <div class="post-options"
+                     th:if="${sessionUserId != null && post.user != null && sessionUserId.equals(post.user.id)}">
+                    <button class="menu-btn" onclick="toggleMenu(event, this)">&#8942;</button>
+                    <div class="dropdown-menu">
+                        <a th:href="@{/posts/edit/{id}(id=${post.id})}">Edit Post</a>
+                        <a th:href="@{/posts/delete/{id}(id=${post.id})}"
+                           class="danger"
+                           onclick="return confirm('Delete this post permanently?')">Delete Post</a>
+                    </div>
+                </div>
+
+                <div class="post-meta">
+                    <span>Posted</span>
+                    <span class="post-author" th:text="${post.user.username}">Username</span>
+                    <span th:text="${#temporals.format(post.createdAt, 'MMM d, yyyy · HH:mm')}"></span>
+                </div>
+                <div class="post-meta">
+                    <span>Author:</span>
+                    <a th:href="@{/u/{username}(username=${post.user.username})}">u/<span th:text="${post.user.username}">user</span></a>
+                </div>
+
+                <div class="post-title">
+                    <a th:href="@{/posts/{id}(id=${post.id})}" th:text="${post.title}"></a>
+                </div>
+
+                <!-- Text content -->
+                <div class="post-preview"
+                     th:if="${post.postType != null && post.postType.name() == 'TEXT' && post.content != null}"
+                     th:utext="${post.content}"></div>
+
+                <!-- Link -->
+                <div class="post-link-url"
+                     th:if="${post.postType != null && post.postType.name() == 'LINK' && post.linkURL != null}">
+                    <a th:href="${post.linkURL}" target="_blank" rel="noopener" th:text="${post.linkURL}"></a>
+                </div>
+
+                <!-- Media carousel -->
+                <div th:if="${post.mediaList != null && !#lists.isEmpty(post.mediaList)}"
+                     class="media-carousel"
+                     th:attr="data-post-id=${post.id}">
+
+                    <div class="carousel-track" th:attr="id='track-' + ${post.id}">
+                        <th:block th:each="media : ${post.mediaList}">
+                            <div class="carousel-slide">
+                                <img th:if="${media.type.name() == 'IMAGE'}" th:src="${media.url}" alt="media">
+                                <video th:if="${media.type.name() == 'VIDEO'}" th:src="${media.url}" muted controls></video>
+                            </div>
+                        </th:block>
+                    </div>
+
+                    <!-- Prev/Next buttons and dots: only if more than 1 item -->
+                    <th:block th:if="${#lists.size(post.mediaList) > 1}">
+                        <button class="carousel-btn carousel-btn-prev"
+                                th:attr="onclick=|carouselPrev('${post.id}')|">&#8249;</button>
+                        <button class="carousel-btn carousel-btn-next"
+                                th:attr="onclick=|carouselNext('${post.id}')|">&#8250;</button>
+                        <div class="carousel-dots" th:attr="id='dots-' + ${post.id}">
+                            <th:block th:each="media, iter : ${post.mediaList}">
+                <span class="dot" th:classappend="${iter.index == 0} ? ' active' : ''"
+                      th:attr="onclick=|carouselGoto('${post.id}', ${iter.index})|"></span>
+                            </th:block>
+                        </div>
+                    </th:block>
+                </div>
+
+                <!-- Action bar -->
+                <div class="post-actions">
+
+                    <!-- Voting -->
+                    <div class="action-vote-group">
+                        <button class="vote-btn"
+                                th:id="'upvote-btn-' + ${post.id}"
+                                th:attr="onclick=|vote(${post.id}, 1)|"
+                                th:classappend="${post.userVote == 1} ? ' active' : ''"
+                                title="Upvote">▲</button>
+                        <span class="vote-count"
+                              th:id="'upvote-count-' + ${post.id}"
+                              th:text="${post.upvoteCount}">0</span>
+                        <button class="vote-btn"
+                                th:id="'downvote-btn-' + ${post.id}"
+                                th:attr="onclick=|vote(${post.id}, -1)|"
+                                th:classappend="${post.userVote == -1} ? ' active' : ''"
+                                title="Downvote">▼</button>
+                        <span class="vote-count"
+                              th:id="'downvote-count-' + ${post.id}"
+                              th:text="${post.downvoteCount}">0</span>
+                    </div>
+
+                    <!-- Comments -->
+                    <a class="action-btn" th:href="@{/posts/{id}(id=${post.id})}">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                        </svg>
+                        Comments
+                        <span class="comments-count" th:text="${totalCommentCount}">0</span>
+                    </a>
+
+                    <!-- Share -->
+                    <button class="action-btn share-btn" th:attr="onclick=|sharePost(${post.id})|">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+                            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+                        </svg>
+                        Share
+                    </button>
+
+                </div>
+            </div>
+        </div>
+        <!-- /posts loop -->
+
     </div>
+    <!-- /FEED -->
 
     <!-- SIDEBAR -->
-    <div class="sidebar">
+    <aside class="sidebar">
 
         <div class="sidebar-box">
-            <h3>r/<span th:text="${subreddit.name}"></span></h3>
+            <div class="sidebar-banner"></div>
 
-            <p th:text="${subreddit.description}"></p>
+            <div class="sidebar-header">
+                <div class="sidebar-avatar"
+                     th:style="${subreddit.logoUrl != null} ? 'background-image:url(' + ${subreddit.logoUrl} + '); background-size:cover;' : ''"
+                     th:text="${subreddit.logoUrl == null} ? ${#strings.substring(subreddit.name,0,1).toUpperCase()} : ''">
+                </div>
+                <div class="sidebar-community-name">r/<span th:text="${subreddit.name}"></span></div>
+            </div>
 
-            <p>
-                <b>Created:</b>
-                <span th:text="${#temporals.format(subreddit.createdAt,'dd MMM yyyy')}"></span>
-            </p>
+            <div class="sidebar-body">
+                <div class="sidebar-desc" th:text="${subreddit.description}"></div>
 
-            <p>
-                <b>Visibility:</b>
-                <span th:text="${subreddit.visibility.name()}"></span>
-            </p>
+                <hr class="sidebar-divider">
+
+                <div class="sidebar-meta">
+                    <div class="sidebar-meta-row">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="4" width="18" height="18" rx="2"/>
+                            <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
+                            <line x1="3" y1="10" x2="21" y2="10"/>
+                        </svg>
+                        <span><b>Created:</b> <span th:text="${#temporals.format(subreddit.createdAt,'dd MMM yyyy')}"></span></span>
+                    </div>
+                    <div class="sidebar-meta-row">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                        <span><b>Visibility:</b> <span class="visibility-badge" th:text="${subreddit.visibility.name()}">PUBLIC</span></span>
+                    </div>
+                </div>
+
+                <button class="sidebar-join-btn">Join Community</button>
+            </div>
         </div>
 
-    </div>
+    </aside>
+    <!-- /SIDEBAR -->
 
 </div>
+
+<!-- Toast notification -->
+<div class="share-toast" id="shareToast">Link copied!</div>
+
+<script>
+    function toggleMenu(event, button) {
+      event.stopPropagation();
+      document.querySelectorAll('.dropdown-menu').forEach(menu => {
+        if (menu !== button.nextElementSibling) menu.style.display = 'none';
+      });
+      const menu = button.nextElementSibling;
+      menu.style.display = (menu.style.display === 'block') ? 'none' : 'block';
+    }
+
+    window.onclick = function(event) {
+      if (!event.target.matches('.menu-btn')) {
+        document.querySelectorAll('.dropdown-menu').forEach(menu => menu.style.display = 'none');
+      }
+    }
+</script>
+<script>
+    function sharePost(postId) {
+      const url = window.location.origin + '/posts/' + postId;
+      navigator.clipboard.writeText(url).then(() => {
+        const toast = document.getElementById('shareToast');
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2000);
+      });
+    }
+</script>
+<script>
+    function vote(postId, value) {
+      fetch("/vote", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: `postId=${postId}&value=${value}`
+      })
+      .then(res => {
+        if (res.status === 401) { alert("Please login first"); return null; }
+        return res.json();
+      })
+      .then(data => {
+        if (!data) return;
+        document.getElementById("upvote-count-" + postId).innerText = data.upvotes;
+        document.getElementById("downvote-count-" + postId).innerText = data.downvotes;
+        const upBtn = document.getElementById("upvote-btn-" + postId);
+        const downBtn = document.getElementById("downvote-btn-" + postId);
+        upBtn.classList.remove("active");
+        downBtn.classList.remove("active");
+        if (data.userVote === 1) upBtn.classList.add("active");
+        if (data.userVote === -1) downBtn.classList.add("active");
+      })
+      .catch(err => console.error("Vote error:", err));
+    }
+</script>
+<script>
+    const carouselState = {};
+
+    function carouselPrev(postId) {
+      const track = document.getElementById('track-' + postId);
+      const slides = track.querySelectorAll('.carousel-slide');
+      if (!carouselState[postId]) carouselState[postId] = 0;
+      carouselState[postId] = (carouselState[postId] - 1 + slides.length) % slides.length;
+      updateCarousel(postId);
+    }
+
+    function carouselNext(postId) {
+      const track = document.getElementById('track-' + postId);
+      const slides = track.querySelectorAll('.carousel-slide');
+      if (!carouselState[postId]) carouselState[postId] = 0;
+      carouselState[postId] = (carouselState[postId] + 1) % slides.length;
+      updateCarousel(postId);
+    }
+
+    function carouselGoto(postId, index) {
+      carouselState[postId] = index;
+      updateCarousel(postId);
+    }
+
+    function updateCarousel(postId) {
+      const idx = carouselState[postId];
+      const track = document.getElementById('track-' + postId);
+      track.style.transform = `translateX(-${idx * 100}%)`;
+      const dotsEl = document.getElementById('dots-' + postId);
+      if (dotsEl) {
+        dotsEl.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+      }
+    }
+</script>
 
 </body>
 </html>

@@ -1,9 +1,11 @@
 package com.mountblue.redditclone.controller;
 
 import com.mountblue.redditclone.entity.Category;
+import com.mountblue.redditclone.entity.Post;
 import com.mountblue.redditclone.entity.Subreddit;
 import com.mountblue.redditclone.entity.User;
 import com.mountblue.redditclone.service.CategoryService;
+import com.mountblue.redditclone.service.PostService;
 import com.mountblue.redditclone.service.SubredditService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,11 +23,17 @@ import java.util.Map;
 @RequestMapping("/subreddits")
 public class SubredditController {
 
-    @Autowired
-    private SubredditService subredditService;
+    final private SubredditService subredditService;
 
-    @Autowired
-    private CategoryService categoryService;
+    final private PostService postService;
+
+    final private CategoryService categoryService;
+
+    public SubredditController(SubredditService subredditService, CategoryService categoryService, PostService postService) {
+        this.subredditService = subredditService;
+        this.categoryService = categoryService;
+        this.postService = postService;
+    }
 
     @GetMapping("/create")
     public String showCreateForm(HttpSession session, Model model) {
@@ -75,9 +83,30 @@ public class SubredditController {
     }
 
     @GetMapping("/r/{name}")
-    public String viewSubredditByName(@PathVariable String name, Model model) {
+    public String viewSubredditByName(@PathVariable String name, HttpSession session, Model model) {
+
         Subreddit subreddit = subredditService.getSubredditByName(name)
                 .orElseThrow(() -> new RuntimeException("Subreddit not found"));
+
+        List<Post> posts = List.of();
+
+
+        if (subreddit.getVisibility() == Subreddit.Visibility.PUBLIC) {
+
+            posts = postService.getPostsBySubreddit(subreddit.getId());
+
+        } else {
+            User user = (User) session.getAttribute("loggedInUser");
+
+            if (user != null && subreddit.getCreatedBy().getId().equals(user.getId())) {
+                posts = postService.getPostsBySubreddit(subreddit.getId());
+            } else {
+                model.addAttribute("isPrivate", true);
+            }
+        }
+
+        model.addAttribute("subreddit", subreddit);
+        model.addAttribute("posts", posts);
         model.addAttribute("subreddit", subreddit);
         return "subreddit-view";
     }

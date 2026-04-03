@@ -41,7 +41,7 @@ public class Post {
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 
-    @Column(name = "is_published")
+    @Column(name = "is_published", nullable = false, columnDefinition = "boolean default true")
     private boolean isPublished;
 
     @ManyToOne(fetch = FetchType.LAZY)

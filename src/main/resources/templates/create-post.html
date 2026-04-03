@@ -25,6 +25,36 @@
           method="post"
           enctype="multipart/form-data">
 
+        <!-- COMMUNITY SELECT -->
+        <div class="community-select">
+
+            <input type="text"
+                   id="communitySearch"
+                   placeholder="Choose a community"
+                   onkeyup="filterCommunities()">
+
+            <input type="hidden" name="subreddit.id" id="selectedSubredditId">
+
+            <div id="communityDropdown" class="dropdown hidden">
+
+                <div th:each="sub : ${subreddits}"
+                     class="dropdown-item"
+                     th:attr="data-id=${sub.id}, data-name=${sub.name}"
+                     onclick="selectCommunity(this)">
+
+                    <div class="dropdown-logo"
+                         th:style="${sub.logoUrl != null} ?
+                 'background-image:url(' + ${sub.logoUrl} + ')' : ''"
+                         th:text="${sub.logoUrl == null} ?
+                 ${#strings.substring(sub.name,0,1).toUpperCase()} : ''">
+                    </div>
+
+                    <span th:text="'r/' + ${sub.name}"></span>
+                </div>
+
+            </div>
+
+        </div>
         <div class="error-msg" th:if="${errorMessage}" th:text="${errorMessage}"></div>
 
         <div class="tabs" role="tablist">
@@ -478,6 +508,29 @@ function handleInlineMedia(input, type) {
         reader.readAsDataURL(file);
     }
     input.value = '';
+}
+
+    function filterCommunities() {
+    const input = document.getElementById("communitySearch").value.toLowerCase();
+    const items = document.querySelectorAll(".dropdown-item");
+    const dropdown = document.getElementById("communityDropdown");
+
+    dropdown.classList.remove("hidden");
+
+    items.forEach(item => {
+        const name = item.getAttribute("data-name").toLowerCase();
+        item.style.display = name.includes(input) ? "flex" : "none";
+    });
+}
+
+function selectCommunity(el) {
+    const name = el.getAttribute("data-name");
+    const id = el.getAttribute("data-id");
+
+    document.getElementById("communitySearch").value = "r/" + name;
+    document.getElementById("selectedSubredditId").value = id;
+
+    document.getElementById("communityDropdown").classList.add("hidden");
 }
 
 </script>

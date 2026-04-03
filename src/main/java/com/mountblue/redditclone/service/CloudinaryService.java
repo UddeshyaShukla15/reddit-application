@@ -155,8 +155,11 @@ import java.util.Map;
 @Service
 public class CloudinaryService {
 
-    @Autowired
-    private Cloudinary cloudinary;
+    final private Cloudinary cloudinary;
+
+    public CloudinaryService(Cloudinary cloudinary) {
+        this.cloudinary = cloudinary;
+    }
 
     private static final int MAX_WIDTH = 792;
     private static final int MAX_HEIGHT = 500;
