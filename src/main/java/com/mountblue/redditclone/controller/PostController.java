@@ -3,11 +3,13 @@ package com.mountblue.redditclone.controller;
 import com.mountblue.redditclone.entity.Post;
 import com.mountblue.redditclone.entity.User;
 import com.mountblue.redditclone.repository.UserRepository;
+import com.mountblue.redditclone.service.CloudinaryService;
 import com.mountblue.redditclone.service.CommentService;
 import com.mountblue.redditclone.service.PostService;
 import com.mountblue.redditclone.service.SubredditService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -16,6 +18,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Controller
@@ -27,10 +30,14 @@ class PostController {
 
     final private CommentService commentService;
 
-    public PostController(PostService postService, UserRepository userRepository, CommentService commentService) {
+    final private CloudinaryService cloudinaryService;
+
+    public PostController(PostService postService, UserRepository userRepository, CommentService commentService,
+                          CloudinaryService cloudinaryService) {
         this.postService = postService;
         this.userRepository = userRepository;
         this.commentService = commentService;
+        this.cloudinaryService = cloudinaryService;
     }
 
 
@@ -164,5 +171,16 @@ class PostController {
 
         postService.deletePost(id);
         return "redirect:/";
+    }
+
+    @PostMapping("/api/upload-inline")
+    @ResponseBody
+    public ResponseEntity<Map<String, String>> uploadInline(@RequestParam("file") MultipartFile file) {
+        try {
+            String url = cloudinaryService.uploadFile(file);
+            return ResponseEntity.ok(Collections.singletonMap("url", url));
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body(Collections.singletonMap("error", e.getMessage()));
+        }
     }
 }

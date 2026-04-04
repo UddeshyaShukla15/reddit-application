@@ -493,49 +493,45 @@ document.getElementById('linkUrlInput').addEventListener('input', updatePostBtn)
  * Handles inserting locally selected media (images/video)
  * directly into the body text (rich editor).
  */
-function handleInlineMedia(input, type) {
+
+async function handleInlineMedia(input, type) {
     if (input.files && input.files[0]) {
         const file = input.files[0];
-        const reader = new FileReader();
 
-        reader.onload = function(e) {
+        const formData = new FormData();
+        formData.append("file", file);
+
+        try {
+            const response = await fetch('/api/upload-inline', {
+                method: 'POST',
+                body: formData
+            });
+
+            if (!response.ok) throw new Error("Server error: " + response.status);
+
+            const data = await response.json();
+            const cloudinaryUrl = data.url;
+
             const editor = document.getElementById('contentEditor');
             editor.focus();
-            let element;
 
-            if (type === 'IMAGE') {
-                // Wrap image in a div with a delete button
-                element = `
+            // Corrected the template literal for the delete button
+            let element = `
                 <div class="inline-media-wrap" style="position:relative;display:inline-block;margin:10px 0;">
-                    <img src="${e.target.result}" style="max-width:100%;border-radius:4px;display:block;" alt="embedded image">
+                    <img src="${cloudinaryUrl}" style="max-width:100%;border-radius:4px;display:block;">
                     <button type="button" onclick="this.parentNode.remove()"
-                        style="position:absolute;top:6px;right:6px;background:rgba(0,0,0,0.6);
-                        color:white;border:none;border-radius:50%;width:24px;height:24px;
-                        cursor:pointer;font-size:14px;display:flex;align-items:center;
-                        justify-content:center;line-height:1;">×</button>
+                        style="position:absolute;top:6px;right:6px;background:rgba(0,0,0,0.6);color:white;border:none;border-radius:50%;width:24px;height:24px;cursor:pointer;">×</button>
                 </div>`;
-            } else if (type === 'VIDEO') {
-                // Wrap video in a div with a delete button
-                element = `
-                <div class="inline-media-wrap" style="position:relative;display:inline-block;margin:10px 0;">
-                    <video controls style="max-width:100%;border-radius:4px;display:block;">
-                        <source src="${e.target.result}" type="${file.type}">
-                    </video>
-                    <button type="button" onclick="this.parentNode.remove()"
-                        style="position:absolute;top:6px;right:6px;background:rgba(0,0,0,0.6);
-                        color:white;border:none;border-radius:50%;width:24px;height:24px;
-                        cursor:pointer;font-size:14px;display:flex;align-items:center;
-                        justify-content:center;line-height:1;">×</button>
-                </div>`;
-            }
 
             document.execCommand('insertHTML', false, element + '<br>');
-        };
-        reader.readAsDataURL(file);
+
+        } catch (error) {
+            console.error(error);
+            showToast("Upload failed: " + error.message);
+        }
     }
     input.value = '';
 }
-
     // ── Community Select ──────────────────────────
     function openCommunitySearch() {
         document.getElementById('csTrigger').style.display = 'none';
