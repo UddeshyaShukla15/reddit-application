@@ -23,22 +23,6 @@
             min-height: 100vh;
         }
 
-        /* ─── NAV ─── */
-        nav {
-            background: var(--surface);
-            border-bottom: 1px solid var(--border);
-            height: 48px;
-            display: flex;
-            align-items: center;
-            padding: 0 20px;
-            gap: 12px;
-            position: sticky; top: 0; z-index: 200;
-            box-shadow: 0 1px 3px rgba(0,0,0,.06);
-        }
-        .nav-logo { display:flex; align-items:center; gap:8px; text-decoration:none; }
-        .nav-logo svg { width:32px; height:32px; }
-        .nav-logo span { font-weight:700; font-size:17px; color:var(--text-primary); letter-spacing:-.4px; }
-
         /* ─── PAGE LAYOUT ─── */
         .page { max-width: 1100px; margin: 0 auto; padding: 24px 20px 48px; }
         .layout { display: grid; grid-template-columns: 1fr 312px; gap: 24px; align-items: start; }

@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Join Requests - r/<span th:text="${subreddit.name}"></span></title>
+    <link th:href="@{/css/topbar.css}" rel="stylesheet">
     <style>
         body { font-family: sans-serif; background: #dae0e6; margin: 0; padding: 20px; }
         .container { max-width: 700px; margin: 0 auto; }
@@ -46,6 +47,10 @@
     </style>
 </head>
 <body>
+
+<!-- TOPBAR -->
+<div th:replace="fragments/topbar :: topbar"></div>
+
 <div class="container">
 
     <a th:href="@{/subreddits/r/{name}(name=${subreddit.name})}" class="back-link">

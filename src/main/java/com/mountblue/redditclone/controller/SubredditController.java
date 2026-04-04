@@ -65,12 +65,6 @@ public class SubredditController {
         }
     }
 
-    @GetMapping("/list")
-    public String listSubreddits(Model model) {
-        model.addAttribute("subreddits", subredditService.getAllSubreddits());
-        return "subreddit-list";
-    }
-
     @GetMapping("/{id}")
     public String viewSubreddit(@PathVariable Long id, Model model) {
         Subreddit subreddit = subredditService.getSubredditById(id)

@@ -2,9 +2,13 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <title>Reddit</title>
+    <link th:href="@{/css/topbar.css}" rel="stylesheet">
     <link rel="stylesheet" href="/css/explore-communities.css">
 </head>
 <body>
+
+<!-- TOPBAR -->
+<div th:replace="fragments/topbar :: topbar"></div>
 
 <h1 class="title">Explore Communities</h1>
 

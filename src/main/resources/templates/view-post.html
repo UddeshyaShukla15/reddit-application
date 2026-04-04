@@ -4,12 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="${post.title} + ' — Post'">Reddit</title>
+    <link th:href="@{/css/topbar.css}" rel="stylesheet">
     <link href="/css/view-post.css" rel="stylesheet">
     <style>
         .inline-media-wrap button { display: none !important; }
     </style>
 </head>
 <body>
+
+<!-- TOPBAR -->
+<div th:replace="fragments/topbar :: topbar"></div>
 
 <div th:fragment="commentFragment(comment)" th:if="${comment != null}">
     <div class="comment-card">

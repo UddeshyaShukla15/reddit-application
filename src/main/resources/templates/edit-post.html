@@ -3,9 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <title>Reddit</title>
+  <link th:href="@{/css/topbar.css}" rel="stylesheet">
   <link rel="stylesheet" th:href="@{/css/edit-post.css}">
 </head>
 <body>
+
+<!-- TOPBAR -->
+<div th:replace="fragments/topbar :: topbar"></div>
 
 <div class="page-header" style="display: flex; justify-content: space-between; align-items: center; margin: 0 auto 20px; max-width: 740px;">
   <div style="display: flex; align-items: center; gap: 10px;">
