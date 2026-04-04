@@ -261,20 +261,20 @@
                 </div>
 
                 <!-- Owner -->
+                <!-- Owner -->
                 <div th:if="${isOwner}">
-                    <span class="sidebar-join-btn" style="background:#aaa; cursor:default;">
-                        You own this community</span>
-                </div>
+    <span class="sidebar-join-btn" style="background:#aaa; cursor:default;">
+        You own this community</span>
 
-                <!-- Only owner of a PRIVATE community sees this -->
-                <div th:if="${isOwner and subreddit.visibility.name() == 'PRIVATE'}"
-                     style="margin-top: 10px; text-align:center;">
-                    <a th:href="@{/subreddits/r/{name}/requests(name=${subreddit.name})}"
-                       style="color: #ff4500; font-weight: bold; text-decoration: none;">
-                        🔔 Manage Join Requests
-                    </a>
+                    <!-- ✅ ADD THIS — only show for private communities -->
+                    <div th:if="${subreddit.visibility.name() == 'PRIVATE'}"
+                         style="margin-top: 10px; text-align: center;">
+                        <a th:href="@{/subreddits/r/{name}/requests(name=${subreddit.name})}"
+                           style="color:#ff4500; font-weight:bold; text-decoration:none; font-size:14px;">
+                            🔔 Manage Join Requests
+                        </a>
+                    </div>
                 </div>
-
             </div>
         </div>
 
