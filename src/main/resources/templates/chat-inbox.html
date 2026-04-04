@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Messages</title>
+    <link rel="stylesheet" th:href="@{/css/topbar.css}">
+    <style>
+        .inbox-card { max-width: 600px; margin: 24px auto; background: #fff;
+                      border-radius: 8px; border: 1px solid #EDEFF1;
+                      box-shadow: 0 1px 4px rgba(0,0,0,.06); overflow: hidden; }
+        .inbox-header { padding: 18px 20px; border-bottom: 1px solid #EDEFF1;
+                        font-size: 17px; font-weight: 700; display: flex;
+                        align-items: center; gap: 10px; }
+        .inbox-empty { padding: 48px 20px; text-align: center; color: #878A8C; font-size: 14px; }
+        .convo-row { display: flex; align-items: center; gap: 14px;
+                     padding: 14px 20px; border-bottom: 1px solid #EDEFF1;
+                     text-decoration: none; color: inherit; transition: background 0.15s; }
+        .convo-row:hover { background: #F6F7F8; }
+        .convo-avatar { width: 40px; height: 40px; border-radius: 50%; background: #FF4500;
+                        color: #fff; display: flex; align-items: center; justify-content: center;
+                        font-weight: 700; font-size: 16px; flex-shrink: 0; text-transform: uppercase; }
+        .convo-name { font-weight: 600; font-size: 14px; }
+        .convo-sub { font-size: 12px; color: #878A8C; margin-top: 2px; }
+    </style>
+</head>
+<body>
+
+<div th:replace="~{fragments/topbar :: topbar}"></div>
+
+<div class="inbox-card">
+    <div class="inbox-header">
+        💬 Messages
+    </div>
+
+    <div class="inbox-empty" th:if="${#lists.isEmpty(conversations)}">
+        No conversations yet. Start one by visiting someone's profile.
+    </div>
+
+    <th:block th:each="partner : ${conversations}">
+        <a class="convo-row" th:href="@{/chat/{u}(u=${partner})}">
+            <div class="convo-avatar" th:text="${#strings.substring(partner, 0, 1)}">U</div>
+            <div>
+                <div class="convo-name" th:text="${partner}">Username</div>
+                <div class="convo-sub">Click to open conversation</div>
+            </div>
+        </a>
+    </th:block>
+</div>
+
+</body>
+</html>
