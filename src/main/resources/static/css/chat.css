@@ -1,0 +1,119 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: #DAE0E6;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.chat-wrapper {
+    width: 100%;
+    max-width: 700px;
+    height: 90vh;
+    background: #fff;
+    border-radius: 8px;
+    border: 1px solid #EDEFF1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+}
+
+.chat-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid #EDEFF1;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-weight: 700;
+    font-size: 15px;
+    background: #fff;
+}
+
+.chat-header a {
+    font-size: 13px;
+    color: #0079D3;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: #F6F7F8;
+}
+
+.message-bubble {
+    max-width: 70%;
+    padding: 10px 14px;
+    border-radius: 16px;
+    font-size: 14px;
+    line-height: 1.5;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.message-bubble small {
+    font-size: 10px;
+    opacity: 0.6;
+    align-self: flex-end;
+}
+
+.message-bubble.mine {
+    background: #0079D3;
+    color: #fff;
+    align-self: flex-end;
+    border-bottom-right-radius: 4px;
+}
+
+.message-bubble.theirs {
+    background: #fff;
+    color: #1c1c1c;
+    align-self: flex-start;
+    border: 1px solid #EDEFF1;
+    border-bottom-left-radius: 4px;
+}
+
+.chat-input-bar {
+    padding: 14px 16px;
+    border-top: 1px solid #EDEFF1;
+    display: flex;
+    gap: 10px;
+    background: #fff;
+}
+
+.chat-input-bar input {
+    flex: 1;
+    padding: 10px 14px;
+    border: 1px solid #EDEFF1;
+    border-radius: 20px;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s;
+}
+
+.chat-input-bar input:focus { border-color: #0079D3; }
+
+.chat-input-bar button {
+    padding: 10px 22px;
+    background: #0079D3;
+    color: #fff;
+    border: none;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.chat-input-bar button:hover { background: #006cbf; }
