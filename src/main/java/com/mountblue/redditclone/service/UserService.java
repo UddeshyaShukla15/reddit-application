@@ -5,6 +5,7 @@ import com.mountblue.redditclone.repository.CommentVoteRepository;
 import com.mountblue.redditclone.repository.UserRepository;
 //import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,13 +14,18 @@ import java.util.Optional;
 @Service
 public class UserService {
 
+
+    final private BCryptPasswordEncoder passwordEncoder;
+
     final private UserRepository userRepository;
 
     final private CommentVoteRepository commentVoteRepository;
 
-    public UserService(UserRepository userRepository, CommentVoteRepository commentVoteRepository) {
+    public UserService(UserRepository userRepository, CommentVoteRepository commentVoteRepository,
+                       BCryptPasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.commentVoteRepository = commentVoteRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     public User loginUser(String emailOrUsername, String password) {
@@ -66,7 +72,8 @@ public class UserService {
         User user = new User();
         user.setUsername(username);
         user.setEmail(email);
-        user.setPassword(password);
+        user.setPassword(passwordEncoder.encode(password));
+//        user.setPassword(password);
 
         return userRepository.save(user);
     }
