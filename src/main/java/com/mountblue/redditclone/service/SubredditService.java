@@ -9,7 +9,6 @@ import com.mountblue.redditclone.repository.JoinRequestRepository;
 import com.mountblue.redditclone.repository.SubredditRepository;
 import com.mountblue.redditclone.repository.UserRepository;
 import jakarta.transaction.Transactional;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -29,14 +28,17 @@ public class SubredditService {
 
     private JoinRequestRepository joinRequestRepository;
 
+    private NotificationService notificationService;
+
     public SubredditService(SubredditRepository subredditRepository, CloudinaryService cloudinaryService,
                             CategoryRepository categoryRepository, UserRepository userRepository,
-                            JoinRequestRepository joinRequestRepository) {
+                            JoinRequestRepository joinRequestRepository, NotificationService notificationService) {
         this.subredditRepository = subredditRepository;
         this.cloudinaryService = cloudinaryService;
         this.categoryRepository = categoryRepository;
         this.userRepository = userRepository;
         this.joinRequestRepository = joinRequestRepository;
+        this.notificationService = notificationService;
     }
 
     public Subreddit createSubreddit(Subreddit subreddit,
@@ -87,24 +89,27 @@ public class SubredditService {
     public void joinSubreddit(Long subredditId, Long userId) {
         Subreddit subreddit = subredditRepository.findById(subredditId).orElseThrow();
         User user = userRepository.findById(userId).orElseThrow();
-
         if (subreddit.getVisibility() == Subreddit.Visibility.PUBLIC) {
             subreddit.getMembers().add(user);
         } else {
-            // Check if a pending request already exists — don't create duplicate
             boolean alreadyRequested = joinRequestRepository
                     .findByUserIdAndSubredditId(userId, subredditId)
                     .stream()
                     .anyMatch(r -> r.getStatus() == JoinRequest.Status.PENDING);
-
             if (!alreadyRequested) {
                 JoinRequest request = new JoinRequest();
                 request.setUser(user);
                 request.setSubreddit(subreddit);
                 request.setStatus(JoinRequest.Status.PENDING);
-                joinRequestRepository.save(request);
+                JoinRequest saved = joinRequestRepository.save(request); // ← save first
+                notificationService.send(
+                        subreddit.getCreatedBy(),
+                        "u/" + user.getUsername() + " requested to join r/" + subreddit.getName(),
+                        saved.getId() // ← then use the ID
+                );
             }
         }
+
     }
 
     @Transactional
@@ -118,15 +123,23 @@ public class SubredditService {
 
     @Transactional
     public void acceptRequest(Long requestId) {
-
         JoinRequest req = joinRequestRepository.findById(requestId).orElseThrow();
-
         req.setStatus(JoinRequest.Status.ACCEPTED);
-
         Subreddit subreddit = req.getSubreddit();
         User user = req.getUser();
+        subreddit.getMembers().add(user);
 
-        subreddit.getMembers().add(user); // ✅ now becomes member
+        notificationService.deleteByReferenceId(requestId);
+
+        notificationService.send(
+                subreddit.getCreatedBy(),
+                "You accepted u/" + user.getUsername() + "'s request to join r/" + subreddit.getName()
+        );
+
+        notificationService.send(
+                user,
+                "Your request to join r/" + subreddit.getName() + " was accepted! 🎉"
+        );
     }
 
     public List<JoinRequest> getPendingRequests(Long subredditId) {
@@ -137,6 +150,20 @@ public class SubredditService {
     public void rejectRequest(Long requestId) {
         JoinRequest req = joinRequestRepository.findById(requestId).orElseThrow();
         req.setStatus(JoinRequest.Status.REJECTED);
+        Subreddit subreddit = req.getSubreddit();
+        User user = req.getUser();
+
+        notificationService.deleteByReferenceId(requestId);
+
+        notificationService.send(
+                subreddit.getCreatedBy(),
+                "You rejected u/" + user.getUsername() + "'s request to join r/" + subreddit.getName()
+        );
+
+        notificationService.send(
+                user,
+                "Your request to join r/" + subreddit.getName() + " was rejected."
+        );
     }
 
     @Transactional
@@ -155,14 +182,12 @@ public class SubredditService {
                 .getSubreddit().getName();
     }
 
-    // Check if user already sent a pending request
     public boolean hasPendingRequest(Long userId, Long subredditId) {
         List<JoinRequest> requests = joinRequestRepository.findByUserIdAndSubredditId(userId, subredditId);
         return requests.stream()
                 .anyMatch(r -> r.getStatus() == JoinRequest.Status.PENDING);
     }
 
-    // Check if user is a member
     public boolean isMember(Long userId, Long subredditId) {
         Subreddit sub = subredditRepository.findById(subredditId).orElseThrow();
         return sub.getMembers().stream().anyMatch(u -> u.getId().equals(userId));
