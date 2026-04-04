@@ -5,14 +5,12 @@ import com.mountblue.redditclone.service.CategoryService;
 import com.mountblue.redditclone.service.PostService;
 import com.mountblue.redditclone.service.SubredditService;
 import jakarta.servlet.http.HttpSession;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -125,24 +123,21 @@ public class SubredditController {
     @PostMapping("/join/{id}")
     public String join(@PathVariable Long id, HttpSession session) {
         Long userId = (Long) session.getAttribute("userId");
-        if (userId == null) return "redirect:/login";
-        Subreddit sub = subredditService.getSubredditById(id).orElseThrow();
         subredditService.joinSubreddit(id, userId);
-        // Must redirect to /r/{name} not /subreddits/{id}
-        return "redirect:/subreddits/r/" + sub.getName();
+        Subreddit subreddit = subredditService.getSubredditById(id)
+                .orElseThrow(() -> new RuntimeException("Subreddit not found"));
+        return "redirect:/subreddits/r/" + subreddit.getName();
     }
 
     @PostMapping("/leave/{id}")
     public String leave(@PathVariable Long id, HttpSession session) {
         Long userId = (Long) session.getAttribute("userId");
-        if (userId == null) return "redirect:/login";
-        Subreddit sub = subredditService.getSubredditById(id).orElseThrow();
         subredditService.leaveSubreddit(id, userId);
-        return "redirect:/subreddits/r/" + sub.getName();
+        Subreddit subreddit = subredditService.getSubredditById(id)
+                .orElseThrow(() -> new RuntimeException("Subreddit not found"));
+        return "redirect:/subreddits/r/" + subreddit.getName();
     }
 
-    // Show pending requests to owner
-    // Owner views pending requests + current members
     @GetMapping("/r/{name}/requests")
     public String viewJoinRequests(@PathVariable String name, HttpSession session, Model model) {
         User user = (User) session.getAttribute("loggedInUser");
@@ -151,51 +146,46 @@ public class SubredditController {
         Subreddit subreddit = subredditService.getSubredditByName(name).orElseThrow();
 
         if (!subreddit.getCreatedBy().getId().equals(user.getId())) {
-            return "redirect:/subreddits/r/" + name; // not owner, redirect away
+            return "redirect:/subreddits/r/" + name;
         }
 
         List<JoinRequest> pendingRequests = subredditService.getPendingRequests(subreddit.getId());
-
         model.addAttribute("subreddit", subreddit);
         model.addAttribute("pendingRequests", pendingRequests);
         return "join-requests";
     }
 
-    // Accept request
     @PostMapping("/requests/{requestId}/accept")
-    public String acceptRequest(@PathVariable Long requestId, HttpSession session) {
+    public String acceptRequest(@PathVariable Long requestId,
+                                @RequestParam(defaultValue = "requests") String from,
+                                HttpSession session) {
         User user = (User) session.getAttribute("loggedInUser");
         if (user == null) return "redirect:/login";
-
+        String subredditName = subredditService.getSubredditByRequestId(requestId);
         subredditService.acceptRequest(requestId);
-
-        // get subreddit name to redirect back
-        String name = subredditService.getSubredditByRequestId(requestId);
-        return "redirect:/subreddits/r/" + name + "/requests";
+        if ("notifications".equals(from)) return "redirect:/notifications";
+        return "redirect:/subreddits/r/" + subredditName + "/requests";
     }
 
-    // Reject request
     @PostMapping("/requests/{requestId}/reject")
-    public String rejectRequest(@PathVariable Long requestId, HttpSession session) {
+    public String rejectRequest(@PathVariable Long requestId,
+                                @RequestParam(defaultValue = "requests") String from,
+                                HttpSession session) {
         User user = (User) session.getAttribute("loggedInUser");
         if (user == null) return "redirect:/login";
-
-        // save name before rejecting
-        String name = subredditService.getSubredditByRequestId(requestId);
+        String subredditName = subredditService.getSubredditByRequestId(requestId);
         subredditService.rejectRequest(requestId);
-        return "redirect:/subreddits/r/" + name + "/requests";
+        if ("notifications".equals(from)) return "redirect:/notifications";
+        return "redirect:/subreddits/r/" + subredditName + "/requests";
     }
 
-    // Remove existing member
     @PostMapping("/r/{name}/remove/{userId}")
-    public String removeMember(@PathVariable String name,
-                               @PathVariable Long userId,
-                               HttpSession session) {
+    public String removeMember(@PathVariable String name, @PathVariable Long userId, HttpSession session) {
         User owner = (User) session.getAttribute("loggedInUser");
         if (owner == null) return "redirect:/login";
-
-        Subreddit sub = subredditService.getSubredditByName(name).orElseThrow();
-        subredditService.removeMember(sub.getId(), userId, owner.getId());
+        Subreddit subreddit = subredditService.getSubredditByName(name)
+                .orElseThrow(() -> new RuntimeException("Subreddit not found"));
+        subredditService.removeMember(subreddit.getId(), userId, owner.getId());
         return "redirect:/subreddits/r/" + name + "/requests";
     }
 }

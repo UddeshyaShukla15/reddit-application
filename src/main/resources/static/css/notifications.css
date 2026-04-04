@@ -1,0 +1,22 @@
+body { margin: 0; font-family: Arial, sans-serif; background: #dae0e6; }
+        .container { max-width: 700px; margin: 40px auto; }
+        h2 { color: #ff4500; margin-bottom: 20px; }
+        .card {
+            background: #fff; border-radius: 10px; padding: 16px 20px;
+            margin-bottom: 12px; display: flex; justify-content: space-between;
+            align-items: center; box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+            border-left: 4px solid #ccc;
+        }
+        .card.unread { border-left-color: #ff4500; background: #fff8f6; }
+        .message { font-size: 14px; color: #333; }
+        .time { font-size: 12px; color: #888; margin-top: 4px; }
+        .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .btn { padding: 6px 12px; border: none; border-radius: 20px; font-size: 12px; cursor: pointer; font-weight: bold; }
+        .btn-accept { background: #ff4500; color: white; }
+        .btn-accept:hover { background: #e03d00; }
+        .btn-reject { background: #eee; color: #333; }
+        .btn-reject:hover { background: #ddd; }
+        .btn-read { background: #f6f7f8; color: #555; }
+        .btn-read:hover { background: #e2e2e2; }
+        .empty { text-align: center; color: #888; font-style: italic; margin-top: 20px; }
+        .back-link { display: inline-block; margin-bottom: 16px; color: #ff4500; text-decoration: none; }

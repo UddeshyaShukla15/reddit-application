@@ -17,6 +17,15 @@
     <div class="topbar-nav">
         <a th:if="${session.userId == null}" th:href="@{/login}">Login</a>
         <a th:if="${session.userId != null}" th:href="@{/logout}">Logout</a>
+        <a th:if="${session.userId != null}" th:href="@{/notifications}"
+           style="position:relative; text-decoration:none; font-size:18px;">
+            🔔
+            <span th:if="${unreadNotificationCount != null and unreadNotificationCount > 0}"
+                  th:text="${unreadNotificationCount}"
+                  style="position:absolute; top:-6px; right:-8px; background:red;
+                 color:white; border-radius:50%; font-size:10px; padding:1px 5px;">
+            </span>
+        </a>
         <a th:if="${session.userId != null}" th:href="@{/posts/create}" class="btn-primary">+ Create Post</a>
         <a th:if="${session.userId != null}" th:href="@{/subreddits/create}">+ Create Community</a>
         <a th:href="@{/subreddits/exploreCommunities}">Explore Communities</a>
