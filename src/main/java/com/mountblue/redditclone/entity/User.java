@@ -1,5 +1,6 @@
 package com.mountblue.redditclone.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -31,15 +32,19 @@ public class User {
 
     @Column(unique = true)
     @NotBlank(message = "Email cannot be empty")
+    @JsonIgnore
     private String email;
 
     @NotBlank(message = "Password cannot be empty")
+    @JsonIgnore
     private String password;
 
     @OneToMany(mappedBy = "user")
+    @JsonIgnore
     private List<Post> post;
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL)
+    @JsonIgnore
     private List<Vote> votes;
 
     @ManyToMany
@@ -48,9 +53,11 @@ public class User {
             joinColumns = @JoinColumn(name = "follower_id"),
             inverseJoinColumns = @JoinColumn(name = "followed_id")
     )
+    @JsonIgnore
     private Set<User> following = new HashSet<>();
 
     @ManyToMany(mappedBy = "following")
+    @JsonIgnore
     private Set<User> followers = new HashSet<>();
 
     private String bio;
@@ -60,8 +67,10 @@ public class User {
     private LocalDateTime createdAt = LocalDateTime.now();
 
     @OneToMany(mappedBy = "user")
+    @JsonIgnore
     private List<Comment> comments;
 
     @ManyToMany(mappedBy = "members")
+    @JsonIgnore
     private Set<Subreddit> joinedSubreddits = new HashSet<>();
 }

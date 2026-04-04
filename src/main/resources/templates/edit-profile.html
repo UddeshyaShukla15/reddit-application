@@ -3,9 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <title>Reddit</title>
+  <link th:href="@{/css/topbar.css}" rel="stylesheet">
   <link th:href="@{/css/edit-profile.css}" rel="stylesheet">
 </head>
 <body style="background-color: #dae0e6; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+
+<!-- TOPBAR -->
+<div th:replace="fragments/topbar :: topbar"></div>
 
 <div class="edit-container">
   <h2>User Settings</h2>

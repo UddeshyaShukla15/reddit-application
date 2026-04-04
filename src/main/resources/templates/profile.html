@@ -5,20 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="${user.username} + ' • Reddit Clone'">User Profile</title>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link th:href="@{/css/topbar.css}" rel="stylesheet">
     <link th:href="@{/css/profile.css}" rel="stylesheet">
 </head>
 <body>
 
-<!-- NAV -->
-<nav>
-    <a th:href="@{/}" class="nav-logo">
-        <svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="10" cy="10" r="10" fill="#FF4500"/>
-            <path d="M16.67 10a1.46 1.46 0 0 0-2.47-1 7.12 7.12 0 0 0-3.85-1.23l.65-3.06 2.13.45a1 1 0 1 0 .07-.64l-2.38-.5a.19.19 0 0 0-.22.14l-.73 3.43a7.14 7.14 0 0 0-3.89 1.23 1.46 1.46 0 1 0-1.61 2.39 2.87 2.87 0 0 0 0 .44c0 2.24 2.61 4.06 5.83 4.06s5.83-1.82 5.83-4.06a2.87 2.87 0 0 0 0-.44 1.46 1.46 0 0 0 .65-1.21zM7.27 11a1 1 0 1 1 1 1 1 1 0 0 1-1-1zm5.58 2.71a3.58 3.58 0 0 1-2.85.89 3.58 3.58 0 0 1-2.85-.89.19.19 0 0 1 .27-.27 3.23 3.23 0 0 0 2.58.73 3.23 3.23 0 0 0 2.58-.73.19.19 0 1 1 .27.27zm-.17-1.71a1 1 0 1 1 1-1 1 1 0 0 1-1 1z" fill="#fff"/>
-        </svg>
-        <span>reddit</span>
-    </a>
-</nav>
+<!-- TOPBAR -->
+<div th:replace="fragments/topbar :: topbar"></div>
 
 <!-- PAGE -->
 <div class="page">

@@ -1,32 +1,17 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reddit</title>
+    <link th:href="@{/css/topbar.css}" rel="stylesheet">
     <link th:href="@{/css/subreddit-view.css}" rel="stylesheet">
 
 </head>
 <body>
 
 <!-- TOPBAR -->
-<nav class="topbar">
-    <a class="topbar-logo" th:href="@{/}">
-        <svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="10" cy="10" r="10"/>
-            <path d="M16.67 10a1.46 1.46 0 0 0-2.47-1 7.12 7.12 0 0 0-3.85-1.23l.65-3.07 2.13.45a1 1 0 1 0 .14-.52l-2.38-.5a.12.12 0 0 0-.14.09l-.73 3.44a7.14 7.14 0 0 0-3.89 1.23 1.46 1.46 0 1 0-1.61 2.39 2.87 2.87 0 0 0 0 .44c0 2.24 2.61 4.06 5.83 4.06s5.83-1.82 5.83-4.06a2.87 2.87 0 0 0 0-.44 1.46 1.46 0 0 0 .49-1.28zm-9.06 1.03a1 1 0 1 1 1 1 1 1 0 0 1-1-1zm5.57 2.64a3.46 3.46 0 0 1-2.18.6 3.46 3.46 0 0 1-2.18-.6.2.2 0 0 1 .28-.28 3.06 3.06 0 0 0 1.9.48 3.06 3.06 0 0 0 1.9-.48.2.2 0 0 1 .28.28zm-.15-1.64a1 1 0 1 1 1-1 1 1 0 0 1-1 1z" fill="white"/>
-        </svg>
-        reddit
-    </a>
-    <div class="topbar-nav">
-        <a th:if="${session.userId == null}" th:href="@{/login}">Login</a>
-        <a th:if="${session.userId != null}" th:href="@{/logout}">Logout</a>
-        <a th:if="${session.userId != null}" th:href="@{/posts/create}" class="btn-primary">+ Create Post</a>
-        <a th:if="${session.userId != null}" th:href="@{/subreddits/create}">+ Create Community</a>
-        <a th:href="@{/subreddits/exploreCommunities}">Explore Communities</a>
-        <a th:if="${session.userId != null}" th:href="@{/u/{username}(username=${session.username})}">My Profile</a>
-    </div>
-</nav>
+<div th:replace="fragments/topbar :: topbar"></div>
 
 <!-- COMMUNITY HEADER -->
 <div class="community-header">

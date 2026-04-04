@@ -23,54 +23,6 @@ body {
 }
 
 /* ═══════════════════════════════
-   PAGE HEADER (topbar)
-═══════════════════════════════ */
-.page-header {
-    background: var(--surface);
-    border-bottom: 2px solid var(--border);
-    padding: 0 24px;
-    height: 52px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    position: sticky;
-    top: 0;
-    z-index: 100;
-}
-
-.page-header h1 {
-    font-size: 20px;
-    font-weight: 700;
-    color: var(--orange);
-    letter-spacing: -0.3px;
-    flex-shrink: 0;
-}
-
-.page-header div {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    flex-wrap: wrap;
-}
-
-.page-header a {
-    padding: 7px 16px;
-    border-radius: 20px;
-    font-size: 13px;
-    font-weight: 700;
-    text-decoration: none;
-    background: var(--orange);
-    color: white;
-    transition: background 0.15s;
-    white-space: nowrap;
-}
-
-.page-header a:hover {
-    background: var(--orange-hover);
-}
-
-/* ═══════════════════════════════
    POST LIST
 ═══════════════════════════════ */
 .post-list {

@@ -6,6 +6,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import org.springframework.data.domain.Pageable;
+
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -33,5 +36,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
             "FROM Comment c JOIN CommentVote cv ON c.id = cv.comment.id " +
             "WHERE c.user.id = :userId")
     int getCommentKarmaByUserId(@Param("userId") Long userId);
+
+    @Query("SELECT u FROM User u WHERE u.id <> :excludeId AND LOWER(u.username) LIKE LOWER(CONCAT('%', :q, '%')) ORDER BY u.username")
+    List<User> searchByUsernameExcluding(@Param("excludeId") Long excludeId, @Param("q") String q, Pageable pageable);
 
 }
