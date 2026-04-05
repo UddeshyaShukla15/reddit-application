@@ -15,4 +15,9 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
             "ORDER BY m.sentAt ASC")
     List<ChatMessage> findConversation(@Param("user1") String user1,
                                        @Param("user2") String user2);
+
+    @Query("SELECT DISTINCT CASE WHEN m.senderUsername = :user " +
+            "THEN m.receiverUsername ELSE m.senderUsername END " +
+            "FROM ChatMessage m WHERE m.senderUsername = :user OR m.receiverUsername = :user")
+    List<String> findConversationPartners(@Param("user") String user);
 }

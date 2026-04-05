@@ -33,31 +33,39 @@
 <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
 
 <script th:inline="javascript">
-    const currentUser  = /*[[${currentUser}]]*/ '';
-    const otherUser    = /*[[${otherUser}]]*/ '';
+    const currentUser = /*[[${currentUser}]]*/ '';
+    const otherUser   = /*[[${otherUser}]]*/ '';
+
+    // Build the same room key as the server does
+    function buildRoomKey(u1, u2) {
+        return u1.toLowerCase() <= u2.toLowerCase() ? u1 + '_' + u2 : u2 + '_' + u1;
+    }
+    const roomKey = buildRoomKey(currentUser, otherUser);
 
     let stompClient = null;
 
-    // Connect to WebSocket on page load
     const socket = new SockJS('/ws');
     stompClient = Stomp.over(socket);
-    stompClient.debug = null; // silence console logs
+    stompClient.debug = null;
 
     stompClient.connect({}, function () {
-        // Subscribe to your own private queue
-        stompClient.subscribe('/user/queue/messages', function (frame) {
+        // Subscribe to the shared room topic
+        stompClient.subscribe('/topic/chat/' + roomKey, function (frame) {
             const msg = JSON.parse(frame.body);
-            // Only show messages belonging to this conversation
-            if (msg.senderUsername === otherUser || msg.receiverUsername === otherUser) {
-                appendMessage(msg);
-            }
+            appendMessage(msg);
         });
+    }, function(error) {
+        console.error('WebSocket connection error:', error);
+        setTimeout(() => location.reload(), 5000); // auto-reconnect
     });
 
     function sendMessage() {
         const input = document.getElementById('messageInput');
         const text = input.value.trim();
-        if (!text || !stompClient) return;
+        if (!text || !stompClient || !stompClient.connected) {
+            console.warn('Not connected yet');
+            return;
+        }
 
         const message = {
             senderUsername:   currentUser,
@@ -69,7 +77,6 @@
         input.value = '';
     }
 
-    // Send on Enter key
     document.getElementById('messageInput').addEventListener('keydown', function(e) {
         if (e.key === 'Enter') sendMessage();
     });
@@ -87,7 +94,6 @@
         return text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     }
 
-    // Scroll to bottom on load
     window.addEventListener('load', () => {
         const box = document.getElementById('chatMessages');
         box.scrollTop = box.scrollHeight;
