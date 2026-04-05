@@ -30,12 +30,13 @@ public class ChatController {
         String currentUser = (String) session.getAttribute("username");
         if (currentUser == null) return "redirect:/login";
 
-        List<ChatMessage> history = chatMessageRepository
-                .findConversation(currentUser, username);
+        List<ChatMessage> history = chatMessageRepository.findConversation(currentUser, username);
+        List<String> conversations = chatMessageRepository.findConversationPartners(currentUser);
 
         model.addAttribute("otherUser", username);
         model.addAttribute("currentUser", currentUser);
         model.addAttribute("messages", history);
+        model.addAttribute("conversations", conversations);
         return "chat";
     }
 

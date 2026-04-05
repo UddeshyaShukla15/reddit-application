@@ -8,11 +8,15 @@ import java.util.List;
 
 public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> {
 
-    // Get full conversation between two users (both directions)
     @Query("SELECT m FROM ChatMessage m WHERE " +
             "(m.senderUsername = :user1 AND m.receiverUsername = :user2) OR " +
             "(m.senderUsername = :user2 AND m.receiverUsername = :user1) " +
             "ORDER BY m.sentAt ASC")
     List<ChatMessage> findConversation(@Param("user1") String user1,
                                        @Param("user2") String user2);
+
+    @Query("SELECT DISTINCT CASE WHEN m.senderUsername = :user " +
+            "THEN m.receiverUsername ELSE m.senderUsername END " +
+            "FROM ChatMessage m WHERE m.senderUsername = :user OR m.receiverUsername = :user")
+    List<String> findConversationPartners(@Param("user") String user);
 }
