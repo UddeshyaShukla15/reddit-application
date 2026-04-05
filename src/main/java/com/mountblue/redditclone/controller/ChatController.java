@@ -30,33 +30,42 @@ public class ChatController {
         String currentUser = (String) session.getAttribute("username");
         if (currentUser == null) return "redirect:/login";
 
-        List<ChatMessage> history = chatMessageRepository
-                .findConversation(currentUser, username);
+        List<ChatMessage> history = chatMessageRepository.findConversation(currentUser, username);
+        List<String> conversations = chatMessageRepository.findConversationPartners(currentUser);
 
         model.addAttribute("otherUser", username);
         model.addAttribute("currentUser", currentUser);
         model.addAttribute("messages", history);
+        model.addAttribute("conversations", conversations);
         return "chat";
     }
 
     // Handles incoming WebSocket messages sent to /app/chat.send
     @MessageMapping("/chat.send")
     public void sendMessage(@Payload ChatMessage message) {
-        // Save to DB
         chatMessageRepository.save(message);
 
-        // Deliver to receiver's private queue
-        messagingTemplate.convertAndSendToUser(
-                message.getReceiverUsername(),
-                "/queue/messages",
-                message
-        );
+        String room = buildRoomKey(message.getSenderUsername(), message.getReceiverUsername());
+        messagingTemplate.convertAndSend("/topic/chat/" + room, message);
+    }
 
-        // Also echo back to sender so their UI updates
-        messagingTemplate.convertAndSendToUser(
-                message.getSenderUsername(),
-                "/queue/messages",
-                message
-        );
+    @GetMapping("/chat")
+    public String chatInbox(HttpSession session, Model model) {
+        String currentUser = (String) session.getAttribute("username");
+        if (currentUser == null) return "redirect:/login";
+
+        List<String> conversations = chatMessageRepository.findConversationPartners(currentUser);
+        model.addAttribute("currentUser", currentUser);
+        model.addAttribute("conversations", conversations);
+        return "chat-inbox";
+    }
+
+    private String buildRoomKey(String user1, String user2) {
+        // Always sort alphabetically so alice+bob and bob+alice get the same key
+        if (user1.compareToIgnoreCase(user2) <= 0) {
+            return user1 + "_" + user2;
+        } else {
+            return user2 + "_" + user1;
+        }
     }
 }

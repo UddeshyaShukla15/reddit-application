@@ -188,6 +188,29 @@
 
 <script>
 
+    function syncContentBeforeSubmit() {
+    const editor = document.getElementById('contentEditor');
+
+    // Remove all delete buttons before saving to DB
+    editor.querySelectorAll('.inline-media-wrap button').forEach(btn => btn.remove());
+    editor.querySelectorAll('button').forEach(btn => btn.remove());
+
+    if (activePanel === 'text') {
+        document.getElementById('contentHidden').value = editor.innerHTML;
+        document.getElementById('linkUrlInput').value = '';
+        const dt = new DataTransfer();
+        document.getElementById('mediaFileInput').files = dt.files;
+
+    } else if (activePanel === 'media') {
+        document.getElementById('contentHidden').value = '';
+        document.getElementById('linkUrlInput').value = '';
+
+    } else if (activePanel === 'link') {
+        document.getElementById('contentHidden').value = '';
+        const dt = new DataTransfer();
+        document.getElementById('mediaFileInput').files = dt.files;
+    }
+}
     // Store content per tab
     const tabContent = { text: '', media: '', link: '' };
 let activePanel = 'text';

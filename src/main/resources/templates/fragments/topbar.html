@@ -30,6 +30,11 @@
                  color:white; border-radius:50%; font-size:10px; padding:1px 5px;">
             </span>
         </a>
+        <a th:if="${session.userId != null}"
+           th:href="@{/chat}"
+           style="position:relative; text-decoration:none; font-size:18px;" title="Messages">
+            💬
+        </a>
         <a th:if="${session.userId != null}" th:href="@{/posts/create}" class="btn-primary">+ Create Post</a>
         <a th:if="${session.userId != null}" th:href="@{/subreddits/create}">+ Create Community</a>
         <a th:href="@{/subreddits/exploreCommunities}">Explore Communities</a>
