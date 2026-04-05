@@ -94,7 +94,15 @@
                 </div>
 
                 <th:block th:if="${user.post != null and !user.post.isEmpty()}">
-                    <div th:each="post : ${user.post}" class="post-card">
+                    <div th:each="post : ${user.post}" class="post-card" style="position:relative;">
+                        <div th:if="${isOwnProfile}" class="post-options">
+                            <button class="menu-btn" onclick="toggleMenu(event, this)">&#8942;</button>
+                            <div class="dropdown-menu">
+                                <a th:href="@{/posts/edit/{id}(id=${post.id})}">Edit Post</a>
+                                <a th:href="@{/posts/delete/{id}(id=${post.id})}" class="danger"
+                                   onclick="return confirm('Delete this post permanently?')">Delete Post</a>
+                            </div>
+                        </div>
                         <div class="post-inner">
                             <div class="vote-col">
 
@@ -182,7 +190,16 @@
             ══════════════════════════════════════ -->
             <div th:if="${activeTab == 'posts'}" id="tab-posts" class="tab-panel active">
                 <th:block th:if="${user.post != null and !user.post.isEmpty()}">
-                    <div th:each="post : ${user.post}" class="post-card">
+                    <div th:each="post : ${user.post}" class="post-card" style="position:relative;">
+                        <div th:if="${isOwnProfile}" class="post-options">
+                            <button class="menu-btn" onclick="toggleMenu(event, this)">&#8942;</button>
+                            <div class="dropdown-menu">
+                                <a th:href="@{/posts/edit/{id}(id=${post.id})}">Edit Post</a>
+                                <a th:href="@{/posts/delete/{id}(id=${post.id})}"
+                                   class="danger"
+                                   onclick="return confirm('Delete this post permanently?')">Delete Post</a>
+                            </div>
+                        </div>
                         <div class="post-inner">
                             <div class="vote-col">
                                 <button class="vote-btn up"
@@ -607,6 +624,15 @@
         carouselState[trackId] = ((carouselState[trackId] || 0) + 1) % slides.length;
         track.style.transform = `translateX(-${carouselState[trackId] * 100}%)`;
     }
+
+function toggleMenu(event, button) {
+    event.stopPropagation();
+    const menu = button.nextElementSibling;
+    menu.style.display = (menu.style.display === 'block') ? 'none' : 'block';
+}
+window.addEventListener('click', () => {
+    document.querySelectorAll('.dropdown-menu').forEach(m => m.style.display = 'none');
+});
 </script>
 </body>
 </html>

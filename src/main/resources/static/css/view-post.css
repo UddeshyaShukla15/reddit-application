@@ -587,9 +587,9 @@ body {
 }
 
 .btn-cancel {
-    background: var(--surface2);
-    color: var(--text-secondary);
-    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--orange);
+    border: 1px solid var(--orange);
     padding: 6px 14px;
     border-radius: var(--radius-pill);
     cursor: pointer;
@@ -599,7 +599,7 @@ body {
     transition: background 0.15s;
 }
 
-.btn-cancel:hover { background: var(--border); }
+.btn-cancel:hover { background: var(--orange-light); }
 
 .btn-submit-small {
     background: var(--orange);

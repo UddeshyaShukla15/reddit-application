@@ -225,9 +225,9 @@ document.getElementById('contentEditor').innerHTML = tabContent[activePanel];
 const typeMap = { 'text': 'TEXT', 'media': 'IMAGE', 'link': 'LINK' };
 document.getElementById('postTypeHidden').value = typeMap[activePanel];
 
-const onMediaTab = activePanel === 'media';
-document.getElementById('inlineImgBtn').style.display = onMediaTab ? 'none' : '';
-document.getElementById('inlineVidBtn').style.display = onMediaTab ? 'none' : '';
+const hideMedia = activePanel === 'media' || activePanel === 'link';
+document.getElementById('inlineImgBtn').style.display = hideMedia ? 'none' : '';
+document.getElementById('inlineVidBtn').style.display = hideMedia ? 'none' : '';
 
             updatePostBtn();
         });
@@ -272,6 +272,7 @@ document.getElementById('linkUrlInput').addEventListener('input', updatePostBtn)
         ════════════════════════════════════════ */
      function syncContentBeforeSubmit() {
     const editor = document.getElementById('contentEditor');
+    console.log('Panel:', activePanel, 'Content:', editor.innerHTML);
 
     // Remove all inline delete buttons before saving
     editor.querySelectorAll('.inline-media-wrap button').forEach(btn => btn.remove());
@@ -284,11 +285,11 @@ document.getElementById('linkUrlInput').addEventListener('input', updatePostBtn)
         document.getElementById('mediaFileInput').files = dt.files;
 
     } else if (activePanel === 'media') {
-        document.getElementById('contentHidden').value = '';
+        document.getElementById('contentHidden').value = editor.innerHTML;
         document.getElementById('linkUrlInput').value = '';
 
     } else if (activePanel === 'link') {
-        document.getElementById('contentHidden').value = '';
+        document.getElementById('contentHidden').value = editor.innerHTML;
         const dt = new DataTransfer();
         document.getElementById('mediaFileInput').files = dt.files;
     }

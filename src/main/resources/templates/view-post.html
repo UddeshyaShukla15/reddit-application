@@ -48,11 +48,10 @@
             <input type="hidden" name="postId" th:value="${post.id}" />
             <textarea name="text" th:text="${comment.text}" required style="width: 100%;" rows="3"></textarea>
             <div class="form-btns">
-                <button type="button" th:onclick="|toggleEdit(${comment.id})|">Cancel</button>
-                <button type="submit">Save Changes</button>
+                <button type="button" class="btn-cancel" th:onclick="|toggleEdit(${comment.id})|">Cancel</button>
+                <button type="submit" class="btn-submit-small">Save Changes</button>
             </div>
         </form>
-
         <div class="comment-actions" style="display: flex; align-items: center; gap: 12px; margin-top: 8px;">
 
             <div class="comment-vote-group" style="display: flex; align-items: center; gap: 5px;">
@@ -89,8 +88,8 @@
             <input type="hidden" name="parentId" th:value="${comment.id}" />
             <textarea name="text" placeholder="Write a reply..." required style="width: 100%;"></textarea>
             <div class="form-btns">
-                <button type="button" onclick="toggleReply(this)">Cancel</button>
-                <button type="submit">Reply</button>
+                <button type="button" class="btn-cancel" onclick="toggleReply(this)">Cancel</button>
+                <button type="submit" class="btn-submit-small">Reply</button>
             </div>
         </form>
     </div>
@@ -148,7 +147,9 @@
 
         <div class="post-title" th:text="${post.title}">Title</div>
 
-        <div class="post-content" th:if="${post.postType.name() == 'TEXT'}" th:utext="${post.content}"></div>
+        <div class="post-content"
+             th:if="${post.content != null and !post.content.isEmpty()}"
+             th:utext="${post.content}"></div>
         <div class="post-link-box" th:if="${post.postType.name() == 'LINK'}">
             <a th:href="${post.linkURL}" target="_blank" th:text="${post.linkURL}"></a>
         </div>

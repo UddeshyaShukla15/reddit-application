@@ -280,3 +280,11 @@
         }
         .vote-badge.up   { background: var(--orange-pale); color: var(--orange); }
         .vote-badge.down { background: #eef0ff; color: #7193FF; }
+
+        .post-options { position: absolute; top: 10px; right: 10px; z-index: 10; }
+        .menu-btn { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-muted); padding: 2px 8px; border-radius: 4px; line-height: 1; }
+        .menu-btn:hover { background: var(--surface-2); }
+        .dropdown-menu { display: none; position: absolute; right: 0; top: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 4px 16px rgba(0,0,0,.12); min-width: 148px; z-index: 50; overflow: hidden; }
+        .dropdown-menu a { display: block; padding: 10px 16px; font-size: 13px; color: var(--text-primary); text-decoration: none; }
+        .dropdown-menu a:hover { background: var(--surface-2); }
+        .dropdown-menu a.danger { color: #d9220f; }
