@@ -11,6 +11,9 @@
 <!-- TOPBAR -->
 <div th:replace="~{fragments/topbar :: topbar}"></div>
 
+<div class="page-with-sidebar">
+<div class="sidebar-content-area">
+
 <div class="page-header" style="display: flex; justify-content: space-between; align-items: center; margin: 40px auto 20px;  max-width: 740px;">
   <div style="display: flex; align-items: center; gap: 10px;">
     <h1 style="font-size: 18px; margin: 0;">Edit Post</h1>
@@ -84,7 +87,7 @@
             let element;
             if (type === 'IMAGE') {
                 element = `
-                <div class="inline-media-wrap" style="position:relative;display:inline-block;margin:10px 0;">
+                <div class="inline-media-wrap" style="position:relative;display:block;margin:10px 0;">
                     <img src="${e.target.result}" style="max-width:100%;border-radius:4px;display:block;" alt="embedded image">
                     <button type="button" onclick="this.parentNode.remove()"
                         style="position:absolute;top:6px;right:6px;background:rgba(0,0,0,0.6);
@@ -94,7 +97,7 @@
                 </div>`;
             } else {
                 element = `
-                <div class="inline-media-wrap" style="position:relative;display:inline-block;margin:10px 0;">
+                <div class="inline-media-wrap" style="position:relative;display:block;margin:10px 0;">
                     <video controls style="max-width:100%;border-radius:4px;display:block;">
                         <source src="${e.target.result}" type="${file.type}">
                     </video>
@@ -118,7 +121,23 @@ function syncContentBeforeSubmit() {
     editor.querySelectorAll('button').forEach(btn => btn.remove());
     document.getElementById('contentHidden').value = editor.innerHTML;
 }
-</script>
 
+  // When edit page loads, add delete buttons to any existing media
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('#contentEditor .inline-media-wrap').forEach(function (wrap) {
+        // Only add if button doesn't already exist
+        if (!wrap.querySelector('button')) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = '×';
+            btn.setAttribute('onclick', 'this.parentNode.remove()');
+            btn.style.cssText = 'position:absolute;top:6px;right:6px;background:rgba(0,0,0,0.6);color:white;border:none;border-radius:50%;width:24px;height:24px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;line-height:1;';
+            wrap.appendChild(btn);
+        }
+    });
+});
+</script>
+</div><!-- /sidebar-content-area -->
+</div><!-- /page-with-sidebar -->
 </body>
 </html>

@@ -5,60 +5,261 @@
 </head>
 <body>
 
-<!-- TOPBAR FRAGMENT -->
-<nav class="topbar" th:fragment="topbar">
-    <a class="topbar-logo" th:href="@{/}">
-        <svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="10" cy="10" r="10" fill="#FF4500"/>
-            <path d="M16.67 10a1.46 1.46 0 0 0-2.47-1 7.12 7.12 0 0 0-3.85-1.23l.65-3.06 2.13.45a1 1 0 1 0 .07-.64l-2.38-.5a.19.19 0 0 0-.22.14l-.73 3.43a7.14 7.14 0 0 0-3.89 1.23 1.46 1.46 0 1 0-1.61 2.39 2.87 2.87 0 0 0 0 .44c0 2.24 2.61 4.06 5.83 4.06s5.83-1.82 5.83-4.06a2.87 2.87 0 0 0 0-.44 1.46 1.46 0 0 0 .65-1.21zM7.27 11a1 1 0 1 1 1 1 1 1 0 0 1-1-1zm5.58 2.71a3.58 3.58 0 0 1-2.85.89 3.58 3.58 0 0 1-2.85-.89.19.19 0 0 1 .27-.27 3.23 3.23 0 0 0 2.58.73 3.23 3.23 0 0 0 2.58-.73.19.19 0 1 1 .27.27zm-.17-1.71a1 1 0 1 1 1-1 1 1 0 0 1-1 1z" fill="#fff"/>
-        </svg>
-        <span>reddit</span>
-    </a>
+<!-- TOPBAR + SIDEBAR FRAGMENT WRAPPER -->
+<th:block th:fragment="topbar">
 
-    <!-- SEARCH BAR (middle, context-aware) -->
-    <form class="topbar-search"
-          th:action="${searchScope == 'user'} ? '/u/' + ${scopeUsername} + '/search' :
-                     (${searchScope == 'subreddit'} ? '/subreddits/r/' + ${scopeSubredditName} + '/search' : '/search')"
-          method="get">
-        <div class="search-input-wrap">
-            <span class="search-chip" th:if="${scopeLabel != null}" th:text="${scopeLabel}"></span>
-            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    <nav class="topbar">
+        <!-- Hamburger for mobile -->
+        <button class="topbar-hamburger" id="topbarHamburger" aria-label="Open menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="6" x2="21" y2="6"/>
+                <line x1="3" y1="12" x2="21" y2="12"/>
+                <line x1="3" y1="18" x2="21" y2="18"/>
             </svg>
-            <input type="text" name="q" class="search-input"
-                   th:value="${q}"
-                   th:placeholder="${scopeLabel != null} ? 'Search in ' + ${scopeLabel} : 'Search Reddit'"
-                   autocomplete="off" />
-        </div>
-    </form>
+        </button>
 
-    <div class="topbar-nav">
+        <a class="topbar-logo" th:href="@{/}">
+            <svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="10" cy="10" r="10" fill="#FF4500"/>
+                <path d="M16.67 10a1.46 1.46 0 0 0-2.47-1 7.12 7.12 0 0 0-3.85-1.23l.65-3.06 2.13.45a1 1 0 1 0 .07-.64l-2.38-.5a.19.19 0 0 0-.22.14l-.73 3.43a7.14 7.14 0 0 0-3.89 1.23 1.46 1.46 0 1 0-1.61 2.39 2.87 2.87 0 0 0 0 .44c0 2.24 2.61 4.06 5.83 4.06s5.83-1.82 5.83-4.06a2.87 2.87 0 0 0 0-.44 1.46 1.46 0 0 0 .65-1.21zM7.27 11a1 1 0 1 1 1 1 1 1 0 0 1-1-1zm5.58 2.71a3.58 3.58 0 0 1-2.85.89 3.58 3.58 0 0 1-2.85-.89.19.19 0 0 1 .27-.27 3.23 3.23 0 0 0 2.58.73 3.23 3.23 0 0 0 2.58-.73.19.19 0 1 1 .27.27zm-.17-1.71a1 1 0 1 1 1-1 1 1 0 0 1-1 1z" fill="#fff"/>
+            </svg>
+            <span>reddit</span>
+        </a>
 
-        <a th:href="@{/}">Home</a>
-        <a th:href="@{/popular}">Popular</a>
+        <!-- SEARCH BAR -->
+        <form class="topbar-search"
+              th:action="${searchScope == 'user'} ? '/u/' + ${scopeUsername} + '/search' :
+                     (${searchScope == 'subreddit'} ? '/subreddits/r/' + ${scopeSubredditName} + '/search' : '/search')"
+              method="get">
+            <div class="search-input-wrap">
+                <span class="search-chip" th:if="${scopeLabel != null}" th:text="${scopeLabel}"></span>
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input type="text" name="q" class="search-input"
+                       th:value="${q}"
+                       th:placeholder="${scopeLabel != null} ? 'Search in ' + ${scopeLabel} : 'Search Reddit'"
+                       autocomplete="off" />
+            </div>
+        </form>
 
-        <a th:if="${session.userId == null}" th:href="@{/login}">Login</a>
-        <a th:if="${session.userId != null}" th:href="@{/logout}">Logout</a>
-        <a th:if="${session.userId != null}" th:href="@{/notifications}"
-           style="position:relative; text-decoration:none; font-size:18px;">
-            🔔
-            <span th:if="${unreadNotificationCount != null and unreadNotificationCount > 0}"
-                  th:text="${unreadNotificationCount}"
-                  style="position:absolute; top:-6px; right:-8px; background:red;
+        <div class="topbar-nav">
+            <a th:if="${session.userId == null}" th:href="@{/login}">Login</a>
+            <a th:if="${session.userId != null}" th:href="@{/logout}">Logout</a>
+            <a th:if="${session.userId != null}" th:href="@{/notifications}"
+               style="position:relative; text-decoration:none; font-size:18px;">
+                🔔
+                <span th:if="${unreadNotificationCount != null and unreadNotificationCount > 0}"
+                      th:text="${unreadNotificationCount}"
+                      style="position:absolute; top:-6px; right:-8px; background:red;
                  color:white; border-radius:50%; font-size:10px; padding:1px 5px;">
             </span>
-        </a>
-        <a th:if="${session.userId != null}"
-           th:href="@{/chat}"
-           style="position:relative; text-decoration:none; font-size:18px;" title="Messages">
-            💬
-        </a>
-        <a th:if="${session.userId != null}" th:href="@{/posts/create}" class="btn-primary">+ Create Post</a>
-        <a th:if="${session.userId != null}" th:href="@{/subreddits/create}">+ Create Community</a>
-        <a th:href="@{/subreddits/exploreCommunities}">Explore Communities</a>
-        <a th:if="${session.userId != null}" th:href="@{/u/{username}(username=${session.username})}">My Profile</a>
-    </div>
-</nav>
+            </a>
+            <a th:if="${session.userId != null}"
+               th:href="@{/chat}"
+               style="position:relative; text-decoration:none; font-size:18px;" title="Messages">
+                💬
+            </a>
+            <a th:if="${session.userId != null}" th:href="@{/posts/create}" class="btn-primary">+ Create Post</a>
+            <a th:if="${session.userId != null}" th:href="@{/u/{username}(username=${session.username})}">My Profile</a>
+        </div>
+    </nav>
+
+    <!-- ═══ NAV SIDEBAR ═══ -->
+    <aside class="nav-sidebar" id="nav-sidebar">
+
+        <button class="nav-sidebar-toggle" id="sidebarToggle" aria-label="Toggle navigation" title="Collapse sidebar">
+            <svg class="icon-collapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M15 18l-6-6 6-6"/>
+            </svg>
+        </button>
+
+        <nav class="nav-sidebar-nav">
+
+            <a class="nav-sidebar-item" th:href="@{/}" id="nav-home">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+                <span class="nav-sidebar-label">Home</span>
+            </a>
+
+            <a class="nav-sidebar-item" th:href="@{/popular}" id="nav-popular">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2.05v2.02c3.95.49 7 3.85 7 7.93 0 3.21-1.81 6-4.72 7.72L13 17v5h5l-1.22-1.22C19.91 19.07 22 15.76 22 12c0-5.18-3.95-9.45-9-9.95zM11 2.05C5.95 2.55 2 6.82 2 12c0 3.76 2.09 7.07 5.22 8.78L6 22h5V2.05z"/></svg>
+                <span class="nav-sidebar-label">Popular</span>
+            </a>
+
+            <a class="nav-sidebar-item" th:href="@{/search?q=news}" id="nav-news">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 3H4v10c0 2.21 1.79 4 4 4h6c2.21 0 4-1.79 4-4v-3h2c1.11 0 2-.9 2-2V5c0-1.11-.89-2-2-2zm0 5h-2V5h2v3zM4 19h16v2H4z"/></svg>
+                <span class="nav-sidebar-label">News</span>
+            </a>
+
+            <a class="nav-sidebar-item" th:href="@{/subreddits/exploreCommunities}" id="nav-explore">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+                <span class="nav-sidebar-label">Explore</span>
+            </a>
+
+            <div class="nav-sidebar-divider"></div>
+
+            <a class="nav-sidebar-item nav-sidebar-item--action" th:href="@{/subreddits/create}">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+                <span class="nav-sidebar-label">Start a Community</span>
+            </a>
+
+            <div class="nav-sidebar-divider"></div>
+
+            <!-- ── Recent Communities ── -->
+            <div class="nav-sidebar-section" id="recentSection">
+                <button class="nav-sidebar-section-header" id="recentToggle" aria-expanded="true">
+                    <span class="nav-sidebar-label">Recent</span>
+                    <svg class="section-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <path d="M6 9l6 6 6-6"/>
+                    </svg>
+                </button>
+                <div class="nav-sidebar-section-body" id="recentList">
+                    <div class="nav-recent-empty" id="recentEmpty">No recent communities</div>
+                </div>
+            </div>
+
+            <!-- ── Your Communities (server-rendered joined subreddits) ── -->
+            <th:block th:if="${session.loggedInUser != null and not #sets.isEmpty(session.loggedInUser.joinedSubreddits)}">
+                <div class="nav-sidebar-divider"></div>
+                <div class="nav-sidebar-section" id="communitiesSection">
+                    <button class="nav-sidebar-section-header" id="communitiesToggle" aria-expanded="true">
+                        <span class="nav-sidebar-label">Your Communities</span>
+                        <svg class="section-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <path d="M6 9l6 6 6-6"/>
+                        </svg>
+                    </button>
+                    <div class="nav-sidebar-section-body" id="communitiesList">
+                        <a class="nav-sidebar-item nav-community-item"
+                           th:each="sub : ${session.loggedInUser.joinedSubreddits}"
+                           th:href="@{/subreddits/r/{name}(name=${sub.name})}">
+                        <span class="nav-community-avatar"
+                              th:if="${sub.logoUrl == null or sub.logoUrl.isEmpty()}"
+                              th:text="${sub.name.substring(0,1).toUpperCase()}">r</span>
+                            <img class="nav-community-avatar nav-community-avatar--img"
+                                 th:if="${sub.logoUrl != null and !sub.logoUrl.isEmpty()}"
+                                 th:src="${sub.logoUrl}"
+                                 th:alt="${sub.name}" />
+                            <span class="nav-sidebar-label" th:text="'r/' + ${sub.name}">r/community</span>
+                            <span class="nav-community-private-badge"
+                                  th:if="${sub.visibility != null and sub.visibility.name() == 'PRIVATE'}">🔒</span>
+                        </a>
+                    </div>
+                </div>
+            </th:block>
+
+        </nav>
+    </aside>
+
+    <!-- Mobile overlay -->
+    <div class="nav-sidebar-overlay" id="sidebarOverlay"></div>
+
+    <script>
+        (function() {
+            var STORAGE_KEY          = 'reddit_recent_subreddits';
+            var MAX_RECENT           = 5;
+            var COLLAPSED_KEY        = 'sidebar_collapsed';
+            var RECENT_COLL_KEY      = 'sidebar_recent_collapsed';
+            var COMMUNITIES_COLL_KEY = 'sidebar_communities_collapsed';
+
+            var sidebar    = document.getElementById('nav-sidebar');
+            var toggleBtn  = document.getElementById('sidebarToggle');
+            var overlay    = document.getElementById('sidebarOverlay');
+            var hamburger  = document.getElementById('topbarHamburger');
+
+            /* ── Recent subreddits ── */
+            function getRecent() {
+                try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch(e) { return []; }
+            }
+            function saveRecent(list) {
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch(e) {}
+            }
+
+            var pathMatch = window.location.pathname.match(/^\/subreddits\/r\/([^\/]+)/);
+            if (pathMatch) {
+                var name = decodeURIComponent(pathMatch[1]);
+                var recent = getRecent().filter(function(r) { return r.name !== name; });
+                recent.unshift({ name: name, url: '/subreddits/r/' + encodeURIComponent(name) });
+                if (recent.length > MAX_RECENT) recent = recent.slice(0, MAX_RECENT);
+                saveRecent(recent);
+            }
+
+            function renderRecent() {
+                var list      = getRecent();
+                var container = document.getElementById('recentList');
+                var empty     = document.getElementById('recentEmpty');
+                if (!container) return;
+                container.querySelectorAll('.nav-recent-item').forEach(function(el) { el.remove(); });
+                if (list.length === 0) { if (empty) empty.style.display = 'block'; return; }
+                if (empty) empty.style.display = 'none';
+                list.forEach(function(item) {
+                    var a = document.createElement('a');
+                    a.className = 'nav-sidebar-item nav-recent-item';
+                    a.href = item.url;
+                    a.innerHTML = '<span class="nav-recent-avatar">r/</span>'
+                        + '<span class="nav-sidebar-label">r/' + item.name + '</span>';
+                    container.appendChild(a);
+                });
+            }
+
+            /* ── Sidebar collapse / expand ── */
+            function updateContentMargin(collapsed) {
+                var area = document.querySelector('.sidebar-content-area');
+                if (!area) return;
+                if (window.innerWidth <= 768) { area.style.marginLeft = '0'; return; }
+                area.style.marginLeft = collapsed ? '56px' : '220px';
+            }
+
+            function setSidebarCollapsed(collapsed) {
+                sidebar.classList.toggle('collapsed', collapsed);
+                if (toggleBtn) toggleBtn.title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+                updateContentMargin(collapsed);
+                try { localStorage.setItem(COLLAPSED_KEY, collapsed ? '1' : '0'); } catch(e) {}
+            }
+
+            try {
+                var initCollapsed = localStorage.getItem(COLLAPSED_KEY) === '1';
+                if (initCollapsed) sidebar.classList.add('collapsed');
+                updateContentMargin(initCollapsed);
+            } catch(e) {}
+
+            if (toggleBtn)  toggleBtn.addEventListener('click',  function() { setSidebarCollapsed(!sidebar.classList.contains('collapsed')); });
+            if (hamburger)  hamburger.addEventListener('click',  function() { setSidebarCollapsed(!sidebar.classList.contains('collapsed')); });
+            if (overlay)    overlay.addEventListener('click',    function() { setSidebarCollapsed(true); });
+            window.addEventListener('resize', function() { updateContentMargin(sidebar.classList.contains('collapsed')); });
+
+            /* ── Collapsible section helper ── */
+            function initSection(toggleId, listId, storageKey) {
+                var btn  = document.getElementById(toggleId);
+                var list = document.getElementById(listId);
+                if (!btn || !list) return;
+                try {
+                    if (localStorage.getItem(storageKey) === '1') {
+                        list.classList.add('collapsed');
+                        btn.setAttribute('aria-expanded', 'false');
+                    }
+                } catch(e) {}
+                btn.addEventListener('click', function() {
+                    var isCollapsed = list.classList.contains('collapsed');
+                    list.classList.toggle('collapsed');
+                    btn.setAttribute('aria-expanded', isCollapsed ? 'true' : 'false');
+                    try { localStorage.setItem(storageKey, isCollapsed ? '0' : '1'); } catch(e) {}
+                });
+            }
+
+            initSection('recentToggle',      'recentList',      RECENT_COLL_KEY);
+            initSection('communitiesToggle', 'communitiesList', COMMUNITIES_COLL_KEY);
+
+            /* ── Active nav highlight ── */
+            var path = window.location.pathname;
+            if (path === '/' || path === '/posts')                              { var el = document.getElementById('nav-home');    if (el) el.classList.add('active'); }
+            else if (path.startsWith('/popular'))                               { var el = document.getElementById('nav-popular'); if (el) el.classList.add('active'); }
+            else if (path.startsWith('/subreddits/exploreCommunities'))         { var el = document.getElementById('nav-explore'); if (el) el.classList.add('active'); }
+
+            renderRecent();
+        })();
+    </script>
+
+</th:block>
 
 </body>
 </html>

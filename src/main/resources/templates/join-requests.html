@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <title>Join Requests - r/<span th:text="${subreddit.name}"></span></title>
     <link th:href="@{/css/topbar.css}" rel="stylesheet">
+    <link th:href="@{/css/sidebar.css}" rel="stylesheet">
     <link th:href="@{/css/join-requests.css}" rel="stylesheet">
 </head>
 <body>
@@ -11,53 +12,58 @@
 <!-- TOPBAR -->
 <div th:replace="~{fragments/topbar :: topbar}"></div>
 
-<div class="container">
+<div class="page-with-sidebar">
+    <div class="sidebar-content-area">
 
-    <a th:href="@{/subreddits/r/{name}(name=${subreddit.name})}" class="back-link">
-        ← Back to r/<span th:text="${subreddit.name}"></span>
-    </a>
+        <div class="container">
 
-    <h2>Manage r/<span th:text="${subreddit.name}"></span></h2>
+            <a th:href="@{/subreddits/r/{name}(name=${subreddit.name})}" class="back-link">
+                ← Back to r/<span th:text="${subreddit.name}"></span>
+            </a>
 
-    <!-- PENDING REQUESTS -->
-    <h3>🕐 Pending Join Requests</h3>
+            <h2>Manage r/<span th:text="${subreddit.name}"></span></h2>
 
-    <div th:if="${#lists.isEmpty(pendingRequests)}" class="empty">
-        No pending requests.
-    </div>
+            <!-- PENDING REQUESTS -->
+            <h3>🕐 Pending Join Requests</h3>
 
-    <div class="card" th:each="req : ${pendingRequests}">
-        <span class="username" th:text="'u/' + ${req.user.username}"></span>
-        <div class="actions">
-            <!-- Accept -->
-            <form th:action="@{/subreddits/requests/{id}/accept(id=${req.id})}" method="post">
-                <button type="submit" class="btn btn-accept">✓ Accept</button>
-            </form>
-            <!-- Reject -->
-            <form th:action="@{/subreddits/requests/{id}/reject(id=${req.id})}" method="post">
-                <button type="submit" class="btn btn-reject">✗ Reject</button>
-            </form>
+            <div th:if="${#lists.isEmpty(pendingRequests)}" class="empty">
+                No pending requests.
+            </div>
+
+            <div class="card" th:each="req : ${pendingRequests}">
+                <span class="username" th:text="'u/' + ${req.user.username}"></span>
+                <div class="actions">
+                    <!-- Accept -->
+                    <form th:action="@{/subreddits/requests/{id}/accept(id=${req.id})}" method="post">
+                        <button type="submit" class="btn btn-accept">✓ Accept</button>
+                    </form>
+                    <!-- Reject -->
+                    <form th:action="@{/subreddits/requests/{id}/reject(id=${req.id})}" method="post">
+                        <button type="submit" class="btn btn-reject">✗ Reject</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- CURRENT MEMBERS -->
+            <h3>👥 Current Members</h3>
+
+            <div th:if="${#lists.isEmpty(subreddit.members)}" class="empty">
+                No members yet.
+            </div>
+
+            <div class="card" th:each="member : ${subreddit.members}">
+                <span class="username" th:text="'u/' + ${member.username}"></span>
+                <div class="actions">
+                    <form th:action="@{/subreddits/r/{name}/remove/{uid}(name=${subreddit.name}, uid=${member.id})}"
+                          method="post"
+                          onsubmit="return confirm('Remove this member?')">
+                        <button type="submit" class="btn btn-remove">Remove</button>
+                    </form>
+                </div>
+            </div>
+
         </div>
-    </div>
-
-    <!-- CURRENT MEMBERS -->
-    <h3>👥 Current Members</h3>
-
-    <div th:if="${#lists.isEmpty(subreddit.members)}" class="empty">
-        No members yet.
-    </div>
-
-    <div class="card" th:each="member : ${subreddit.members}">
-        <span class="username" th:text="'u/' + ${member.username}"></span>
-        <div class="actions">
-            <form th:action="@{/subreddits/r/{name}/remove/{uid}(name=${subreddit.name}, uid=${member.id})}"
-                  method="post"
-                  onsubmit="return confirm('Remove this member?')">
-                <button type="submit" class="btn btn-remove">Remove</button>
-            </form>
-        </div>
-    </div>
-
-</div>
+    </div><!-- /sidebar-content-area -->
+</div><!-- /page-with-sidebar -->
 </body>
 </html>

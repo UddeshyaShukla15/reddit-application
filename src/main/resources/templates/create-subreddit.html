@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reddit</title>
     <link th:href="@{/css/topbar.css}" rel="stylesheet">
+    <link th:href="@{/css/sidebar.css}" rel="stylesheet">
     <link th:href="@{/css/create-subreddit.css}" rel="stylesheet">
 </head>
 <body>
@@ -12,66 +13,71 @@
 <!-- TOPBAR -->
 <div th:replace="~{fragments/topbar :: topbar}"></div>
 
-<div class="container">
+<div class="page-with-sidebar">
+    <div class="sidebar-content-area">
 
-    <h1>Create a Community</h1>
-    <p class="subtitle">Build a space around your interests.</p>
+        <div class="container">
 
-    <div class="error" th:if="${error}" th:text="${error}"></div>
+            <h1>Create a Community</h1>
+            <p class="subtitle">Build a space around your interests.</p>
 
-    <form th:action="@{/subreddits/create}" th:object="${subreddit}" method="post" enctype="multipart/form-data">
+            <div class="error" th:if="${error}" th:text="${error}"></div>
 
-        <div class="field">
-            <label>Community Name *</label>
-            <input class="subreddit-input" type="text" th:field="*{name}" placeholder="e.g. programming" maxlength="21" required>
-            <p class="hint">No spaces. Max 21 characters.</p>
+            <form th:action="@{/subreddits/create}" th:object="${subreddit}" method="post" enctype="multipart/form-data">
+
+                <div class="field">
+                    <label>Community Name *</label>
+                    <input class="subreddit-input" type="text" th:field="*{name}" placeholder="e.g. programming" maxlength="21" required>
+                    <p class="hint">No spaces. Max 21 characters.</p>
+                </div>
+
+                <div class="field">
+                    <label>Description</label>
+                    <textarea th:field="*{description}" rows="4" placeholder="What is this community about?" maxlength="500"></textarea>
+                </div>
+
+                <hr>
+
+                <div class="field">
+                    <label>Visibility</label>
+                    <div class="radio-group">
+                        <label><input type="radio" name="visibility" value="PUBLIC" checked> 🌐 Public</label>
+                        <label><input type="radio" name="visibility" value="PRIVATE"> 🔒 Private</label>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label>Category *</label>
+                    <div class="radio-group category-group">
+                        <label th:each="cat : ${categories}">
+                            <input type="radio" name="categoryId" th:value="${cat.id}" required>
+                            <span th:text="${cat.name}"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <hr>
+
+                <div class="field">
+                    <label>Banner Image</label>
+                    <input type="file" name="bannerFile" accept="image/*">
+                    <p class="hint">Recommended: 1920×384px</p>
+                </div>
+
+                <div class="field">
+                    <label>Community Logo</label>
+                    <input type="file" name="logoFile" accept="image/*">
+                    <p class="hint">Recommended: 256×256px</p>
+                </div>
+
+                <div class="actions">
+                    <a th:href="@{/subreddits/list}" class="btn-cancel">Cancel</a>
+                    <button type="submit" class="btn-create">Create Community</button>
+                </div>
+
+            </form>
         </div>
-
-        <div class="field">
-            <label>Description</label>
-            <textarea th:field="*{description}" rows="4" placeholder="What is this community about?" maxlength="500"></textarea>
-        </div>
-
-        <hr>
-
-        <div class="field">
-            <label>Visibility</label>
-            <div class="radio-group">
-                <label><input type="radio" name="visibility" value="PUBLIC" checked> 🌐 Public</label>
-                <label><input type="radio" name="visibility" value="PRIVATE"> 🔒 Private</label>
-            </div>
-        </div>
-
-        <div class="field">
-            <label>Category *</label>
-            <div class="radio-group category-group">
-                <label th:each="cat : ${categories}">
-                    <input type="radio" name="categoryId" th:value="${cat.id}" required>
-                    <span th:text="${cat.name}"></span>
-                </label>
-            </div>
-        </div>
-
-        <hr>
-
-        <div class="field">
-            <label>Banner Image</label>
-            <input type="file" name="bannerFile" accept="image/*">
-            <p class="hint">Recommended: 1920×384px</p>
-        </div>
-
-        <div class="field">
-            <label>Community Logo</label>
-            <input type="file" name="logoFile" accept="image/*">
-            <p class="hint">Recommended: 256×256px</p>
-        </div>
-
-        <div class="actions">
-            <a th:href="@{/subreddits/list}" class="btn-cancel">Cancel</a>
-            <button type="submit" class="btn-create">Create Community</button>
-        </div>
-
-    </form>
-</div>
+    </div><!-- /sidebar-content-area -->
+</div><!-- /page-with-sidebar -->
 </body>
 </html>
