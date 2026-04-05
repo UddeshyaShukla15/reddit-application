@@ -44,7 +44,23 @@ div.page-header{
     outline: none;
 }
 
-.content-editor:empty:before {
-    content: attr(data-placeholder);
-    color: #878A8C;
-}
+    .content-editor:empty:before {
+        content: attr(data-placeholder);
+        color: #878A8C;
+    }
+
+    /* Constrain media inside the rich-text editor */
+    .content-editor img,
+    .content-editor video {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        border-radius: 4px;
+    }
+
+    .content-editor .inline-media-wrap {
+        max-width: 100%;
+        display: block;
+        position: relative;
+        margin: 10px 0;
+    }
