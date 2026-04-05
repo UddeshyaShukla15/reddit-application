@@ -39,6 +39,13 @@ public class PostService {
         Subreddit subreddit = subredditRepository.findById(subredditId)
                 .orElseThrow(() -> new RuntimeException("Subreddit not found"));
 
+        if (subreddit.getVisibility() == Subreddit.Visibility.PRIVATE
+                && !(subreddit.getMembers().contains(user)
+                || subreddit.getCreatedBy().equals(user))) {
+
+            throw new RuntimeException("You are not allowed to post in this private community");
+        }
+
         post.setUser(user);
         post.setSubreddit(subreddit);
 
