@@ -1,8 +1,10 @@
 package com.mountblue.redditclone.controller;
 
+import com.mountblue.redditclone.entity.Post;
 import com.mountblue.redditclone.entity.User;
 import com.mountblue.redditclone.repository.UserRepository;
 import com.mountblue.redditclone.service.CloudinaryService;
+import com.mountblue.redditclone.service.PostService;
 import com.mountblue.redditclone.service.UserService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,17 +14,22 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.List;
+
 @Controller
 public class UserController {
 
     final private UserRepository userRepository;
     final private CloudinaryService cloudinaryService;
     final private UserService userService;
+    final private PostService postService;
 
-    public UserController(UserService userService, UserRepository userRepository, CloudinaryService cloudinaryService) {
+    public UserController(UserService userService, UserRepository userRepository,
+                          CloudinaryService cloudinaryService, PostService postService) {
         this.userService = userService;
         this.userRepository = userRepository;
         this.cloudinaryService = cloudinaryService;
+        this.postService = postService;
     }
 
 //    @GetMapping("/login")
@@ -138,7 +145,11 @@ public class UserController {
         int postKarma    = userService.calculatePostKarma(user.getId());
         int commentKarma = userService.calculateCommentKarma(user.getId());
 
-        model.addAttribute("user",           user);
+        List<Post> filteredPosts =
+                postService.getPostsForProfile(user, currentUser);
+
+        model.addAttribute("user", user);
+        model.addAttribute("posts", filteredPosts);
         model.addAttribute("activeTab",      activeTab);
         model.addAttribute("isOwnProfile",   isOwnProfile);
         model.addAttribute("isFollowing",    isFollowing);

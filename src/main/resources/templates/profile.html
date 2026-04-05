@@ -94,7 +94,7 @@
                 </div>
 
                 <th:block th:if="${user.post != null and !user.post.isEmpty()}">
-                    <div th:each="post : ${user.post}" class="post-card">
+                    <div th:each="post : ${posts}" class="post-card">
                         <div class="post-inner">
                             <div class="vote-col">
 
@@ -182,12 +182,12 @@
             ══════════════════════════════════════ -->
             <div th:if="${activeTab == 'posts'}" id="tab-posts" class="tab-panel active">
                 <th:block th:if="${user.post != null and !user.post.isEmpty()}">
-                    <div th:each="post : ${user.post}" class="post-card">
+                    <div th:each="post : ${posts}" class="post-card">
                         <div class="post-inner">
                             <div class="vote-col">
                                 <button class="vote-btn up"
                                         th:id="'pt-up-' + ${post.id}"
-                                        th:classappend="${post.userVote == 1} ? ' active' : ''"
+                                          th:classappend="${post.userVote == 1} ? ' active' : ''"
                                         th:attr="onclick=|vote(${post.id}, 1, 'pt')|">
                                     <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4l8 8H4z"/></svg>
                                 </button>
