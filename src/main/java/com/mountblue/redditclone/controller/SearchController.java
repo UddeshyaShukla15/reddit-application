@@ -45,7 +45,7 @@ public class SearchController {
         model.addAttribute("scopeLabel", null);
         model.addAttribute("scopePrefix", null);
 
-        populateResults(model, q, type, null, null);
+        populateResults(model, q, type, null, null, session);
         return "search-results";
     }
 
@@ -61,7 +61,7 @@ public class SearchController {
         model.addAttribute("scopePrefix", "/u/" + username);
         model.addAttribute("scopeUsername", username);
 
-        populateResults(model, q, type, username, null);
+        populateResults(model, q, type, username, null, session);
         return "search-results";
     }
 
@@ -77,7 +77,7 @@ public class SearchController {
         model.addAttribute("scopePrefix", "/subreddits/r/" + name);
         model.addAttribute("scopeSubredditName", name);
 
-        populateResults(model, q, type, null, name);
+        populateResults(model, q, type, null, name, session);
         return "search-results";
     }
 
@@ -90,7 +90,10 @@ public class SearchController {
     }
 
     private void populateResults(Model model, String q, String type,
-                                 String username, String subredditName) {
+                                 String username, String subredditName, HttpSession session) {
+
+        User viewer = (User) session.getAttribute("loggedInUser");
+
         if (q == null || q.isBlank()) {
             model.addAttribute("posts", List.of());
             model.addAttribute("communities", List.of());
@@ -110,7 +113,18 @@ public class SearchController {
                         : subredditName != null
                         ? commentRepository.searchBySubreddit(subredditName, q)
                         : commentRepository.searchGlobal(q);
-                model.addAttribute("comments", comments);
+
+                List<Comment> filteredComments = comments.stream()
+                        .filter(comment -> {
+                            Subreddit sub = comment.getPost().getSubreddit();
+                            if (sub.getVisibility() == Subreddit.Visibility.PUBLIC) return true;
+                            if (viewer == null) return false;
+                            if (sub.getCreatedBy().equals(viewer)) return true;
+                            return subredditRepository.isMember(sub.getId(), viewer.getId());
+                        })
+                        .toList();
+
+                model.addAttribute("comments", filteredComments);
             }
             case "people" -> {
                 List<User> people = userRepository.searchByUsername(q);
@@ -122,8 +136,85 @@ public class SearchController {
                         : subredditName != null
                         ? postRepository.searchBySubreddit(subredditName, q)
                         : postRepository.searchGlobal(q);
-                model.addAttribute("posts", posts);
+
+                List<Post> filteredPosts = posts.stream()
+                        .filter(post -> {
+                            Subreddit sub = post.getSubreddit();
+                            if (sub.getVisibility() == Subreddit.Visibility.PUBLIC) return true;
+                            if (viewer == null) return false;
+                            if (sub.getCreatedBy().equals(viewer)) return true;
+                            return subredditRepository.isMember(sub.getId(), viewer.getId());
+                        })
+                        .toList();
+
+                model.addAttribute("posts", filteredPosts);
             }
         }
     }
+
+//    private void populateResults(Model model, String q, String type,
+//                                 String username, String subredditName, HttpSession session) {
+//
+//        User viewer = (User) session.getAttribute("loggedInUser");
+//
+//        if (q == null || q.isBlank()) {
+//            model.addAttribute("posts", List.of());
+//            model.addAttribute("communities", List.of());
+//            model.addAttribute("comments", List.of());
+//            model.addAttribute("people", List.of());
+//            return;
+//        }
+//
+//        switch (type) {
+//            case "communities" -> {
+//                List<Subreddit> communities = subredditRepository.searchByNameOrDescription(q);
+//                model.addAttribute("communities", communities);
+//            }
+//            case "comments" -> {
+//                List<Comment> comments = username != null
+//                        ? commentRepository.searchByUser(username, q)
+//                        : subredditName != null
+//                        ? commentRepository.searchBySubreddit(subredditName, q)
+//                        : commentRepository.searchGlobal(q);
+//                List<Comment> filteredComments = comments.stream()
+//                        .filter(comment -> {
+//
+//                            Subreddit sub = comment.getPost().getSubreddit();
+//
+//                            if (sub.getVisibility() == Subreddit.Visibility.PUBLIC) {
+//                                return true;
+//                            }
+//
+//                            return viewer != null && (
+//                                    sub.getMembers().contains(viewer)
+//                                            || sub.getCreatedBy().equals(viewer)
+//                            );
+//                        })
+//                        .toList();
+//
+//                model.addAttribute("comments", filteredComments);
+//            }
+//            case "people" -> {
+//                List<User> people = userRepository.searchByUsername(q);
+//                model.addAttribute("people", people);
+//            }
+//            default -> { // posts
+//                List<Post> posts = username != null
+//                        ? postRepository.searchByUser(username, q)
+//                        : subredditName != null
+//                        ? postRepository.searchBySubreddit(subredditName, q)
+//                        : postRepository.searchGlobal(q);
+//                List<Post> filteredPosts = posts.stream()
+//                        .filter(post -> {
+//                            Subreddit sub = post.getSubreddit();
+//                            if (sub.getVisibility() == Subreddit.Visibility.PUBLIC) return true;
+//                            if (viewer == null) return false;
+//                            if (sub.getCreatedBy().equals(viewer)) return true;
+//                            return subredditRepository.isMember(sub.getId(), viewer.getId());
+//                        })
+//
+//                model.addAttribute("posts", filteredPosts);
+//            }
+//        }
+//    }
 }

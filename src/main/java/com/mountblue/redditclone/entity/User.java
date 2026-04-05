@@ -70,7 +70,7 @@ public class User {
     @JsonIgnore
     private List<Comment> comments;
 
-    @ManyToMany(mappedBy = "members")
+    @ManyToMany(fetch = FetchType.EAGER, mappedBy = "members")
     @JsonIgnore
     private Set<Subreddit> joinedSubreddits = new HashSet<>();
 

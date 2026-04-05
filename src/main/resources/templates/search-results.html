@@ -6,208 +6,214 @@
   <title th:text="'Search: ' + ${q} + ' · Reddit Clone'">Search Results</title>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link th:href="@{/css/topbar.css}" rel="stylesheet">
+  <link th:href="@{/css/sidebar.css}" rel="stylesheet">
   <link th:href="@{/css/search-results.css}" rel="stylesheet">
 </head>
 <body>
 
 <div th:replace="~{fragments/topbar :: topbar}"></div>
 
-<div class="search-page">
+<div class="page-with-sidebar">
+  <div class="sidebar-content-area">
 
-  <!-- Header -->
-  <div class="search-header">
-    <h1>
-      Results for "<span th:text="${q}"></span>"
-      <span class="search-scope-badge" th:if="${scopeLabel != null}" th:text="${scopeLabel}"></span>
-    </h1>
-    <div class="search-meta" th:if="${q != null and !q.isBlank()}">
-      Showing
-      <span th:text="${type}">posts</span>
-      <th:block th:if="${scopeLabel != null}">
-        in <strong th:text="${scopeLabel}"></strong>
-      </th:block>
-    </div>
-  </div>
+    <div class="search-page">
 
-  <!-- Tabs -->
-  <!--
-      Build tab URLs dynamically based on scope:
-      - global  → /search?q=...&type=...
-      - user    → /u/{username}/search?q=...&type=...
-      - subreddit → /subreddits/r/{name}/search?q=...&type=...
-  -->
-  <div class="search-tabs">
-    <a th:href="${(searchScope == 'user') ? '/u/' + scopeUsername + '/search?q=' + q + '&type=posts' :
+      <!-- Header -->
+      <div class="search-header">
+        <h1>
+          Results for "<span th:text="${q}"></span>"
+          <span class="search-scope-badge" th:if="${scopeLabel != null}" th:text="${scopeLabel}"></span>
+        </h1>
+        <div class="search-meta" th:if="${q != null and !q.isBlank()}">
+          Showing
+          <span th:text="${type}">posts</span>
+          <th:block th:if="${scopeLabel != null}">
+            in <strong th:text="${scopeLabel}"></strong>
+          </th:block>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <!--
+          Build tab URLs dynamically based on scope:
+          - global  → /search?q=...&type=...
+          - user    → /u/{username}/search?q=...&type=...
+          - subreddit → /subreddits/r/{name}/search?q=...&type=...
+      -->
+      <div class="search-tabs">
+        <a th:href="${(searchScope == 'user') ? '/u/' + scopeUsername + '/search?q=' + q + '&type=posts' :
                        (searchScope == 'subreddit') ? '/subreddits/r/' + scopeSubredditName + '/search?q=' + q + '&type=posts' :
                        '/search?q=' + q + '&type=posts'}"
-       th:classappend="${type == 'posts'} ? ' active' : ''">Posts</a>
+           th:classappend="${type == 'posts'} ? ' active' : ''">Posts</a>
 
-    <a th:if="${searchScope == 'global'}" th:href="${(searchScope == 'user') ? '/u/' + scopeUsername + '/search?q=' + q + '&type=communities' :
+        <a th:if="${searchScope == 'global'}" th:href="${(searchScope == 'user') ? '/u/' + scopeUsername + '/search?q=' + q + '&type=communities' :
                        (searchScope == 'subreddit') ? '/subreddits/r/' + scopeSubredditName + '/search?q=' + q + '&type=communities' :
                        '/search?q=' + q + '&type=communities'}"
-       th:classappend="${type == 'communities'} ? ' active' : ''">Communities</a>
+           th:classappend="${type == 'communities'} ? ' active' : ''">Communities</a>
 
-    <a th:href="${(searchScope == 'user') ? '/u/' + scopeUsername + '/search?q=' + q + '&type=comments' :
+        <a th:href="${(searchScope == 'user') ? '/u/' + scopeUsername + '/search?q=' + q + '&type=comments' :
                        (searchScope == 'subreddit') ? '/subreddits/r/' + scopeSubredditName + '/search?q=' + q + '&type=comments' :
                        '/search?q=' + q + '&type=comments'}"
-       th:classappend="${type == 'comments'} ? ' active' : ''">Comments</a>
+           th:classappend="${type == 'comments'} ? ' active' : ''">Comments</a>
 
-    <a  th:if="${searchScope == 'global'}" th:href="${(searchScope == 'user') ? '/u/' + scopeUsername + '/search?q=' + q + '&type=people' :
+        <a  th:if="${searchScope == 'global'}" th:href="${(searchScope == 'user') ? '/u/' + scopeUsername + '/search?q=' + q + '&type=people' :
                        (searchScope == 'subreddit') ? '/subreddits/r/' + scopeSubredditName + '/search?q=' + q + '&type=people' :
                        '/search?q=' + q + '&type=people'}"
-       th:classappend="${type == 'people'} ? ' active' : ''">People</a>
-  </div>
+            th:classappend="${type == 'people'} ? ' active' : ''">People</a>
+      </div>
 
-  <!-- ── POSTS TAB ── -->
-  <div th:if="${type == 'posts'}">
-    <div class="search-empty" th:if="${posts == null or #lists.isEmpty(posts)}">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-        <path d="M4 6h16M4 12h16M4 18h7"/>
-      </svg>
-      <h3>No posts found</h3>
-      <p>Try different keywords or broaden your search.</p>
-    </div>
+      <!-- ── POSTS TAB ── -->
+      <div th:if="${type == 'posts'}">
+        <div class="search-empty" th:if="${posts == null or #lists.isEmpty(posts)}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M4 6h16M4 12h16M4 18h7"/>
+          </svg>
+          <h3>No posts found</h3>
+          <p>Try different keywords or broaden your search.</p>
+        </div>
 
-    <div th:each="post : ${posts}" class="result-post">
-      <div class="result-post-meta">
+        <div th:each="post : ${posts}" class="result-post">
+          <div class="result-post-meta">
                 <span>r/<a th:href="@{/subreddits/r/{name}(name=${post.subreddit.name})}"
                            th:text="${post.subreddit.name}"></a></span>
-        <span>·</span>
-        <span>Posted by <a th:href="@{/u/{u}(u=${post.user.username})}"
-                           th:text="'u/' + ${post.user.username}"></a></span>
-        <span>·</span>
-        <span th:text="${#temporals.format(post.createdAt, 'MMM d, yyyy')}"></span>
-      </div>
-      <a class="result-post-title"
-         th:href="@{/posts/{id}(id=${post.id})}"
-         th:text="${post.title}"></a>
-      <div class="result-post-snippet"
-           th:if="${post.content != null and !post.content.isBlank()}"
-           th:utext="${post.content}"></div>
-      <div class="result-post-stats">
-        <span>▲ <span th:text="${post.upvoteCount}">0</span> upvotes</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- ── COMMUNITIES TAB ── -->
-  <div th:if="${type == 'communities'}">
-    <div class="search-empty" th:if="${communities == null or #lists.isEmpty(communities)}">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-        <circle cx="9" cy="7" r="4"/>
-        <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
-      </svg>
-      <h3>No communities found</h3>
-      <p>Try different keywords or broaden your search.</p>
-    </div>
-
-    <a th:each="sub : ${communities}"
-       class="result-community"
-       th:href="@{/subreddits/r/{name}(name=${sub.name})}">
-
-      <div class="community-avatar">
-        <img th:if="${sub.logoUrl != null and !sub.logoUrl.isEmpty()}"
-             th:src="${sub.logoUrl}" th:alt="${sub.name}">
-        <span th:if="${sub.logoUrl == null or sub.logoUrl.isEmpty()}"
-              th:text="${#strings.substring(sub.name,0,1).toUpperCase()}"></span>
+            <span>·</span>
+            <span>Posted by <a th:href="@{/u/{u}(u=${post.user.username})}"
+                               th:text="'u/' + ${post.user.username}"></a></span>
+            <span>·</span>
+            <span th:text="${#temporals.format(post.createdAt, 'MMM d, yyyy')}"></span>
+          </div>
+          <a class="result-post-title"
+             th:href="@{/posts/{id}(id=${post.id})}"
+             th:text="${post.title}"></a>
+          <div class="result-post-snippet"
+               th:if="${post.content != null and !post.content.isBlank()}"
+               th:utext="${post.content}"></div>
+          <div class="result-post-stats">
+            <span>▲ <span th:text="${post.upvoteCount}">0</span> upvotes</span>
+          </div>
+        </div>
       </div>
 
-      <div class="community-info">
-        <div class="community-name" th:text="'r/' + ${sub.name}"></div>
-        <div class="community-desc"
-             th:text="${sub.description != null and !sub.description.isBlank()} ? ${sub.description} : 'No description'"></div>
+      <!-- ── COMMUNITIES TAB ── -->
+      <div th:if="${type == 'communities'}">
+        <div class="search-empty" th:if="${communities == null or #lists.isEmpty(communities)}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          <h3>No communities found</h3>
+          <p>Try different keywords or broaden your search.</p>
+        </div>
+
+        <a th:each="sub : ${communities}"
+           class="result-community"
+           th:href="@{/subreddits/r/{name}(name=${sub.name})}">
+
+          <div class="community-avatar">
+            <img th:if="${sub.logoUrl != null and !sub.logoUrl.isEmpty()}"
+                 th:src="${sub.logoUrl}" th:alt="${sub.name}">
+            <span th:if="${sub.logoUrl == null or sub.logoUrl.isEmpty()}"
+                  th:text="${#strings.substring(sub.name,0,1).toUpperCase()}"></span>
+          </div>
+
+          <div class="community-info">
+            <div class="community-name" th:text="'r/' + ${sub.name}"></div>
+            <div class="community-desc"
+                 th:text="${sub.description != null and !sub.description.isBlank()} ? ${sub.description} : 'No description'"></div>
+          </div>
+
+          <div class="community-members"
+               th:text="${sub.members.size()} + ' members'"></div>
+        </a>
       </div>
 
-      <div class="community-members"
-           th:text="${sub.members.size()} + ' members'"></div>
-    </a>
-  </div>
+      <!-- ── COMMENTS TAB ── -->
+      <div th:if="${type == 'comments'}">
+        <div class="search-empty" th:if="${comments == null or #lists.isEmpty(comments)}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          <h3>No comments found</h3>
+          <p>Try different keywords or broaden your search.</p>
+        </div>
 
-  <!-- ── COMMENTS TAB ── -->
-  <div th:if="${type == 'comments'}">
-    <div class="search-empty" th:if="${comments == null or #lists.isEmpty(comments)}">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-      </svg>
-      <h3>No comments found</h3>
-      <p>Try different keywords or broaden your search.</p>
-    </div>
+        <div th:each="comment : ${comments}" class="result-comment">
+          <!-- Post it belongs to -->
+          <a class="result-comment-post-title"
+             th:href="@{/posts/{id}(id=${comment.post.id})}"
+             th:text="${comment.post.title}"></a>
 
-    <div th:each="comment : ${comments}" class="result-comment">
-      <!-- Post it belongs to -->
-      <a class="result-comment-post-title"
-         th:href="@{/posts/{id}(id=${comment.post.id})}"
-         th:text="${comment.post.title}"></a>
+          <div class="result-comment-post-meta">
+            in <a th:href="@{/subreddits/r/{name}(name=${comment.post.subreddit.name})}"
+                  th:text="'r/' + ${comment.post.subreddit.name}"></a>
+          </div>
 
-      <div class="result-comment-post-meta">
-        in <a th:href="@{/subreddits/r/{name}(name=${comment.post.subreddit.name})}"
-              th:text="'r/' + ${comment.post.subreddit.name}"></a>
-      </div>
+          <!-- The comment itself, highlighted -->
+          <div class="result-comment-body" th:text="${comment.text}">
+          </div>
 
-      <!-- The comment itself, highlighted -->
-      <div class="result-comment-body" th:text="${comment.text}">
-      </div>
-
-      <div class="result-comment-footer">
+          <div class="result-comment-footer">
                 <span>by <a th:href="@{/u/{u}(u=${comment.user.username})}"
                             th:text="'u/' + ${comment.user.username}"></a></span>
-        <span>·</span>
-        <span th:text="${#temporals.format(comment.createdAt, 'MMM d, yyyy')}"></span>
-        <span>·</span>
-        <a th:href="@{/posts/{id}(id=${comment.post.id})}">View in context →</a>
+            <span>·</span>
+            <span th:text="${#temporals.format(comment.createdAt, 'MMM d, yyyy')}"></span>
+            <span>·</span>
+            <a th:href="@{/posts/{id}(id=${comment.post.id})}">View in context →</a>
+          </div>
+        </div>
       </div>
+
+      <!-- ── PEOPLE TAB ── -->
+      <div th:if="${type == 'people'}">
+        <div class="search-empty" th:if="${people == null or #lists.isEmpty(people)}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+          <h3>No people found</h3>
+          <p>Try different keywords or broaden your search.</p>
+        </div>
+
+        <a th:each="person : ${people}"
+           class="result-person"
+           th:href="@{/u/{u}(u=${person.username})}">
+
+          <div class="person-avatar">
+            <img th:if="${person.profileImageUrl != null and !person.profileImageUrl.isEmpty()}"
+                 th:src="${person.profileImageUrl}" th:alt="${person.username}">
+            <span th:if="${person.profileImageUrl == null or person.profileImageUrl.isEmpty()}"
+                  th:text="${#strings.substring(person.username,0,1).toUpperCase()}"></span>
+          </div>
+
+          <div class="person-info">
+            <div class="person-username" th:text="${person.username}"></div>
+            <div class="person-handle" th:text="'u/' + ${person.username}"></div>
+            <div class="person-bio"
+                 th:if="${person.bio != null and !person.bio.isBlank()}"
+                 th:text="${person.bio}"></div>
+          </div>
+        </a>
+      </div>
+
     </div>
-  </div>
 
-  <!-- ── PEOPLE TAB ── -->
-  <div th:if="${type == 'people'}">
-    <div class="search-empty" th:if="${people == null or #lists.isEmpty(people)}">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-        <circle cx="12" cy="7" r="4"/>
-      </svg>
-      <h3>No people found</h3>
-      <p>Try different keywords or broaden your search.</p>
-    </div>
+    <script th:inline="javascript">
+      /*<![CDATA[*/
+      const searchQuery = /*[[${q}]]*/ '';
 
-    <a th:each="person : ${people}"
-       class="result-person"
-       th:href="@{/u/{u}(u=${person.username})}">
-
-      <div class="person-avatar">
-        <img th:if="${person.profileImageUrl != null and !person.profileImageUrl.isEmpty()}"
-             th:src="${person.profileImageUrl}" th:alt="${person.username}">
-        <span th:if="${person.profileImageUrl == null or person.profileImageUrl.isEmpty()}"
-              th:text="${#strings.substring(person.username,0,1).toUpperCase()}"></span>
-      </div>
-
-      <div class="person-info">
-        <div class="person-username" th:text="${person.username}"></div>
-        <div class="person-handle" th:text="'u/' + ${person.username}"></div>
-        <div class="person-bio"
-             th:if="${person.bio != null and !person.bio.isBlank()}"
-             th:text="${person.bio}"></div>
-      </div>
-    </a>
-  </div>
-
-</div>
-
-<script th:inline="javascript">
-  /*<![CDATA[*/
-  const searchQuery = /*[[${q}]]*/ '';
-
-  // Highlight search term in comment bodies
-  if (searchQuery) {
-    document.querySelectorAll('.result-comment-body').forEach(el => {
-      const text = el.textContent;
-      const escaped = searchQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const regex = new RegExp('(' + escaped + ')', 'gi');
-      el.innerHTML = text.replace(regex, '<mark>$1</mark>');
-    });
-  }
-  /*]]>*/
-</script>
+      // Highlight search term in comment bodies
+      if (searchQuery) {
+        document.querySelectorAll('.result-comment-body').forEach(el => {
+          const text = el.textContent;
+          const escaped = searchQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const regex = new RegExp('(' + escaped + ')', 'gi');
+          el.innerHTML = text.replace(regex, '<mark>$1</mark>');
+        });
+      }
+      /*]]>*/
+    </script>
+  </div><!-- /sidebar-content-area -->
+</div><!-- /page-with-sidebar -->
 </body>
 </html>

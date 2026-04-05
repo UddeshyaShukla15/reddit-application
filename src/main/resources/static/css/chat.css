@@ -11,7 +11,8 @@ body {
 .chat-layout {
     display: flex;
     height: calc(100vh - 55px);
-    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
     background: #fff;
     overflow: hidden;
 }

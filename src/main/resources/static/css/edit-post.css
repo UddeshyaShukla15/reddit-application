@@ -1,48 +1,48 @@
 :root {
-        --bg-light: #DAE0E6;
-        --surface: #FFFFFF;
-        --border: #EDEFF1;
-        --text-main: #1c1c1c;
-        --accent: #0079D3;
-    }
+    --bg-light: #DAE0E6;
+    --surface: #FFFFFF;
+    --border: #EDEFF1;
+    --text-main: #1c1c1c;
+    --accent: #0079D3;
+}
 
-    body {
-        margin: 0;
-        background-color: var(--bg-light);
-        font-family: 'IBM Plex Sans', sans-serif;
-    }
+body {
+    margin: 0;
+    background-color: var(--bg-light);
+    font-family: 'IBM Plex Sans', sans-serif;
+}
 
-    div.page-header{
-        margin-top: 20px;
-    }
+div.page-header{
+    margin-top: 20px;
+}
 
-    .editor-card {
-        margin: 0 auto;
-        max-width: 740px;
-        background: white;
-        border: 1px solid var(--border);
-        border-radius: 8px;
-    }
+.editor-card {
+    margin: 0 auto;
+    max-width: 740px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
 
-    .tb-btn {
-        background: none;
-        border: none;
-        cursor: pointer;
-        padding: 4px 8px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 2px;
-    }
+.tb-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 2px;
+}
 
-    .tb-btn:hover { background: #E3E6E8; }
+.tb-btn:hover { background: #E3E6E8; }
 
-    .content-editor {
-        border: 1px solid var(--border);
-        min-height: 250px;
-        padding: 12px;
-        outline: none;
-    }
+.content-editor {
+    border: 1px solid var(--border);
+    min-height: 250px;
+    padding: 12px;
+    outline: none;
+}
 
     .content-editor:empty:before {
         content: attr(data-placeholder);
