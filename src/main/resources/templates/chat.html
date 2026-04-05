@@ -169,15 +169,44 @@
     }
 
     function closeNewChatModal() {
-        document.getElementById('newChatModal').style.display = 'none';
-        document.getElementById('usernameInput').value = '';
-    }
+    document.getElementById('newChatModal').style.display = 'none';
+    document.getElementById('usernameInput').value = '';
+    const errEl = document.getElementById('chatModalError');
+    if (errEl) errEl.remove();
+}
 
     function startChat() {
-        const username = document.getElementById('usernameInput').value.trim();
-        if (!username) return;
-        window.location.href = '/chat/' + encodeURIComponent(username);
-    }
+    const username = document.getElementById('usernameInput').value.trim();
+    if (!username) return;
+
+    const btn = document.querySelector('.btn-start-chat');
+    btn.disabled = true;
+    btn.textContent = 'Checking...';
+
+    fetch('/chat/validate-user?username=' + encodeURIComponent(username))
+        .then(res => res.json())
+        .then(data => {
+            if (data.valid) {
+                window.location.href = '/chat/' + encodeURIComponent(username);
+            } else {
+                // Show error inside modal
+                let errEl = document.getElementById('chatModalError');
+                if (!errEl) {
+                    errEl = document.createElement('p');
+                    errEl.id = 'chatModalError';
+                    errEl.style.cssText = 'color:#DC2626;font-size:13px;margin-top:8px;font-weight:600;';
+                    document.querySelector('.modal-body').appendChild(errEl);
+                }
+                errEl.textContent = data.error;
+                btn.disabled = false;
+                btn.textContent = 'Start Chat';
+            }
+        })
+        .catch(() => {
+            btn.disabled = false;
+            btn.textContent = 'Start Chat';
+        });
+}
 
     document.getElementById('newChatModal').addEventListener('click', function(e) {
         if (e.target === this) closeNewChatModal();

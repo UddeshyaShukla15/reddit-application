@@ -21,7 +21,7 @@ public class ChatMessage {
     @Column(name = "receiver_username")
     private String receiverUsername;
 
-    @Column(name = "content", nullable = false)
+    @Column(name = "content", nullable = false, columnDefinition = "TEXT")
     private String content;
 
     @Column(name = "created_at", nullable = false)

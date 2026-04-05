@@ -192,4 +192,19 @@ public class SubredditService {
         Subreddit sub = subredditRepository.findById(subredditId).orElseThrow();
         return sub.getMembers().stream().anyMatch(u -> u.getId().equals(userId));
     }
+
+    public List<Subreddit> getAllowedSubreddits(User user) {
+        List<Subreddit> all = subredditRepository.findAll();
+
+        return all.stream()
+                .filter(sub ->
+                        sub.getVisibility() == Subreddit.Visibility.PUBLIC
+                                || (sub.getVisibility() == Subreddit.Visibility.PRIVATE
+                                && (
+                                sub.getMembers().contains(user)   // ✅ member
+                                        || sub.getCreatedBy().equals(user) // ✅ owner
+                        ))
+                )
+                .toList();
+    }
 }
