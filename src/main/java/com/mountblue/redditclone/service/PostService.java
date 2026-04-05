@@ -182,4 +182,30 @@ public class PostService {
                 })
                 .toList();
     }
+
+    public List<Post> getPostsForProfile(User profileUser, User viewer) {
+
+        return profileUser.getPost().stream()
+                .filter(post -> {
+
+                    Subreddit sub = post.getSubreddit();
+
+                    // 🔥 OWN PROFILE → show everything
+                    if (viewer != null && profileUser.getId().equals(viewer.getId())) {
+                        return true;
+                    }
+
+                    // PUBLIC → always visible
+                    if (sub.getVisibility() == Subreddit.Visibility.PUBLIC) {
+                        return true;
+                    }
+
+                    // PRIVATE → only member or owner
+                    return viewer != null && (
+                            sub.getMembers().contains(viewer)
+                                    || sub.getCreatedBy().equals(viewer)
+                    );
+                })
+                .toList();
+    }
 }
