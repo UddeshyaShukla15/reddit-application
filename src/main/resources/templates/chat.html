@@ -3,32 +3,107 @@
 <head>
     <meta charset="UTF-8">
     <title th:text="'Chat with ' + ${otherUser}">Chat</title>
-    <link rel="stylesheet" href="/css/chat.css">
+    <link rel="stylesheet" th:href="@{/css/topbar.css}">
+    <link rel="stylesheet" th:href="@{/css/chat.css}">
 </head>
 <body>
 
-<div class="chat-wrapper">
-    <div class="chat-header">
-        <a th:href="@{/posts}">← Back</a>
-        <span th:text="${otherUser}">Username</span>
-    </div>
+<div th:replace="~{fragments/topbar :: topbar}"></div>
 
-    <div class="chat-messages" id="chatMessages">
-        <div th:each="msg : ${messages}"
-             th:classappend="${msg.senderUsername == currentUser} ? ' mine' : ' theirs'"
-             class="message-bubble">
-            <span th:text="${msg.content}"></span>
-            <small th:text="${#temporals.format(msg.sentAt, 'HH:mm')}"></small>
+<div class="chat-layout">
+
+    <!-- LEFT SIDEBAR -->
+    <div class="chat-sidebar">
+        <div class="sidebar-header">
+            <span>Chats</span>
+            <button class="start-chat-btn" onclick="openNewChatModal()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2">
+                    <path d="M12 5v14M5 12h14"/>
+                </svg>
+                New Chat
+            </button>
+        </div>
+
+        <div class="convo-list">
+            <div class="convo-empty" th:if="${#lists.isEmpty(conversations)}">
+                No conversations yet.
+            </div>
+            <a class="convo-item"
+               th:each="partner : ${conversations}"
+               th:href="@{/chat/{u}(u=${partner})}"
+               th:classappend="${partner == otherUser} ? ' active' : ''">
+                <div class="convo-avatar" th:text="${#strings.substring(partner, 0, 1)}">U</div>
+                <div class="convo-info">
+                    <div class="convo-name" th:text="${partner}">Username</div>
+                    <div class="convo-preview">Tap to open</div>
+                </div>
+            </a>
+            <!-- Also show current chat partner if not in list yet -->
+            <a class="convo-item active"
+               th:if="${!conversations.contains(otherUser)}"
+               th:href="@{/chat/{u}(u=${otherUser})}">
+                <div class="convo-avatar" th:text="${#strings.substring(otherUser, 0, 1)}">U</div>
+                <div class="convo-info">
+                    <div class="convo-name" th:text="${otherUser}">Username</div>
+                    <div class="convo-preview">New conversation</div>
+                </div>
+            </a>
         </div>
     </div>
 
-    <div class="chat-input-bar">
-        <input type="text" id="messageInput" placeholder="Type a message..." autocomplete="off">
-        <button onclick="sendMessage()">Send</button>
+    <!-- RIGHT — active chat -->
+    <div class="chat-main">
+        <div class="chat-header">
+            <div class="chat-header-avatar" th:text="${#strings.substring(otherUser, 0, 1)}">U</div>
+            <div>
+                <div class="chat-header-name" th:text="${otherUser}">Username</div>
+                <div class="chat-header-sub">Direct Message</div>
+            </div>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+            <div th:each="msg : ${messages}"
+                 th:classappend="${msg.senderUsername == currentUser} ? ' mine' : ' theirs'"
+                 class="message-bubble">
+                <span th:text="${msg.content}"></span>
+                <small th:text="${msg.sentAt != null ? #temporals.format(msg.sentAt, 'HH:mm') : ''}"></small>
+            </div>
+        </div>
+
+        <div class="chat-input-bar">
+            <input type="text" id="messageInput"
+                   placeholder="Message..." autocomplete="off">
+            <button onclick="sendMessage()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2">
+                    <line x1="22" y1="2" x2="11" y2="13"/>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                </svg>
+            </button>
+        </div>
     </div>
 </div>
 
-<!-- SockJS + STOMP from CDN -->
+<!-- NEW CHAT MODAL -->
+<div class="modal-overlay" id="newChatModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <span>New Chat</span>
+            <button onclick="closeNewChatModal()" class="modal-close">✕</button>
+        </div>
+        <div class="modal-body">
+            <input type="text" id="usernameInput" placeholder="Enter username..."
+                   autocomplete="off" onkeydown="if(event.key==='Enter') startChat()">
+            <p class="modal-hint">Type the exact username of the person you want to chat with</p>
+        </div>
+        <div class="modal-footer">
+            <button onclick="closeNewChatModal()" class="btn-cancel-modal">Cancel</button>
+            <button onclick="startChat()" class="btn-start-chat">Start Chat</button>
+        </div>
+    </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
 
@@ -36,47 +111,39 @@
     const currentUser = /*[[${currentUser}]]*/ '';
     const otherUser   = /*[[${otherUser}]]*/ '';
 
-    // Build the same room key as the server does
     function buildRoomKey(u1, u2) {
         return u1.toLowerCase() <= u2.toLowerCase() ? u1 + '_' + u2 : u2 + '_' + u1;
     }
     const roomKey = buildRoomKey(currentUser, otherUser);
 
     let stompClient = null;
-
     const socket = new SockJS('/ws');
     stompClient = Stomp.over(socket);
     stompClient.debug = null;
 
     stompClient.connect({}, function () {
-        // Subscribe to the shared room topic
         stompClient.subscribe('/topic/chat/' + roomKey, function (frame) {
             const msg = JSON.parse(frame.body);
             appendMessage(msg);
         });
     }, function(error) {
-        console.error('WebSocket connection error:', error);
-        setTimeout(() => location.reload(), 5000); // auto-reconnect
+        setTimeout(() => location.reload(), 5000);
     });
 
     function sendMessage() {
         const input = document.getElementById('messageInput');
         const text = input.value.trim();
-        if (!text || !stompClient || !stompClient.connected) {
-            console.warn('Not connected yet');
-            return;
-        }
+        if (!text || !stompClient || !stompClient.connected) return;
 
-        const message = {
-            senderUsername:   currentUser,
+        stompClient.send('/app/chat.send', {}, JSON.stringify({
+            senderUsername: currentUser,
             receiverUsername: otherUser,
-            content:          text
-        };
-
-        stompClient.send('/app/chat.send', {}, JSON.stringify(message));
+            content: text
+        }));
         input.value = '';
     }
 
+    // Send on Enter key
     document.getElementById('messageInput').addEventListener('keydown', function(e) {
         if (e.key === 'Enter') sendMessage();
     });
@@ -85,7 +152,9 @@
         const box = document.getElementById('chatMessages');
         const div = document.createElement('div');
         div.className = 'message-bubble ' + (msg.senderUsername === currentUser ? 'mine' : 'theirs');
-        div.innerHTML = `<span>${escapeHtml(msg.content)}</span><small>just now</small>`;
+        const now = new Date();
+        const time = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+        div.innerHTML = `<span>${escapeHtml(msg.content)}</span><small>${time}</small>`;
         box.appendChild(div);
         box.scrollTop = box.scrollHeight;
     }
@@ -93,6 +162,26 @@
     function escapeHtml(text) {
         return text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     }
+
+    function openNewChatModal() {
+        document.getElementById('newChatModal').style.display = 'flex';
+        setTimeout(() => document.getElementById('usernameInput').focus(), 50);
+    }
+
+    function closeNewChatModal() {
+        document.getElementById('newChatModal').style.display = 'none';
+        document.getElementById('usernameInput').value = '';
+    }
+
+    function startChat() {
+        const username = document.getElementById('usernameInput').value.trim();
+        if (!username) return;
+        window.location.href = '/chat/' + encodeURIComponent(username);
+    }
+
+    document.getElementById('newChatModal').addEventListener('click', function(e) {
+        if (e.target === this) closeNewChatModal();
+    });
 
     window.addEventListener('load', () => {
         const box = document.getElementById('chatMessages');

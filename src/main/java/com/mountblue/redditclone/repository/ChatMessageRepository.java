@@ -8,7 +8,6 @@ import java.util.List;
 
 public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> {
 
-    // Get full conversation between two users (both directions)
     @Query("SELECT m FROM ChatMessage m WHERE " +
             "(m.senderUsername = :user1 AND m.receiverUsername = :user2) OR " +
             "(m.senderUsername = :user2 AND m.receiverUsername = :user1) " +
