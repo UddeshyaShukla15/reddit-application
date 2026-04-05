@@ -35,7 +35,8 @@
         </div>
 
         <div class="header-actions">
-            <a th:href="@{/posts/create}" class="btn btn-create">+ Create Post</a>
+            <a th:href="@{/posts/create}" th:if="${(subreddit.visibility.name() == 'PRIVATE' and isMember) or isOwner
+            }" class="btn btn-create">+ Create Post</a>
             <!-- Member count -->
 
         </div>
@@ -57,10 +58,15 @@
             🔒 This community is private
         </div>
 
-        <div class="posts-header">Posts</div>
+        <div th:if="${(subreddit.visibility.name() == 'PRIVATE' and isMember) or subreddit.visibility.name() == 'PUBLIC'
+        or isOwner}" class="posts-header">Posts</div>
 
         <!-- No posts -->
-        <div th:if="${#lists.isEmpty(posts)}" class="no-posts">
+        <div th:if="${((subreddit.visibility.name() == 'PUBLIC')
+               or isMember
+               or isOwner)
+              and #lists.isEmpty(posts)}"
+             class="no-posts">
             No posts yet
         </div>
 
