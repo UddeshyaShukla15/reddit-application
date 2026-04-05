@@ -30,10 +30,12 @@ public class ChatController {
 
         Long userId = (Long) session.getAttribute("userId");
         List<ChatRoom> rooms = chatRoomRepository.findRoomsByUserId(userId);
+        Map<Long, String> roomNames = buildRoomDisplayNames(rooms, username);
 
         model.addAttribute("currentUser", username);
         model.addAttribute("currentUserId", userId);
         model.addAttribute("rooms", rooms);
+        model.addAttribute("roomNames", roomNames);
         return "chat-inbox";
     }
 
@@ -63,10 +65,17 @@ public class ChatController {
         // For DIRECT rooms, show the other person's name as title
         String roomTitle = room.getGroupName();
         if ("DIRECT".equals(room.getRoomType())) {
-            roomTitle = memberNames.stream()
-                    .filter(n -> !n.equals(username))
-                    .findFirst().orElse("Chat");
+            if (room.getGroupName() != null && room.getGroupName().contains("||")) {
+                String[] parts = room.getGroupName().split("\\|\\|");
+                roomTitle = parts[0].equals(username) ? parts[1] : parts[0];
+            } else {
+                roomTitle = memberNames.stream()
+                        .filter(n -> !n.equals(username))
+                        .findFirst().orElse("Chat");
+            }
         }
+
+
 
         Long inboxUserId = userId;
         List<ChatRoom> rooms = chatRoomRepository.findRoomsByUserId(inboxUserId);
@@ -78,6 +87,10 @@ public class ChatController {
         model.addAttribute("messages", messages);
         model.addAttribute("memberNames", memberNames);
         model.addAttribute("rooms", rooms);
+
+        Map<Long, String> roomNames = buildRoomDisplayNames(rooms, username);
+        model.addAttribute("roomNames", roomNames);
+
         return "chat-room";
     }
 
@@ -105,6 +118,8 @@ public class ChatController {
         ChatRoom room = new ChatRoom();
         room.setRoomType("DIRECT");
         room.setCreatedById(currentUserId);
+        // Store both usernames so each side can show the other person's name
+        room.setGroupName(currentUsername + "||" + username);
         chatRoomRepository.save(room);
 
         ChatRoomMember m1 = new ChatRoomMember();
@@ -188,5 +203,23 @@ public class ChatController {
                 .stream()
                 .map(u -> Map.of("username", u.getUsername()))
                 .toList();
+    }
+
+    private Map<Long, String> buildRoomDisplayNames(List<ChatRoom> rooms, String currentUsername) {
+        Map<Long, String> names = new HashMap<>();
+        for (ChatRoom room : rooms) {
+            if ("GROUP".equals(room.getRoomType())) {
+                names.put(room.getId(), room.getGroupName() != null ? room.getGroupName() : "Group");
+            } else {
+                // DIRECT — extract other user's name from "user1||user2"
+                String displayName = "Direct Message";
+                if (room.getGroupName() != null && room.getGroupName().contains("||")) {
+                    String[] parts = room.getGroupName().split("\\|\\|");
+                    displayName = parts[0].equals(currentUsername) ? parts[1] : parts[0];
+                }
+                names.put(room.getId(), displayName);
+            }
+        }
+        return names;
     }
 }

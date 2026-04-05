@@ -33,11 +33,11 @@
                th:each="room : ${rooms}"
                th:href="@{/chat/room/{id}(id=${room.id})}">
                 <div class="convo-avatar"
-                     th:text="${room.roomType == 'GROUP' ? '#' : 'D'}">
+                     th:text="${room.roomType == 'GROUP' ? '#' : #strings.substring(roomNames[room.id], 0, 1).toUpperCase()}">
                 </div>
                 <div class="convo-info">
                     <div class="convo-name"
-                         th:text="${room.groupName != null ? room.groupName : 'Direct Message'}">
+                         th:text="${roomNames[room.id]}">
                     </div>
                     <div class="convo-preview"
                          th:text="${room.lastMessagePreview != null ? room.lastMessagePreview : 'No messages yet'}">
