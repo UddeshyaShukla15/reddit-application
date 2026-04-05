@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reddit</title>
     <link th:href="@{/css/topbar.css}" rel="stylesheet">
+    <link th:href="@{/css/sidebar.css}" rel="stylesheet">
     <link th:href="@{/css/create-post.css}" rel="stylesheet">
 </head>
 <body>
@@ -88,6 +89,7 @@
 
                     <input type="hidden" name="subredditId" id="selectedSubredditId">
                 </div>
+                <div class="cs-error" id="communityError">Please choose a community before posting.</div>
                 <div class="error-msg" th:if="${errorMessage}" th:text="${errorMessage}"></div>
 
                 <div class="tabs" role="tablist">
@@ -120,6 +122,7 @@
                           oninput="updateCharCount(this)"></textarea>
                         <span class="char-count" id="charCount">0/300</span>
                     </div>
+                    <div class="cs-error" id="titleError" style="margin-top:8px;">Please add a title before posting.</div>
 
                     <div class="tags-bar" id="tagsBar">
                         <div class="tag-input-wrap" id="tagInputWrap" style="display:none">
@@ -151,7 +154,9 @@
                 <div class="panel" id="panel-link">
                     <div class="link-panel-field" style="padding: 0 16px 16px;">
                         <label>URL *</label>
-                        <input type="url" id="linkUrlInput" th:field="*{linkURL}" placeholder="https://">
+                        <input type="url" id="linkUrlInput" th:field="*{linkURL}" placeholder="https://"
+                               oninput="document.getElementById('linkError').classList.remove('visible'); this.classList.remove('input--error');">
+                        <div class="cs-error" id="linkError" style="margin-top:8px;">Please enter a URL before posting.</div>
                     </div>
                 </div>
 
@@ -184,434 +189,514 @@
                 </div>
 
                 <div class="editor-footer">
-                    <button type="submit" class="btn btn-primary" id="postBtn" onclick="syncContentBeforeSubmit()">Post</button>
+                    <button type="button" class="btn btn-primary" id="postBtn" onclick="handleSubmit()">Post</button>
                 </div>
             </form>
         </div>
 
-<script>
+        <script>
 
-    // Store content per tab
-    const tabContent = { text: '', media: '', link: '' };
-let activePanel = 'text';
+            function syncContentBeforeSubmit() {
+                const editor = document.getElementById('contentEditor');
 
-const mediaFilesData = [];
+                // Remove all delete buttons before saving to DB
+                editor.querySelectorAll('.inline-media-wrap button').forEach(btn => btn.remove());
+                editor.querySelectorAll('button').forEach(btn => btn.remove());
 
-document.getElementById('mediaFileInput').addEventListener('change', function(event) {
-    const incoming = Array.from(event.target.files);
-    const remaining = 5 - mediaFilesData.length;
-    if (incoming.length > remaining) {
-        showToast('Maximum 5 files allowed — only first ' + remaining + ' added');
-        incoming.splice(remaining);
-    }
-    incoming.forEach(addMediaFile);
-    // Reset so same file can be re-selected
-    event.target.value = '';
-});
+                if (activePanel === 'text') {
+                    document.getElementById('contentHidden').value = editor.innerHTML;
+                    document.getElementById('linkUrlInput').value = '';
+                    const dt = new DataTransfer();
+                    document.getElementById('mediaFileInput').files = dt.files;
 
-    document.querySelectorAll('.tab').forEach(tab => {
-        tab.addEventListener('click', () => {
-            // Save current tab's content before switching
-            tabContent[activePanel] = document.getElementById('contentEditor').innerHTML;
+                } else if (activePanel === 'media') {
+                    document.getElementById('contentHidden').value = '';
+                    document.getElementById('linkUrlInput').value = '';
 
-            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-
-            tab.classList.add('active');
-            const panelId = 'panel-' + tab.getAttribute('data-panel');
-            document.getElementById(panelId).classList.add('active');
-
-            // Switch active panel and restore its saved content
-            activePanel = tab.getAttribute('data-panel');
-document.getElementById('contentEditor').innerHTML = tabContent[activePanel];
-
-const typeMap = { 'text': 'TEXT', 'media': 'IMAGE', 'link': 'LINK' };
-document.getElementById('postTypeHidden').value = typeMap[activePanel];
-
-const onMediaTab = activePanel === 'media';
-document.getElementById('inlineImgBtn').style.display = onMediaTab ? 'none' : '';
-document.getElementById('inlineVidBtn').style.display = onMediaTab ? 'none' : '';
-
-            updatePostBtn();
-        });
-    });
-
-    <!--    title char counter-->
-
-        function updateCharCount(el) {
-            const n = el.value.length;
-            const cc = document.getElementById('charCount');
-            cc.textContent = n + '/300';
-            cc.className = 'char-count' + (n >= 300 ? ' limit' : n >= 240 ? ' warn' : '');
-            el.style.height = 'auto';
-            el.style.height = el.scrollHeight + 'px';
-            updatePostBtn();
-        }
-
-    <!--post button enable/disable-->
-
-        document.getElementById('titleInput').addEventListener('input', updatePostBtn);
-document.getElementById('contentEditor').addEventListener('input', updatePostBtn);
-document.getElementById('linkUrlInput').addEventListener('input', updatePostBtn);
-
-        function updatePostBtn() {
-            let enabled = false;
-            if (activePanel === 'text') {
-                enabled = document.getElementById('titleInput').value.trim().length > 0;
-            } else if (activePanel === 'media') {
-                enabled = mediaFilesData.length > 0
-                       && document.getElementById('titleInput').value.trim().length > 0;
-            } else if (activePanel === 'link') {
-                const u = document.getElementById('linkUrlInput').value.trim();
-                enabled = document.getElementById('titleInput').value.trim().length > 0 && u.length > 0;
+                } else if (activePanel === 'link') {
+                    document.getElementById('contentHidden').value = '';
+                    const dt = new DataTransfer();
+                    document.getElementById('mediaFileInput').files = dt.files;
+                }
             }
-            document.getElementById('postBtn').disabled = !enabled;
-        }
+            // Store content per tab
+            const tabContent = { text: '', media: '', link: '' };
+            let activePanel = 'text';
 
-        /* ════════════════════════════════════════
-           SYNC BEFORE SUBMIT
-           — copies rich-text innerHTML → hidden field
-           — for link tab: copies linkTitleInput → titleInput (the th:field bound field)
-        ════════════════════════════════════════ */
-     function syncContentBeforeSubmit() {
-    const editor = document.getElementById('contentEditor');
+            const mediaFilesData = [];
 
-    // Remove all inline delete buttons before saving
-    editor.querySelectorAll('.inline-media-wrap button').forEach(btn => btn.remove());
-    editor.querySelectorAll('button').forEach(btn => btn.remove());
-
-    if (activePanel === 'text') {
-        document.getElementById('contentHidden').value = editor.innerHTML;
-        document.getElementById('linkUrlInput').value = '';
-        const dt = new DataTransfer();
-        document.getElementById('mediaFileInput').files = dt.files;
-
-    } else if (activePanel === 'media') {
-        document.getElementById('contentHidden').value = '';
-        document.getElementById('linkUrlInput').value = '';
-
-    } else if (activePanel === 'link') {
-        document.getElementById('contentHidden').value = '';
-        const dt = new DataTransfer();
-        document.getElementById('mediaFileInput').files = dt.files;
-    }
-}
-
-    <!--    rich text formatting-->
-        let savedRange = null;
-
-        document.getElementById('contentEditor').addEventListener('keyup', updateToolbarState);
-        document.getElementById('contentEditor').addEventListener('mouseup', updateToolbarState);
-
-        function updateToolbarState() {
-            ['bold','italic','strikeThrough','insertUnorderedList','insertOrderedList'].forEach(cmd => {
-                const btn = document.querySelector(`[data-cmd="${cmd}"]`);
-                if (btn) btn.classList.toggle('active', document.queryCommandState(cmd));
+            document.getElementById('mediaFileInput').addEventListener('change', function(event) {
+                const incoming = Array.from(event.target.files);
+                const remaining = 5 - mediaFilesData.length;
+                if (incoming.length > remaining) {
+                    showToast('Maximum 5 files allowed — only first ' + remaining + ' added');
+                    incoming.splice(remaining);
+                }
+                incoming.forEach(addMediaFile);
+                // Reset so same file can be re-selected
+                event.target.value = '';
             });
-        }
 
-        function fmt(cmd, val) {
-            document.getElementById('contentEditor').focus();
-            document.execCommand(cmd, false, val || null);
-            updateToolbarState();
-        }
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    // Save current tab's content before switching
+                    tabContent[activePanel] = document.getElementById('contentEditor').innerHTML;
 
-    <!--    link insertion modal -->
-        function openLinkModal() {
-            try { savedRange = window.getSelection().getRangeAt(0); } catch(e) { savedRange = null; }
-            document.getElementById('modalLinkText').value = window.getSelection().toString() || '';
-            document.getElementById('modalLinkUrl').value = '';
-            document.getElementById('linkModal').classList.add('open');
-            setTimeout(() => document.getElementById('modalLinkUrl').focus(), 50);
-        }
-        function closeLinkModal() {
-            document.getElementById('linkModal').classList.remove('open');
-        }
-        function applyLink() {
-            const url  = document.getElementById('modalLinkUrl').value.trim();
-            const text = document.getElementById('modalLinkText').value.trim();
-            if (!url) { showToast('Please enter a URL'); return; }
-            document.getElementById('contentEditor').focus();
-            if (savedRange) {
-                const sel = window.getSelection();
-                sel.removeAllRanges();
-                sel.addRange(savedRange);
+                    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+
+                    tab.classList.add('active');
+                    const panelId = 'panel-' + tab.getAttribute('data-panel');
+                    document.getElementById(panelId).classList.add('active');
+
+                    // Switch active panel and restore its saved content
+                    activePanel = tab.getAttribute('data-panel');
+                    document.getElementById('contentEditor').innerHTML = tabContent[activePanel];
+
+                    const typeMap = { 'text': 'TEXT', 'media': 'IMAGE', 'link': 'LINK' };
+                    document.getElementById('postTypeHidden').value = typeMap[activePanel];
+
+                    const onMediaTab = activePanel === 'media';
+                    document.getElementById('inlineImgBtn').style.display = onMediaTab ? 'none' : '';
+                    document.getElementById('inlineVidBtn').style.display = onMediaTab ? 'none' : '';
+
+                    updatePostBtn();
+                });
+            });
+
+            <!--    title char counter-->
+
+            function updateCharCount(el) {
+                const n = el.value.length;
+                const cc = document.getElementById('charCount');
+                cc.textContent = n + '/300';
+                cc.className = 'char-count' + (n >= 300 ? ' limit' : n >= 240 ? ' warn' : '');
+                el.style.height = 'auto';
+                el.style.height = el.scrollHeight + 'px';
+                if (n > 0) {
+                    document.getElementById('titleError').classList.remove('visible');
+                    el.classList.remove('input--error');
+                }
+                updatePostBtn();
             }
-            document.execCommand('insertHTML', false,
-                `<a href="${url}" target="_blank" rel="noopener">${text || url}</a>`);
-            closeLinkModal();
-        }
-        document.getElementById('linkModal').addEventListener('click', e => {
-            if (e.target === e.currentTarget) closeLinkModal();
-        });
-        document.getElementById('modalLinkUrl').addEventListener('keydown', e => {
-            if (e.key === 'Enter') applyLink();
-        });
 
-        /* ════════════════════════════════════════
-           INLINE MEDIA IN RICH TEXT EDITOR
-           (preview only – stored as data URL in HTML content)
-        ════════════════════════════════════════ */
-        function insertInlineImage(event) {
-            const file = event.target.files[0]; if (!file) return;
-            const reader = new FileReader();
-            reader.onload = e => {
-                document.getElementById('contentEditor').focus();
-                document.execCommand('insertHTML', false,
-                    `<img src="${e.target.result}" style="max-width:100%;border-radius:4px;margin:8px 0;display:block">`);
-            };
-            reader.readAsDataURL(file);
-            event.target.value = '';
-        }
-        function insertInlineVideo(event) {
-            const file = event.target.files[0]; if (!file) return;
-            const reader = new FileReader();
-            reader.onload = e => {
-                document.getElementById('contentEditor').focus();
-                document.execCommand('insertHTML', false,
-                    `<video controls style="max-width:100%;border-radius:4px;margin:8px 0;display:block"><source src="${e.target.result}" type="${file.type}"></video>`);
-            };
-            reader.readAsDataURL(file);
-            event.target.value = '';
-        }
+            <!--post button enable/disable-->
 
-        function handleMediaDrop(event) {
-            event.preventDefault();
-            document.getElementById('mediaDropZone').classList.remove('drag-over');
-            const incoming = Array.from(event.dataTransfer.files)
-                .filter(f => f.type.startsWith('image/') || f.type.startsWith('video/'));
-            if (mediaFilesData.length + incoming.length > 5) {
-                showToast('Maximum 5 files allowed'); return;
+            document.getElementById('titleInput').addEventListener('input', updatePostBtn);
+            document.getElementById('contentEditor').addEventListener('input', updatePostBtn);
+            document.getElementById('linkUrlInput').addEventListener('input', updatePostBtn);
+
+            function hasCommunity() {
+                return document.getElementById('selectedSubredditId').value.trim().length > 0;
             }
-            incoming.forEach(addMediaFile);
-        }
 
-        function addMediaFile(file) {
-            const reader = new FileReader();
-            reader.onload = e => {
-                mediaFilesData.push({ file, url: e.target.result });
+            function updatePostBtn() {
+                let contentReady = false;
+                if (activePanel === 'text') {
+                    contentReady = document.getElementById('titleInput').value.trim().length > 0;
+                } else if (activePanel === 'media') {
+                    contentReady = mediaFilesData.length > 0
+                        && document.getElementById('titleInput').value.trim().length > 0;
+                } else if (activePanel === 'link') {
+                    const u = document.getElementById('linkUrlInput').value.trim();
+                    contentReady = document.getElementById('titleInput').value.trim().length > 0 && u.length > 0;
+                }
+                document.getElementById('postBtn').disabled = !contentReady;
+            }
+
+            /* ════════════════════════════════════════
+               SYNC BEFORE SUBMIT
+               — copies rich-text innerHTML → hidden field
+               — for link tab: copies linkTitleInput → titleInput (the th:field bound field)
+            ════════════════════════════════════════ */
+            function handleSubmit() {
+                const communityError = document.getElementById('communityError');
+                const trigger        = document.getElementById('csTrigger');
+                const titleError     = document.getElementById('titleError');
+                const titleInput     = document.getElementById('titleInput');
+                let valid = true;
+
+                if (titleInput.value.trim().length === 0) {
+                    titleError.classList.add('visible');
+                    titleInput.classList.add('input--error');
+                    titleInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    valid = false;
+                } else {
+                    titleError.classList.remove('visible');
+                    titleInput.classList.remove('input--error');
+                }
+
+                if (activePanel === 'link') {
+                    const linkInput = document.getElementById('linkUrlInput');
+                    const linkError = document.getElementById('linkError');
+                    if (linkInput && linkInput.value.trim().length === 0) {
+                        if (linkError) linkError.classList.add('visible');
+                        linkInput.classList.add('input--error');
+                        if (valid) linkInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        valid = false;
+                    } else {
+                        if (linkError) linkError.classList.remove('visible');
+                        if (linkInput) linkInput.classList.remove('input--error');
+                    }
+                }
+
+                if (!hasCommunity()) {
+                    communityError.classList.add('visible');
+                    trigger.classList.add('cs-trigger--error');
+                    if (valid) trigger.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    valid = false;
+                } else {
+                    communityError.classList.remove('visible');
+                    trigger.classList.remove('cs-trigger--error');
+                }
+
+                if (!valid) return;
+                syncContentBeforeSubmit();
+                document.getElementById('postForm').submit();
+            }
+
+            function syncContentBeforeSubmit() {
+                if (activePanel === 'text') {
+                    // Text tab — sync editor content, clear link and media
+                    document.getElementById('contentHidden').value =
+                        document.getElementById('contentEditor').innerHTML;
+                    document.getElementById('linkUrlInput').value = '';
+                    const dt = new DataTransfer();
+                    document.getElementById('mediaFileInput').files = dt.files;
+
+                } else if (activePanel === 'media') {
+                    // Media tab — clear text content and link URL
+                    // mediaFileInput already has files via syncFileInputToServer()
+                    document.getElementById('contentHidden').value = '';
+                    document.getElementById('linkUrlInput').value = '';
+
+                } else if (activePanel === 'link') {
+                    // Link tab — clear text content and media files
+                    document.getElementById('contentHidden').value = '';
+                    const dt = new DataTransfer();
+                    document.getElementById('mediaFileInput').files = dt.files;
+                }
+            }
+
+            <!--    rich text formatting-->
+            let savedRange = null;
+
+            document.getElementById('contentEditor').addEventListener('keyup', updateToolbarState);
+            document.getElementById('contentEditor').addEventListener('mouseup', updateToolbarState);
+
+            function updateToolbarState() {
+                ['bold','italic','strikeThrough','insertUnorderedList','insertOrderedList'].forEach(cmd => {
+                    const btn = document.querySelector(`[data-cmd="${cmd}"]`);
+                    if (btn) btn.classList.toggle('active', document.queryCommandState(cmd));
+                });
+            }
+
+            function fmt(cmd, val) {
+                document.getElementById('contentEditor').focus();
+                document.execCommand(cmd, false, val || null);
+                updateToolbarState();
+            }
+
+            <!--    link insertion modal -->
+            function openLinkModal() {
+                try { savedRange = window.getSelection().getRangeAt(0); } catch(e) { savedRange = null; }
+                document.getElementById('modalLinkText').value = window.getSelection().toString() || '';
+                document.getElementById('modalLinkUrl').value = '';
+                document.getElementById('linkModal').classList.add('open');
+                setTimeout(() => document.getElementById('modalLinkUrl').focus(), 50);
+            }
+            function closeLinkModal() {
+                document.getElementById('linkModal').classList.remove('open');
+            }
+            function applyLink() {
+                const url  = document.getElementById('modalLinkUrl').value.trim();
+                const text = document.getElementById('modalLinkText').value.trim();
+                if (!url) { showToast('Please enter a URL'); return; }
+                document.getElementById('contentEditor').focus();
+                if (savedRange) {
+                    const sel = window.getSelection();
+                    sel.removeAllRanges();
+                    sel.addRange(savedRange);
+                }
+                document.execCommand('insertHTML', false,
+                    `<a href="${url}" target="_blank" rel="noopener">${text || url}</a>`);
+                closeLinkModal();
+            }
+            document.getElementById('linkModal').addEventListener('click', e => {
+                if (e.target === e.currentTarget) closeLinkModal();
+            });
+            document.getElementById('modalLinkUrl').addEventListener('keydown', e => {
+                if (e.key === 'Enter') applyLink();
+            });
+
+            /* ════════════════════════════════════════
+               INLINE MEDIA IN RICH TEXT EDITOR
+               (preview only – stored as data URL in HTML content)
+            ════════════════════════════════════════ */
+            function insertInlineImage(event) {
+                const file = event.target.files[0]; if (!file) return;
+                const reader = new FileReader();
+                reader.onload = e => {
+                    document.getElementById('contentEditor').focus();
+                    document.execCommand('insertHTML', false,
+                        `<img src="${e.target.result}" style="max-width:100%;border-radius:4px;margin:8px 0;display:block">`);
+                };
+                reader.readAsDataURL(file);
+                event.target.value = '';
+            }
+            function insertInlineVideo(event) {
+                const file = event.target.files[0]; if (!file) return;
+                const reader = new FileReader();
+                reader.onload = e => {
+                    document.getElementById('contentEditor').focus();
+                    document.execCommand('insertHTML', false,
+                        `<video controls style="max-width:100%;border-radius:4px;margin:8px 0;display:block"><source src="${e.target.result}" type="${file.type}"></video>`);
+                };
+                reader.readAsDataURL(file);
+                event.target.value = '';
+            }
+
+            function handleMediaDrop(event) {
+                event.preventDefault();
+                document.getElementById('mediaDropZone').classList.remove('drag-over');
+                const incoming = Array.from(event.dataTransfer.files)
+                    .filter(f => f.type.startsWith('image/') || f.type.startsWith('video/'));
+                if (mediaFilesData.length + incoming.length > 5) {
+                    showToast('Maximum 5 files allowed'); return;
+                }
+                incoming.forEach(addMediaFile);
+            }
+
+            function addMediaFile(file) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    mediaFilesData.push({ file, url: e.target.result });
+                    renderMediaGrid();
+                    syncFileInputToServer();
+                    updatePostBtn();
+                };
+                reader.readAsDataURL(file);
+            }
+
+            function removeMedia(i) {
+                mediaFilesData.splice(i, 1);
                 renderMediaGrid();
                 syncFileInputToServer();
                 updatePostBtn();
-            };
-            reader.readAsDataURL(file);
-        }
+            }
 
-        function removeMedia(i) {
-            mediaFilesData.splice(i, 1);
-            renderMediaGrid();
-            syncFileInputToServer();
-            updatePostBtn();
-        }
-
-        function renderMediaGrid() {
-            document.getElementById('mediaGrid').innerHTML = mediaFilesData.map((m, i) => `
+            function renderMediaGrid() {
+                document.getElementById('mediaGrid').innerHTML = mediaFilesData.map((m, i) => `
                 <div class="media-item">
                     ${m.file.type.startsWith('video/')
-                        ? `<video src="${m.url}" muted playsinline></video>`
-                        : `<img src="${m.url}" alt="">`}
+                    ? `<video src="${m.url}" muted playsinline></video>`
+                    : `<img src="${m.url}" alt="">`}
                     <button type="button" class="media-item-remove" onclick="removeMedia(${i})">×</button>
                     <span class="media-type-badge">${m.file.type.startsWith('video/') ? 'VIDEO' : 'IMG'}</span>
                 </div>`).join('');
-        }
+            }
 
-        /*
-            Rebuild the browser's FileList on the real <input name="files"> element
-            using DataTransfer so the multipart form submission sends the correct files
-            to PostController → PostService → CloudinaryService.
-        */
-        function syncFileInputToServer() {
-            const input = document.getElementById('mediaFileInput');
-            const dt = new DataTransfer();
-            mediaFilesData.forEach(m => dt.items.add(m.file));
-            input.files = dt.files;
-        }
+            /*
+                Rebuild the browser's FileList on the real <input name="files"> element
+                using DataTransfer so the multipart form submission sends the correct files
+                to PostController → PostService → CloudinaryService.
+            */
+            function syncFileInputToServer() {
+                const input = document.getElementById('mediaFileInput');
+                const dt = new DataTransfer();
+                mediaFilesData.forEach(m => dt.items.add(m.file));
+                input.files = dt.files;
+            }
 
-    <!--    link panel preview-->
-        function updateLinkPreview() {
-            const url = document.getElementById('linkUrlInput').value.trim();
-            const el  = document.getElementById('linkPreviewText');
-            if (!url) { el.textContent = 'Enter a URL above to preview'; return; }
-            try {
-                const u = new URL(url.startsWith('http') ? url : 'https://' + url);
-                el.innerHTML = `<a href="${u.href}" target="_blank" rel="noopener"
+            <!--    link panel preview-->
+            function updateLinkPreview() {
+                const url = document.getElementById('linkUrlInput').value.trim();
+                const el  = document.getElementById('linkPreviewText');
+                if (!url) { el.textContent = 'Enter a URL above to preview'; return; }
+                try {
+                    const u = new URL(url.startsWith('http') ? url : 'https://' + url);
+                    el.innerHTML = `<a href="${u.href}" target="_blank" rel="noopener"
                     style="color:var(--accent)">${u.hostname}${u.pathname !== '/' ? u.pathname : ''}</a>`;
-            } catch { el.textContent = url; }
-        }
+                } catch { el.textContent = url; }
+            }
 
 
-    <!--    tags-->
-        const tags = [];
-        function showTagInput() {
-            document.getElementById('tagAddBtn').style.display = 'none';
-            document.getElementById('tagInputWrap').style.display = 'flex';
-            document.getElementById('tagInput').focus();
-        }
-        function hideTagInput() {
-            document.getElementById('tagAddBtn').style.display = '';
-            document.getElementById('tagInputWrap').style.display = 'none';
-            document.getElementById('tagInput').value = '';
-        }
-        function confirmTag() {
-            const val = document.getElementById('tagInput').value.trim();
-            if (val && tags.length < 5 && !tags.includes(val)) { tags.push(val); renderTags(); }
-            hideTagInput();
-        }
-        function removeTag(i) { tags.splice(i, 1); renderTags(); }
-        function renderTags() {
-            const bar = document.getElementById('tagsBar');
-            const chips = tags.map((t,i) =>
-                `<span class="tag-chip">${t}<button type="button" onclick="removeTag(${i})">×</button></span>`
-            ).join('');
-            bar.innerHTML = chips
-                + (tags.length < 5
-                    ? `<button type="button" class="tag-add-btn" id="tagAddBtn" onclick="showTagInput()">
+            <!--    tags-->
+            const tags = [];
+            function showTagInput() {
+                document.getElementById('tagAddBtn').style.display = 'none';
+                document.getElementById('tagInputWrap').style.display = 'flex';
+                document.getElementById('tagInput').focus();
+            }
+            function hideTagInput() {
+                document.getElementById('tagAddBtn').style.display = '';
+                document.getElementById('tagInputWrap').style.display = 'none';
+                document.getElementById('tagInput').value = '';
+            }
+            function confirmTag() {
+                const val = document.getElementById('tagInput').value.trim();
+                if (val && tags.length < 5 && !tags.includes(val)) { tags.push(val); renderTags(); }
+                hideTagInput();
+            }
+            function removeTag(i) { tags.splice(i, 1); renderTags(); }
+            function renderTags() {
+                const bar = document.getElementById('tagsBar');
+                const chips = tags.map((t,i) =>
+                    `<span class="tag-chip">${t}<button type="button" onclick="removeTag(${i})">×</button></span>`
+                ).join('');
+                bar.innerHTML = chips
+                    + (tags.length < 5
+                        ? `<button type="button" class="tag-add-btn" id="tagAddBtn" onclick="showTagInput()">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                         width="12" height="12"><path d="M12 5v14M5 12h14"/></svg>
                         Add tags</button>` : '')
-                + `<div class="tag-input-wrap" id="tagInputWrap" style="display:none">
+                    + `<div class="tag-input-wrap" id="tagInputWrap" style="display:none">
                     <input class="tag-input" id="tagInput" placeholder="Tag name" maxlength="25"
                         onkeydown="if(event.key==='Enter'){event.preventDefault();confirmTag();}
                         if(event.key==='Escape')hideTagInput()">
                     <button type="button" class="tag-input-confirm" onclick="confirmTag()">Add</button>
                    </div>`;
-        }
+            }
 
-    <!--    toast-->
-        let toastTimer;
-        function showToast(msg) {
-            const t = document.getElementById('toast');
-            t.textContent = msg;
-            t.classList.add('show');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
-        }
+            <!--    toast-->
+            let toastTimer;
+            function showToast(msg) {
+                const t = document.getElementById('toast');
+                t.textContent = msg;
+                t.classList.add('show');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+            }
 
-        /* ════════════════════════════════════════
-           INIT — restore char count if title pre-filled (e.g. after validation error)
-        ════════════════════════════════════════ */
-        window.addEventListener('DOMContentLoaded', () => {
-    const ti = document.getElementById('titleInput');
-    if (ti.value) updateCharCount(ti);
-    document.getElementById('inlineImgBtn').style.display = '';
-    document.getElementById('inlineVidBtn').style.display = '';
-});
-
-    /**
- * Handles inserting locally selected media (images/video)
- * directly into the body text (rich editor).
- */
-
-async function handleInlineMedia(input, type) {
-    if (input.files && input.files[0]) {
-        const file = input.files[0];
-
-        const formData = new FormData();
-        formData.append("file", file);
-
-        try {
-            const response = await fetch('/api/upload-inline', {
-                method: 'POST',
-                body: formData
+            /* ════════════════════════════════════════
+               INIT — restore char count if title pre-filled (e.g. after validation error)
+            ════════════════════════════════════════ */
+            window.addEventListener('DOMContentLoaded', () => {
+                const ti = document.getElementById('titleInput');
+                if (ti.value) updateCharCount(ti);
+                document.getElementById('inlineImgBtn').style.display = '';
+                document.getElementById('inlineVidBtn').style.display = '';
             });
 
-            if (!response.ok) throw new Error("Server error: " + response.status);
+            /**
+             * Handles inserting locally selected media (images/video)
+             * directly into the body text (rich editor).
+             */
 
-            const data = await response.json();
-            const cloudinaryUrl = data.url;
+            async function handleInlineMedia(input, type) {
+                if (input.files && input.files[0]) {
+                    const file = input.files[0];
 
-            const editor = document.getElementById('contentEditor');
-            editor.focus();
+                    const formData = new FormData();
+                    formData.append("file", file);
 
-            // Corrected the template literal for the delete button
-            let element = `
+                    try {
+                        const response = await fetch('/api/upload-inline', {
+                            method: 'POST',
+                            body: formData
+                        });
+
+                        if (!response.ok) throw new Error("Server error: " + response.status);
+
+                        const data = await response.json();
+                        const cloudinaryUrl = data.url;
+
+                        const editor = document.getElementById('contentEditor');
+                        editor.focus();
+
+                        // Corrected the template literal for the delete button
+                        let element = `
                 <div class="inline-media-wrap" style="position:relative;display:inline-block;margin:10px 0;">
                     <img src="${cloudinaryUrl}" style="max-width:100%;border-radius:4px;display:block;">
                     <button type="button" onclick="this.parentNode.remove()"
                         style="position:absolute;top:6px;right:6px;background:rgba(0,0,0,0.6);color:white;border:none;border-radius:50%;width:24px;height:24px;cursor:pointer;">×</button>
                 </div>`;
 
-            document.execCommand('insertHTML', false, element + '<br>');
+                        document.execCommand('insertHTML', false, element + '<br>');
 
-        } catch (error) {
-            console.error(error);
-            showToast("Upload failed: " + error.message);
-        }
-    }
-    input.value = '';
-}
-    // ── Community Select ──────────────────────────
-    function openCommunitySearch() {
-        document.getElementById('csTrigger').style.display = 'none';
-        document.getElementById('csSearchWrap').classList.remove('hidden');
-        document.getElementById('csSearchInput').focus();
-        filterCommunities(); // show all initially
-    }
+                    } catch (error) {
+                        console.error(error);
+                        showToast("Upload failed: " + error.message);
+                    }
+                }
+                input.value = '';
+            }
+            // ── Community Select ──────────────────────────
+            function openCommunitySearch() {
+                document.getElementById('csTrigger').style.display = 'none';
+                document.getElementById('csSearchWrap').classList.remove('hidden');
+                document.getElementById('csSearchInput').focus();
+                filterCommunities(); // show all initially
+            }
 
-    function closeCommunitySearch() {
-        document.getElementById('csSearchWrap').classList.add('hidden');
-        document.getElementById('csTrigger').style.display = 'flex';
-        document.getElementById('csSearchInput').value = '';
-        filterCommunities();
-    }
+            function closeCommunitySearch() {
+                document.getElementById('csSearchWrap').classList.add('hidden');
+                document.getElementById('csTrigger').style.display = 'flex';
+                document.getElementById('csSearchInput').value = '';
+                filterCommunities();
+            }
 
-    function filterCommunities() {
-        const q = document.getElementById('csSearchInput').value.toLowerCase().trim();
-        const items = document.querySelectorAll('.cs-item');
-        let visible = 0;
-        items.forEach(item => {
-            const name = item.getAttribute('data-name').toLowerCase();
-            const show = name.includes(q);
-            item.style.display = show ? 'flex' : 'none';
-            if (show) visible++;
-        });
-        document.getElementById('csNoResults').classList.toggle('hidden', visible > 0);
-    }
+            function filterCommunities() {
+                const q = document.getElementById('csSearchInput').value.toLowerCase().trim();
+                const items = document.querySelectorAll('.cs-item');
+                let visible = 0;
+                items.forEach(item => {
+                    const name = item.getAttribute('data-name').toLowerCase();
+                    const show = name.includes(q);
+                    item.style.display = show ? 'flex' : 'none';
+                    if (show) visible++;
+                });
+                document.getElementById('csNoResults').classList.toggle('hidden', visible > 0);
+            }
 
-    function selectCommunity(el) {
-        const name = el.getAttribute('data-name');
-        const logo = el.getAttribute('data-logo');
-        const letter = name.charAt(0).toUpperCase();
+            function selectCommunity(el) {
+                const name = el.getAttribute('data-name');
+                const logo = el.getAttribute('data-logo');
+                const letter = name.charAt(0).toUpperCase();
 
-        const id = el.getAttribute("data-id");
+                const id = el.getAttribute("data-id");
 
-        document.getElementById("selectedSubredditId").value = id;
+                document.getElementById("selectedSubredditId").value = id;
 
-        // Update trigger button avatar
-        const avatar = document.getElementById('csAvatar');
-        if (logo && logo !== 'null') {
-            avatar.style.backgroundImage = `url(${logo})`;
-            avatar.style.backgroundSize = 'cover';
-            avatar.style.backgroundPosition = 'center';
-            avatar.innerHTML = '';
-        } else {
-            // Pick same color logic as the list items
-            const colors = ['#FF4500','#0DD3BB','#46D160','#0079D3','#FF585B','#FFD635'];
-            const color = colors[name.charCodeAt(0) % colors.length];
-            avatar.style.backgroundImage = '';
-            avatar.style.background = color;
-            avatar.innerHTML = `<span style="color:#fff;font-weight:700;font-size:14px">${letter}</span>`;
-        }
+                // Update trigger button avatar
+                const avatar = document.getElementById('csAvatar');
+                if (logo && logo !== 'null') {
+                    avatar.style.backgroundImage = `url(${logo})`;
+                    avatar.style.backgroundSize = 'cover';
+                    avatar.style.backgroundPosition = 'center';
+                    avatar.innerHTML = '';
+                } else {
+                    // Pick same color logic as the list items
+                    const colors = ['#FF4500','#0DD3BB','#46D160','#0079D3','#FF585B','#FFD635'];
+                    const color = colors[name.charCodeAt(0) % colors.length];
+                    avatar.style.backgroundImage = '';
+                    avatar.style.background = color;
+                    avatar.innerHTML = `<span style="color:#fff;font-weight:700;font-size:14px">${letter}</span>`;
+                }
 
-        // Update label
-        const label = document.getElementById('csLabel');
-        label.textContent = 'r/' + name;
-        label.classList.remove('cs-label--placeholder');
+                // Update label
+                const label = document.getElementById('csLabel');
+                label.textContent = 'r/' + name;
+                label.classList.remove('cs-label--placeholder');
 
-        closeCommunitySearch();
-    }
+                // Clear community error if it was showing
+                document.getElementById('communityError').classList.remove('visible');
+                document.getElementById('csTrigger').classList.remove('cs-trigger--error');
 
-    function handleCsKey(e) {
-        if (e.key === 'Escape') closeCommunitySearch();
-    }
+                closeCommunitySearch();
+            }
 
-    // Close dropdown when clicking outside
-    document.addEventListener('click', e => {
-        const select = document.getElementById('communitySelect');
-        if (!select.contains(e.target)) closeCommunitySearch();
-    });
-</script>
-</div><!-- /sidebar-content-area -->
+            function handleCsKey(e) {
+                if (e.key === 'Escape') closeCommunitySearch();
+            }
+
+            // Close dropdown when clicking outside
+            document.addEventListener('click', e => {
+                const select = document.getElementById('communitySelect');
+                if (!select.contains(e.target)) closeCommunitySearch();
+            });
+        </script>
+    </div><!-- /sidebar-content-area -->
 </div><!-- /page-with-sidebar -->
 </body>
 </html>

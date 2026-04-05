@@ -375,3 +375,48 @@ input[type="file"] { display: none; }
     text-align: center;
 }
 .cs-no-results.hidden { display: none; }
+
+/* ── Input error state ── */
+.input--error {
+    border-color: #ff585b !important;
+    box-shadow: 0 0 0 3px rgba(255,88,91,0.15) !important;
+}
+
+/* ── Community error state ── */
+.cs-trigger--error {
+    border-color: #ff585b !important;
+    box-shadow: 0 0 0 3px rgba(255,88,91,0.15);
+    animation: cs-shake 0.35s ease;
+}
+
+@keyframes cs-shake {
+    0%,100% { transform: translateX(0); }
+    20%      { transform: translateX(-6px); }
+    40%      { transform: translateX(6px); }
+    60%      { transform: translateX(-4px); }
+    80%      { transform: translateX(4px); }
+}
+
+.cs-error {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    padding: 7px 12px;
+    background: #fff5f5;
+    border: 1px solid #ffb3b5;
+    border-radius: 4px;
+    color: #c0392b;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.cs-error::before {
+    content: '⚠';
+    font-size: 14px;
+    flex-shrink: 0;
+}
+
+.cs-error.visible {
+    display: flex;
+}
