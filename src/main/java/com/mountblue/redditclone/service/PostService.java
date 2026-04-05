@@ -79,6 +79,25 @@ public class PostService {
         return postRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"));
     }
 
+    public List<Post> getAllPostsForUser(User user) {
+
+        List<Post> allPosts = postRepository.findAll(
+                Sort.by(Sort.Direction.DESC, "createdAt"));
+
+        return allPosts.stream()
+                .filter(post -> {
+                    Subreddit sub = post.getSubreddit();
+
+                    if (sub.getVisibility() == Subreddit.Visibility.PUBLIC) {
+                        return true;
+                    }
+
+                    return sub.getMembers().contains(user)
+                            || sub.getCreatedBy().equals(user);
+                })
+                .toList();
+    }
+
     public Post getPostById(Long id) {
         Optional<Post> optionalPost = postRepository.findById(id);
         Post post = optionalPost.get();
@@ -167,7 +186,7 @@ public class PostService {
 //    }
 
     @Transactional
-    public List<Post> getPopularPosts() {
+    public List<Post> getPopularPosts(User user) {
         List<Post> posts = postRepository.findAll();
 
         for (Post post : posts) {
@@ -190,6 +209,19 @@ public class PostService {
                         " | Score: " + hotScore(p)
         ));
 
-        return popularPosts;
+        return popularPosts.stream()
+                .filter(post -> {
+                    Subreddit sub = post.getSubreddit();
+
+                    if (sub.getVisibility() == Subreddit.Visibility.PUBLIC) {
+                        return true;
+                    }
+
+                    return user != null && (
+                            sub.getMembers().contains(user)
+                                    || sub.getCreatedBy().equals(user)
+                    );
+                })
+                .toList();
     }
 }
