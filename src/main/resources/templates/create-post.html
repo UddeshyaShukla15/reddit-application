@@ -188,29 +188,6 @@
 
 <script>
 
-    function syncContentBeforeSubmit() {
-    const editor = document.getElementById('contentEditor');
-
-    // Remove all delete buttons before saving to DB
-    editor.querySelectorAll('.inline-media-wrap button').forEach(btn => btn.remove());
-    editor.querySelectorAll('button').forEach(btn => btn.remove());
-
-    if (activePanel === 'text') {
-        document.getElementById('contentHidden').value = editor.innerHTML;
-        document.getElementById('linkUrlInput').value = '';
-        const dt = new DataTransfer();
-        document.getElementById('mediaFileInput').files = dt.files;
-
-    } else if (activePanel === 'media') {
-        document.getElementById('contentHidden').value = '';
-        document.getElementById('linkUrlInput').value = '';
-
-    } else if (activePanel === 'link') {
-        document.getElementById('contentHidden').value = '';
-        const dt = new DataTransfer();
-        document.getElementById('mediaFileInput').files = dt.files;
-    }
-}
     // Store content per tab
     const tabContent = { text: '', media: '', link: '' };
 let activePanel = 'text';
@@ -293,23 +270,24 @@ document.getElementById('linkUrlInput').addEventListener('input', updatePostBtn)
            — copies rich-text innerHTML → hidden field
            — for link tab: copies linkTitleInput → titleInput (the th:field bound field)
         ════════════════════════════════════════ */
-        function syncContentBeforeSubmit() {
+     function syncContentBeforeSubmit() {
+    const editor = document.getElementById('contentEditor');
+
+    // Remove all inline delete buttons before saving
+    editor.querySelectorAll('.inline-media-wrap button').forEach(btn => btn.remove());
+    editor.querySelectorAll('button').forEach(btn => btn.remove());
+
     if (activePanel === 'text') {
-        // Text tab — sync editor content, clear link and media
-        document.getElementById('contentHidden').value =
-            document.getElementById('contentEditor').innerHTML;
+        document.getElementById('contentHidden').value = editor.innerHTML;
         document.getElementById('linkUrlInput').value = '';
         const dt = new DataTransfer();
         document.getElementById('mediaFileInput').files = dt.files;
 
     } else if (activePanel === 'media') {
-        // Media tab — clear text content and link URL
-        // mediaFileInput already has files via syncFileInputToServer()
         document.getElementById('contentHidden').value = '';
         document.getElementById('linkUrlInput').value = '';
 
     } else if (activePanel === 'link') {
-        // Link tab — clear text content and media files
         document.getElementById('contentHidden').value = '';
         const dt = new DataTransfer();
         document.getElementById('mediaFileInput').files = dt.files;
