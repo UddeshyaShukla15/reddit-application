@@ -54,7 +54,7 @@ public class SubredditController {
 
         try {
             subredditService.createSubreddit(subreddit, user, bannerFile, logoFile, categoryId);
-            return "redirect:/subreddits/list";
+            return "redirect:/subreddits/r/" + subreddit.getName();
         } catch (Exception e) {
             model.addAttribute("error", e.getMessage());
             model.addAttribute("subreddit", subreddit);
@@ -101,6 +101,11 @@ public class SubredditController {
         model.addAttribute("isOwner", isOwner);
         model.addAttribute("hasPendingRequest", hasPendingRequest);
         model.addAttribute("memberCount", subreddit.getMembers().size());
+        // search scope for topbar
+        model.addAttribute("searchScope",       "subreddit");
+        model.addAttribute("scopeLabel",         "r/" + name);
+        model.addAttribute("scopeSubredditName", name);
+        model.addAttribute("scopeUsername",      null);
         return "subreddit-view";
     }
 

@@ -4,7 +4,10 @@
             font-family: Arial, sans-serif;
             background: #fff;
             color: #1a1a1a;
-            padding: 40px 16px;
+        }
+
+        div.container{
+            margin-top: 20px;
         }
 
         .container {
@@ -47,7 +50,7 @@
             color: #333;
         }
 
-        input[type="text"],
+        input[type="text"].subreddit-input,
         textarea {
             width: 100%;
             padding: 10px 12px;
@@ -60,7 +63,7 @@
             transition: border-color 0.2s;
         }
 
-        input[type="text"]:focus,
+        input[type="text"].subreddit-input:focus,
         textarea:focus {
             border-color: #ff4500;
         }

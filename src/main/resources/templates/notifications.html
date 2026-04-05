@@ -3,9 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <title>Reddit</title>
+    <link th:href="@{/css/topbar.css}" rel="stylesheet">
     <link th:href="@{/css/notifications.css}" rel="stylesheet">
 </head>
 <body>
+
+<!-- TOPBAR -->
+<div th:replace="~{fragments/topbar :: topbar}"></div>
+
+
 <div class="container">
     <a href="/" class="back-link">← Back to Home</a>
     <h2>🔔 Notifications</h2>
@@ -14,7 +20,7 @@
         No notifications yet
     </div>
 
-    <!-- ✅ Only ONE loop here -->
+    <!-- Only ONE loop here -->
     <div th:each="n : ${notifications}"
          th:class="${!n.read} ? 'card unread' : 'card'">
 

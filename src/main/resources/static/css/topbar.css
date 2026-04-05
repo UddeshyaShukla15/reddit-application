@@ -17,6 +17,7 @@
     position: sticky;
     top: 0;
     z-index: 100;
+    line-height: 1.6;
 }
 
 .topbar-logo {
@@ -28,6 +29,7 @@
     align-items: center;
     gap: 6px;
     text-decoration: none;
+    flex-shrink: 0;
 }
 
 .topbar-logo svg {
@@ -36,11 +38,74 @@
     fill: var(--tb-orange);
 }
 
+/* ── SEARCH BAR ── */
+.topbar-search {
+    flex: 1;
+    max-width: 540px;
+    margin: 0 auto;
+}
+
+.search-input-wrap {
+    display: flex;
+    align-items: center;
+    background: var(--tb-page-bg);
+    border: 1.5px solid var(--tb-border);
+    border-radius: 20px;
+    padding: 0 12px;
+    height: 34px;
+    gap: 6px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.search-input-wrap:focus-within {
+    border-color: var(--tb-orange);
+    box-shadow: 0 0 0 2px rgba(232, 93, 4, 0.12);
+    background: #fff;
+}
+
+.search-icon {
+    width: 15px;
+    height: 15px;
+    color: var(--tb-muted);
+    flex-shrink: 0;
+}
+
+.search-input {
+    border: none;
+    background: transparent;
+    outline: none;
+    font-size: 13px;
+    color: var(--tb-text);
+    width: 100%;
+    min-width: 0;
+}
+
+.search-input::placeholder {
+    color: var(--tb-muted);
+}
+
+/* Scope chip (u/username or r/subreddit) */
+.search-chip {
+    display: inline-flex;
+    align-items: center;
+    background: var(--tb-orange);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    letter-spacing: 0.2px;
+}
+
+/* ── NAV ── */
 .topbar-nav {
     display: flex;
     gap: 6px;
     margin-left: auto;
     align-items: center;
+    flex-shrink: 0;
 }
 
 .topbar-nav a {

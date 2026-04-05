@@ -14,6 +14,24 @@
         </svg>
         <span>reddit</span>
     </a>
+
+    <!-- SEARCH BAR (middle, context-aware) -->
+    <form class="topbar-search"
+          th:action="${searchScope == 'user'} ? '/u/' + ${scopeUsername} + '/search' :
+                     (${searchScope == 'subreddit'} ? '/subreddits/r/' + ${scopeSubredditName} + '/search' : '/search')"
+          method="get">
+        <div class="search-input-wrap">
+            <span class="search-chip" th:if="${scopeLabel != null}" th:text="${scopeLabel}"></span>
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="text" name="q" class="search-input"
+                   th:value="${q}"
+                   th:placeholder="${scopeLabel != null} ? 'Search in ' + ${scopeLabel} : 'Search Reddit'"
+                   autocomplete="off" />
+        </div>
+    </form>
+
     <div class="topbar-nav">
         <a th:if="${session.userId == null}" th:href="@{/login}">Login</a>
         <a th:if="${session.userId != null}" th:href="@{/logout}">Logout</a>

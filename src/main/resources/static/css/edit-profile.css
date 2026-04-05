@@ -1,3 +1,5 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
 .edit-container {
         max-width: 600px;
         margin: 40px auto;

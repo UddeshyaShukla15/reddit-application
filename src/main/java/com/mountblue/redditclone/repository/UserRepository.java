@@ -40,4 +40,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("SELECT u FROM User u WHERE u.id <> :excludeId AND LOWER(u.username) LIKE LOWER(CONCAT('%', :q, '%')) ORDER BY u.username")
     List<User> searchByUsernameExcluding(@Param("excludeId") Long excludeId, @Param("q") String q, Pageable pageable);
 
+    @Query("SELECT u FROM User u WHERE LOWER(u.username) LIKE LOWER(CONCAT('%', :q, '%')) ORDER BY u.username")
+    List<User> searchByUsername(@Param("q") String q);
+
 }

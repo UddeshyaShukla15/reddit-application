@@ -10,7 +10,7 @@
 <body>
 
 <!-- TOPBAR -->
-<div th:replace="fragments/topbar :: topbar"></div>
+<div th:replace="~{fragments/topbar :: topbar}"></div>
 
 <input type="hidden" id="userId" th:value="${session.userId}" />
 

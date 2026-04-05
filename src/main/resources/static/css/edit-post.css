@@ -10,7 +10,10 @@
         margin: 0;
         background-color: var(--bg-light);
         font-family: 'IBM Plex Sans', sans-serif;
-        padding: 40px 20px;
+    }
+
+    div.page-header{
+        margin-top: 20px;
     }
 
     .editor-card {

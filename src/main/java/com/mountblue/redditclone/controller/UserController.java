@@ -147,6 +147,11 @@ public class UserController {
         model.addAttribute("postKarma",      postKarma);
         model.addAttribute("commentKarma",   commentKarma);
         model.addAttribute("totalKarma",     postKarma + commentKarma);
+        // search scope for topbar
+        model.addAttribute("searchScope",       "user");
+        model.addAttribute("scopeLabel",         "u/" + username);
+        model.addAttribute("scopeUsername",      username);
+        model.addAttribute("scopeSubredditName", null);
 
         return "profile";
     }

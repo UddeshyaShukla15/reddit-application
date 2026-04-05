@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reddit</title>
     <link th:href="@{/css/topbar.css}" rel="stylesheet">
-    <link rel="stylesheet" href="/css/create-subreddit.css">
+    <link th:href="@{/css/create-subreddit.css}" rel="stylesheet">
 </head>
 <body>
 
 <!-- TOPBAR -->
-<div th:replace="fragments/topbar :: topbar"></div>
+<div th:replace="~{fragments/topbar :: topbar}"></div>
 
 <div class="container">
 
@@ -23,7 +23,7 @@
 
         <div class="field">
             <label>Community Name *</label>
-            <input type="text" th:field="*{name}" placeholder="e.g. programming" maxlength="21" required>
+            <input class="subreddit-input" type="text" th:field="*{name}" placeholder="e.g. programming" maxlength="21" required>
             <p class="hint">No spaces. Max 21 characters.</p>
         </div>
 
