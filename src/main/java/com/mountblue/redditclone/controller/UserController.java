@@ -25,8 +25,16 @@ public class UserController {
         this.cloudinaryService = cloudinaryService;
     }
 
+//    @GetMapping("/login")
+//    public String loginPage() {
+//        return "login";
+//    }
+
     @GetMapping("/login")
-    public String loginPage() {
+    public String loginPage(@RequestParam(required = false) String error, Model model) {
+        if (error != null) {
+            model.addAttribute("error", "Invalid username/email or password");
+        }
         return "login";
     }
 
@@ -74,7 +82,7 @@ public class UserController {
 
         try {
             userService.registerUser(username, email, password);
-            return "login";
+            return "redirect:/login";
         } catch (Exception e) {
             model.addAttribute("error", e.getMessage());
             return "register";
@@ -144,34 +152,52 @@ public class UserController {
     }
 
 
+//    @GetMapping("/profile/edit")
+//    public String editProfile(HttpSession session, Model model) {
+//
+//        Long userId = (Long) session.getAttribute("userId");
+//
+//        if (userId == null) {
+//            return "redirect:/login";
+//        }
+//
+//        User user = userService.getUserById(userId);
+//
+//        model.addAttribute("user", user);
+//        return "edit-profile";
+//    }
+
     @GetMapping("/profile/edit")
     public String editProfile(HttpSession session, Model model) {
-
         Long userId = (Long) session.getAttribute("userId");
-
-        if (userId == null) {
-            return "redirect:/login";
-        }
-
-        User user = userService.getUserById(userId);
-
-        model.addAttribute("user", user);
+        if (userId == null) return "redirect:/login";
+        model.addAttribute("user", userService.getUserById(userId));
         return "edit-profile";
     }
 
+
     @PostMapping("/profile/update")
-    public String updateProfile(
-            @RequestParam String bio,
-            @RequestParam String profileImageUrl,
-            HttpSession session) {
-
+    public String updateProfile(@RequestParam String bio,
+                                @RequestParam String profileImageUrl,
+                                HttpSession session) {
         Long userId = (Long) session.getAttribute("userId");
-
         userService.updateProfile(userId, bio, profileImageUrl);
-
-        String username = (String) session.getAttribute("username");
-        return "redirect:/u/" + username;
+        return "redirect:/u/" + session.getAttribute("username");
     }
+
+//    @PostMapping("/profile/update")
+//    public String updateProfile(
+//            @RequestParam String bio,
+//            @RequestParam String profileImageUrl,
+//            HttpSession session) {
+//
+//        Long userId = (Long) session.getAttribute("userId");
+//
+//        userService.updateProfile(userId, bio, profileImageUrl);
+//
+//        String username = (String) session.getAttribute("username");
+//        return "redirect:/u/" + username;
+//    }
 
     @PostMapping("/profile/update-avatar")
     public String updateAvatar(@RequestParam("file") MultipartFile file, HttpSession session, RedirectAttributes ra) {
