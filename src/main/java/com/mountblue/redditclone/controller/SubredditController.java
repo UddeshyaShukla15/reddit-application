@@ -101,6 +101,7 @@ public class SubredditController {
         model.addAttribute("isOwner", isOwner);
         model.addAttribute("hasPendingRequest", hasPendingRequest);
         model.addAttribute("memberCount", subreddit.getMembers().size());
+        model.addAttribute("sessionUserId", user.getId());
         // search scope for topbar
         model.addAttribute("searchScope",       "subreddit");
         model.addAttribute("scopeLabel",         "r/" + name);

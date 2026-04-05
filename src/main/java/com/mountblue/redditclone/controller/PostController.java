@@ -1,6 +1,7 @@
 package com.mountblue.redditclone.controller;
 
 import com.mountblue.redditclone.entity.Post;
+import com.mountblue.redditclone.entity.Subreddit;
 import com.mountblue.redditclone.entity.User;
 import com.mountblue.redditclone.repository.UserRepository;
 import com.mountblue.redditclone.service.CloudinaryService;
@@ -75,16 +76,40 @@ class PostController {
     public String getPostById(@PathVariable Long id, Model model, HttpSession session) {
         try {
             Post post = postService.getPostById(id);
+            Subreddit sub = post.getSubreddit();
+
             Long sessionUserId = (Long) session.getAttribute("userId");
+            String email = (String) session.getAttribute("userEmail");
+
+            User user = null;
+            if (email != null) {
+                user = userRepository.findByEmail(email).orElse(null);
+            }
+
+            if (sub.getVisibility() == Subreddit.Visibility.PRIVATE) {
+
+                boolean allowed = false;
+
+                if (user != null) {
+                    allowed = sub.getMembers().contains(user)
+                            || sub.getCreatedBy().equals(user);
+                }
+
+                if (!allowed) {
+                    return "redirect:/";
+                }
+            }
+
             List comments = commentService.getCommentsByPostId(id);
 
             model.addAttribute("post", post);
             model.addAttribute("comments", comments);
             model.addAttribute("newComment", "");
             model.addAttribute("sessionUserId", sessionUserId);
-            model.addAttribute("commentCount", commentService.getTotalCommentCount(id)); // add this
+            model.addAttribute("commentCount", commentService.getTotalCommentCount(id));
 
             return "view-post";
+
         } catch (RuntimeException ex) {
             return "redirect:/";
         }
@@ -92,11 +117,29 @@ class PostController {
 
     @GetMapping("/")
     public String getAllPosts(Model model, HttpSession session) {
-        List<Post> posts = postService.getAllPosts();
+
+        String email = (String) session.getAttribute("userEmail");
+
+        User user = null;
+
+        if (email != null) {
+            user = userRepository.findByEmail(email).orElse(null);
+        }
+
+        List<Post> posts;
+
+        if (user != null) {
+            posts = postService.getAllPostsForUser(user); // ✅ FILTERED
+        } else {
+            // guest user → only public posts
+            posts = postService.getAllPosts().stream()
+                    .filter(p -> p.getSubreddit().getVisibility() == Subreddit.Visibility.PUBLIC)
+                    .toList();
+        }
+
         model.addAttribute("posts", posts);
         model.addAttribute("feedType", "home");
 
-        // Pass session user id so posts list can hide edit/delete for non-authors
         Long sessionUserId = (Long) session.getAttribute("userId");
         model.addAttribute("sessionUserId", sessionUserId);
 
@@ -104,9 +147,17 @@ class PostController {
     }
 
     @GetMapping("/posts/create")
-    public String showCreateForm(Model model) {
+    public String showCreateForm(Model model, HttpSession session) {
+
+        String email = (String) session.getAttribute("userEmail");
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
         model.addAttribute("post", new Post());
-        model.addAttribute("subreddits", subredditService.getAllSubreddits());
+        model.addAttribute("subreddits",
+                subredditService.getAllowedSubreddits(user)); // ✅ FIX
+
         return "create-post";
     }
 
@@ -187,7 +238,17 @@ class PostController {
 
     @GetMapping("/popular")
     public String getPopularPosts(Model model, HttpSession session) {
-        List<Post> posts = postService.getPopularPosts();
+
+        String email = (String) session.getAttribute("userEmail");
+
+        User user = null;
+
+        if (email != null) {
+            user = userRepository.findByEmail(email).orElse(null);
+        }
+
+        List<Post> posts = postService.getPopularPosts(user); // ✅ PASS USER
+
         model.addAttribute("posts", posts);
         model.addAttribute("feedType", "popular");
 

@@ -43,6 +43,13 @@ public class PostService {
         Subreddit subreddit = subredditRepository.findById(subredditId)
                 .orElseThrow(() -> new RuntimeException("Subreddit not found"));
 
+        if (subreddit.getVisibility() == Subreddit.Visibility.PRIVATE
+                && !(subreddit.getMembers().contains(user)
+                || subreddit.getCreatedBy().equals(user))) {
+
+            throw new RuntimeException("You are not allowed to post in this private community");
+        }
+
         post.setUser(user);
         post.setSubreddit(subreddit);
 
@@ -70,6 +77,25 @@ public class PostService {
 
     public List<Post> getAllPosts() {
         return postRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"));
+    }
+
+    public List<Post> getAllPostsForUser(User user) {
+
+        List<Post> allPosts = postRepository.findAll(
+                Sort.by(Sort.Direction.DESC, "createdAt"));
+
+        return allPosts.stream()
+                .filter(post -> {
+                    Subreddit sub = post.getSubreddit();
+
+                    if (sub.getVisibility() == Subreddit.Visibility.PUBLIC) {
+                        return true;
+                    }
+
+                    return sub.getMembers().contains(user)
+                            || sub.getCreatedBy().equals(user);
+                })
+                .toList();
     }
 
     public Post getPostById(Long id) {
@@ -101,25 +127,6 @@ public class PostService {
         return postRepository.findBySubredditIdOrderByCreatedAtDesc(subredditId);
     }
 
-//    public List<Post> getPopularPosts() {
-//        List<Post> posts = postRepository.findAll();
-//        posts.sort(Comparator.comparingDouble(this::hotScore).reversed());
-//        return posts;
-//    }
-
-//    private double hotScore(Post post) {
-//        int score = post.getUpvoteCount() - post.getDownvoteCount();
-//
-//        double sign = score > 0 ? 1.0 : (score < 0 ? -1.0 : 0.0);
-//
-//        double order = Math.log10(Math.max(Math.abs(score), 1));
-//        long epochSeconds = LocalDateTime.of(2005, 12, 8, 7, 46, 43)
-//                .toEpochSecond(ZoneOffset.UTC);
-//        long postSeconds = post.getCreatedAt().toEpochSecond(ZoneOffset.UTC);
-//        double seconds = postSeconds - epochSeconds;
-//
-//        return sign * order + seconds / 45000.0;
-//    }
 
     private double hotScore(Post post) {
         int upvotes = post.getUpvoteCount();
@@ -136,31 +143,8 @@ public class PostService {
     }
 
 
-//    public List<Post> getPopularPosts() {
-//        List<Post> posts = postRepository.findAll();
-//
-//        for (Post post : posts) {
-//            int upvotes = (int) post.getVotes().stream()
-//                    .filter(v -> v.getValue() == 1).count();
-//            int downvotes = (int) post.getVotes().stream()
-//                    .filter(v -> v.getValue() == -1).count();
-//            post.setUpvoteCount(upvotes);
-//            post.setDownvoteCount(downvotes);
-//        }
-//
-//        posts.sort(Comparator.comparingDouble(this::hotScore).reversed());
-//
-//        posts.forEach(p -> System.out.println(
-//                "Title: " + p.getTitle() +
-//                        " | Up: " + p.getUpvoteCount() +
-//                        " | Score: " + hotScore(p)
-//        ));
-//
-//        return posts;
-//    }
-
     @Transactional
-    public List<Post> getPopularPosts() {
+    public List<Post> getPopularPosts(User user) {
         List<Post> posts = postRepository.findAll();
 
         for (Post post : posts) {
@@ -183,6 +167,19 @@ public class PostService {
                         " | Score: " + hotScore(p)
         ));
 
-        return popularPosts;
+        return popularPosts.stream()
+                .filter(post -> {
+                    Subreddit sub = post.getSubreddit();
+
+                    if (sub.getVisibility() == Subreddit.Visibility.PUBLIC) {
+                        return true;
+                    }
+
+                    return user != null && (
+                            sub.getMembers().contains(user)
+                                    || sub.getCreatedBy().equals(user)
+                    );
+                })
+                .toList();
     }
 }

@@ -73,4 +73,10 @@ public class User {
     @ManyToMany(mappedBy = "members")
     @JsonIgnore
     private Set<Subreddit> joinedSubreddits = new HashSet<>();
+
+    @Column(name = "banner_image_url")
+    private String bannerImageUrl;
+
+    public String getBannerImageUrl() { return bannerImageUrl; }
+    public void setBannerImageUrl(String bannerImageUrl) { this.bannerImageUrl = bannerImageUrl; }
 }

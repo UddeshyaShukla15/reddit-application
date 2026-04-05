@@ -46,7 +46,8 @@ public class SecurityConfig {
                                 "/css/**", "/js/**", "/images/**",
                                 "/r/**",
                                 "/u/**",
-                                "/post/**"
+                                "/post/**",
+                                "/create-community"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
@@ -112,31 +113,6 @@ public class SecurityConfig {
         session.setAttribute("username",     user.getUsername());
         session.setAttribute("userEmail",    user.getEmail());
     }
-//    @Bean
-//    public AuthenticationSuccessHandler customSuccessHandler() {
-//        return new AuthenticationSuccessHandler() {
-//            @Override
-//            public void onAuthenticationSuccess(HttpServletRequest request,
-//                                                HttpServletResponse response,
-//                                                Authentication authentication)
-//                    throws IOException {
-//
-//                String username = authentication.getName(); // Spring stores username here
-//                User user = userRepository.findByUsername(username)
-//                        .orElse(null);
-//
-//                if (user != null) {
-//                    HttpSession session = request.getSession();
-//                    session.setAttribute("userId",       user.getId());
-//                    session.setAttribute("loggedInUser", user);
-//                    session.setAttribute("username",     user.getUsername());
-//                    session.setAttribute("userEmail",    user.getEmail());
-//                }
-//
-//                response.sendRedirect("/");
-//            }
-//        };
-//    }
 
     @Bean
     public BCryptPasswordEncoder passwordEncoder() {
