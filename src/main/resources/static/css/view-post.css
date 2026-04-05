@@ -737,3 +737,14 @@ body {
     margin-left: 15px;
     padding-left: 10px;
 }
+
+.post-author, .comment-author {
+    text-decoration: none;
+    color: inherit;
+    font-weight: 600;
+}
+
+.post-author:hover, .comment-author:hover {
+    text-decoration: underline;
+    color: #0079d3;
+}

@@ -38,7 +38,13 @@
                 <div class="comment-meta">
                     <div class="user-avatar"
                          th:text="${comment.user != null ? #strings.substring(comment.user.username, 0, 1) : 'U'}">U</div>
-                    <span class="comment-author" th:text="${comment.user != null ? comment.user.username : 'Unknown'}">User</span>
+                    <a class="comment-author"
+                       th:if="${comment.user != null}"
+                       th:href="@{/u/{username}(username=${comment.user.username})}"
+                       th:text="${comment.user.username}">
+                    </a>
+
+                    <span th:if="${comment.user == null}">Unknown</span>
                     <span class="comment-date" th:text="${comment.createdAt != null ? #temporals.format(comment.createdAt, 'MMM d, yyyy') : ''}">Date</span>
                 </div>
 
@@ -122,7 +128,10 @@
             <div class="post-main">
                 <div class="post-meta">
                     <span>Posted by</span>
-                    <span class="post-author" th:text="${post.user.username}">Username</span>
+                    <a class="post-author"
+                       th:href="@{/u/{username}(username=${post.user.username})}"
+                       th:text="${post.user.username}">
+                    </a>
                     <span th:text="${#temporals.format(post.createdAt, 'MMMM d, yyyy · HH:mm')}"></span>
                 </div>
 
