@@ -1,170 +1,170 @@
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
 
-        body {
-            font-family: Arial, sans-serif;
-            background: #fff;
-            color: #1a1a1a;
-        }
+body {
+    font-family: Arial, sans-serif;
+    background: #fff;
+    color: #1a1a1a;
+}
 
-        div.container{
-            margin-top: 20px;
-        }
+div.container{
+    margin-top: 20px;
+}
 
-        .container {
-            max-width: 560px;
-            margin: 0 auto;
-        }
+.container {
+    max-width: 560px;
+    margin: 0 auto;
+}
 
-        h1 {
-            font-size: 24px;
-            font-weight: 700;
-            color: #ff4500;
-            margin-bottom: 6px;
-        }
+h1 {
+    font-size: 24px;
+    font-weight: 700;
+    color: #ff4500;
+    margin-bottom: 6px;
+}
 
-        .subtitle {
-            font-size: 14px;
-            color: #888;
-            margin-bottom: 32px;
-        }
+.subtitle {
+    font-size: 14px;
+    color: #888;
+    margin-bottom: 32px;
+}
 
-        .error {
-            background: #fff0ee;
-            border: 1px solid #ff4500;
-            border-radius: 6px;
-            padding: 10px 14px;
-            color: #cc3700;
-            font-size: 13px;
-            margin-bottom: 20px;
-        }
+.error {
+    background: #fff0ee;
+    border: 1px solid #ff4500;
+    border-radius: 6px;
+    padding: 10px 14px;
+    color: #cc3700;
+    font-size: 13px;
+    margin-bottom: 20px;
+}
 
-        .field {
-            margin-bottom: 20px;
-        }
+.field {
+    margin-bottom: 20px;
+}
 
-        label {
-            display: block;
-            font-size: 13px;
-            font-weight: 600;
-            margin-bottom: 6px;
-            color: #333;
-        }
+label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: #333;
+}
 
-        input[type="text"].subreddit-input,
-        textarea {
-            width: 100%;
-            padding: 10px 12px;
-            border: 1px solid #ddd;
-            border-radius: 6px;
-            font-size: 14px;
-            font-family: Arial, sans-serif;
-            color: #1a1a1a;
-            outline: none;
-            transition: border-color 0.2s;
-        }
+input[type="text"].subreddit-input,
+textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: Arial, sans-serif;
+    color: #1a1a1a;
+    outline: none;
+    transition: border-color 0.2s;
+}
 
-        input[type="text"].subreddit-input:focus,
-        textarea:focus {
-            border-color: #ff4500;
-        }
+input[type="text"].subreddit-input:focus,
+textarea:focus {
+    border-color: #ff4500;
+}
 
-        textarea { resize: vertical; }
+textarea { resize: vertical; }
 
-        .radio-group {
-            display: flex;
-            gap: 16px;
-        }
+.radio-group {
+    display: flex;
+    gap: 16px;
+}
 
-        .radio-group label {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            font-weight: 400;
-            cursor: pointer;
-            font-size: 14px;
-        }
+.radio-group label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 400;
+    cursor: pointer;
+    font-size: 14px;
+}
 
-        input[type="radio"] { accent-color: #ff4500; }
+input[type="radio"] { accent-color: #ff4500; }
 
-        .checkbox-group {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
+.checkbox-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
 
-        .checkbox-group label {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            font-weight: 400;
-            font-size: 13px;
-            cursor: pointer;
-            padding: 5px 12px;
-            border: 1px solid #ddd;
-            border-radius: 999px;
-            transition: all 0.15s;
-        }
+.checkbox-group label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 400;
+    font-size: 13px;
+    cursor: pointer;
+    padding: 5px 12px;
+    border: 1px solid #ddd;
+    border-radius: 999px;
+    transition: all 0.15s;
+}
 
-        .checkbox-group label:has(input:checked) {
-            border-color: #ff4500;
-            color: #ff4500;
-            background: #fff5f2;
-        }
+.checkbox-group label:has(input:checked) {
+    border-color: #ff4500;
+    color: #ff4500;
+    background: #fff5f2;
+}
 
-        input[type="checkbox"] { accent-color: #ff4500; }
+input[type="checkbox"] { accent-color: #ff4500; }
 
-        input[type="file"] { font-size: 13px; color: #555; }
+input[type="file"] { font-size: 13px; color: #555; }
 
-        input[type="file"]::file-selector-button {
-            padding: 6px 14px;
-            background: #ff4500;
-            color: white;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 13px;
-            margin-right: 10px;
-        }
+input[type="file"]::file-selector-button {
+    padding: 6px 14px;
+    background: #ff4500;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    margin-right: 10px;
+}
 
-        input[type="file"]::file-selector-button:hover { background: #e03d00; }
+input[type="file"]::file-selector-button:hover { background: #e03d00; }
 
-        .hint {
-            font-size: 12px;
-            color: #aaa;
-            margin-top: 4px;
-        }
+.hint {
+    font-size: 12px;
+    color: #aaa;
+    margin-top: 4px;
+}
 
-        hr { border: none; border-top: 1px solid #eee; margin: 24px 0; }
+hr { border: none; border-top: 1px solid #eee; margin: 24px 0; }
 
-        .actions {
-            display: flex;
-            gap: 10px;
-            justify-content: flex-end;
-            margin-top: 28px;
-        }
+.actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 28px;
+}
 
-        .btn-cancel {
-            padding: 10px 20px;
-            background: #fff;
-            border: 1px solid #ddd;
-            border-radius: 6px;
-            font-size: 14px;
-            color: #555;
-            cursor: pointer;
-            text-decoration: none;
-        }
+.btn-cancel {
+    padding: 10px 20px;
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 14px;
+    color: #555;
+    cursor: pointer;
+    text-decoration: none;
+}
 
-        .btn-cancel:hover { border-color: #aaa; color: #222; }
+.btn-cancel:hover { border-color: #aaa; color: #222; }
 
-        .btn-create {
-            padding: 10px 24px;
-            background: #ff4500;
-            border: none;
-            border-radius: 6px;
-            font-size: 14px;
-            font-weight: 700;
-            color: #fff;
-            cursor: pointer;
-        }
+.btn-create {
+    padding: 10px 24px;
+    background: #ff4500;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+}
 
-        .btn-create:hover { background: #e03d00; }
+.btn-create:hover { background: #e03d00; }

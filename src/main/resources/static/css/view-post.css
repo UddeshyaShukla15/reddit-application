@@ -132,26 +132,16 @@ body {
 .dropdown-menu a.danger:hover { background: var(--danger-bg); }
 
 /* ── POST META ── */
-
-
 .post-meta {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
     display: flex;
     align-items: center;
-    gap: 4px;
-}
-
-.post-meta span {
-    margin-right: 2px;
-}
-
-.post-meta a {
-    color: var(--orange);
-    text-decoration: none;
-    font-weight: 600;
-}
-
-.post-meta a:hover {
-    text-decoration: underline;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-family: 'DM Mono', monospace;
+    padding-right: 32px; /* space for 3-dot menu */
 }
 
 .post-type-badge {
@@ -695,89 +685,55 @@ body {
 .dot.active { background: #fff; }
 
 .vote-btn {
-        background: none;
-        border: none;
-        cursor: pointer;
-        color: #878a8c;
-        transition: color 0.2s;
-    }
-    .vote-btn:hover { background-color: rgba(0,0,0,0.05); }
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #878a8c;
+    transition: color 0.2s;
+}
+.vote-btn:hover { background-color: rgba(0,0,0,0.05); }
 
-    /* Reddit-style colors */
-    .vote-btn.active#up-btn-[id*='up-btn'] { color: #ff4500; }
-    .vote-btn.active#down-btn-[id*='down-btn'] { color: #7193ff; }
+/* Reddit-style colors */
+.vote-btn.active#up-btn-[id*='up-btn'] { color: #ff4500; }
+.vote-btn.active#down-btn-[id*='down-btn'] { color: #7193ff; }
 
-    /* Simpler version if the above is too complex */
-    .vote-btn.active {
-        color: #ff4500 !important;
-        font-weight: bold;
-    }
-
-
-    .btn-show-more {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        background: none;
-        border: none;
-        color: #0079d3; /* Reddit Blue */
-        font-size: 12px;
-        font-weight: 700;
-        cursor: pointer;
-        padding: 8px 0;
-        margin-top: 4px;
-    }
-
-    .btn-show-more:hover {
-        text-decoration: underline;
-    }
-
-    .replies-container {
-        animation: slideDown 0.2s ease-out;
-    }
-
-    @keyframes slideDown {
-        from { opacity: 0; transform: translateY(-5px); }
-        to { opacity: 1; transform: translateY(0); }
-    }
-
-
-    .replies-container {
-        border-left: 2px solid #EDEFF1;
-        margin-left: 15px;
-        padding-left: 10px;
-    }
-
-    .post-author-line {
-        font-size: 13px;
-        color: var(--text-muted);
-        margin-top: -4px;
-        margin-bottom: 12px;
-        font-family: 'DM Sans', sans-serif;
-    }
-
-    .post-author {
-        font-weight: 500;
-        color: var(--text-primary);
-    }
-
-.post-author-full {
-    font-weight: 500;
-    color: var(--text-primary);
+/* Simpler version if the above is too complex */
+.vote-btn.active {
+    color: #ff4500 !important;
+    font-weight: bold;
 }
 
-.post-community-icon {
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background-color: #ff4500;
-    color: white;
-    font-size: 11px;
-    font-weight: bold;
-    display: inline-flex;
+
+.btn-show-more {
+    display: flex;
     align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    vertical-align: middle;
-    margin-right: 4px;
+    gap: 6px;
+    background: none;
+    border: none;
+    color: #0079d3; /* Reddit Blue */
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 8px 0;
+    margin-top: 4px;
+}
+
+.btn-show-more:hover {
+    text-decoration: underline;
+}
+
+.replies-container {
+    animation: slideDown 0.2s ease-out;
+}
+
+@keyframes slideDown {
+    from { opacity: 0; transform: translateY(-5px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+
+.replies-container {
+    border-left: 2px solid #EDEFF1;
+    margin-left: 15px;
+    padding-left: 10px;
 }

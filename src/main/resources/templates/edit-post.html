@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <title>Reddit</title>
   <link th:href="@{/css/topbar.css}" rel="stylesheet">
+  <link th:href="@{/css/sidebar.css}" rel="stylesheet">
   <link th:href="@{/css/edit-post.css}" rel="stylesheet">
 </head>
 <body>
@@ -11,79 +12,82 @@
 <!-- TOPBAR -->
 <div th:replace="~{fragments/topbar :: topbar}"></div>
 
-<div class="page-header" style="display: flex; justify-content: space-between; align-items: center; margin: 40px auto 20px;  max-width: 740px;">
-  <div style="display: flex; align-items: center; gap: 10px;">
-    <h1 style="font-size: 18px; margin: 0;">Edit Post</h1>
-  </div>
-  <a th:href="@{/}" style="text-decoration: none; color: var(--accent); font-weight: 700; font-size: 14px;">
-    ← View all posts
-  </a>
-</div>
+<div class="page-with-sidebar">
+  <div class="sidebar-content-area">
 
-<div class="editor-card">
-  <form th:action="@{/posts/update/{id}(id=${post.id})}" th:object="${post}" method="post">
-
-    <div class="field-group" style="padding: 16px; border-bottom: 1px solid var(--border);">
-      <div class="title-wrap">
-        <h2 style="font-size: 18px; margin: 0; color: var(--text-main);" th:text="${post.title}">Post Title</h2>
+    <div class="page-header" style="display: flex; justify-content: space-between; align-items: center; margin: 40px auto 20px;  max-width: 740px;">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <h1 style="font-size: 18px; margin: 0;">Edit Post</h1>
       </div>
+      <a th:href="@{/}" style="text-decoration: none; color: var(--accent); font-weight: 700; font-size: 14px;">
+        ← View all posts
+      </a>
     </div>
 
-    <div class="global-editor-wrap" style="padding: 16px;">
-      <div class="toolbar" style="background: #F6F7F8; border: 1px solid var(--border); border-bottom: none; padding: 8px; display: flex; gap: 12px; align-items: center;">
+    <div class="editor-card">
+      <form th:action="@{/posts/update/{id}(id=${post.id})}" th:object="${post}" method="post">
 
-        <button type="button" class="tb-btn" onclick="fmt('bold')" title="Bold"><b>B</b></button>
-        <button type="button" class="tb-btn" onclick="fmt('italic')" title="Italic"><i>i</i></button>
+        <div class="field-group" style="padding: 16px; border-bottom: 1px solid var(--border);">
+          <div class="title-wrap">
+            <h2 style="font-size: 18px; margin: 0; color: var(--text-main);" th:text="${post.title}">Post Title</h2>
+          </div>
+        </div>
 
-        <div style="border-left: 1px solid var(--border); height: 18px;"></div>
+        <div class="global-editor-wrap" style="padding: 16px;">
+          <div class="toolbar" style="background: #F6F7F8; border: 1px solid var(--border); border-bottom: none; padding: 8px; display: flex; gap: 12px; align-items: center;">
 
-        <button type="button" class="tb-btn" onclick="fmt('formatBlock','h2')">h1</button>
-        <button type="button" class="tb-btn" onclick="const url=prompt('Enter URL'); if(url) fmt('createLink', url)">🔗</button>
+            <button type="button" class="tb-btn" onclick="fmt('bold')" title="Bold"><b>B</b></button>
+            <button type="button" class="tb-btn" onclick="fmt('italic')" title="Italic"><i>i</i></button>
 
-        <button type="button" class="tb-btn" onclick="document.getElementById('inlineImgInput').click()">🖼️</button>
-        <button type="button" class="tb-btn" onclick="document.getElementById('inlineVidInput').click()">🎥</button>
+            <div style="border-left: 1px solid var(--border); height: 18px;"></div>
 
-        <div style="border-left: 1px solid var(--border); height: 18px;"></div>
+            <button type="button" class="tb-btn" onclick="fmt('formatBlock','h2')">h1</button>
+            <button type="button" class="tb-btn" onclick="const url=prompt('Enter URL'); if(url) fmt('createLink', url)">🔗</button>
 
-        <button type="button" class="tb-btn" onclick="fmt('insertUnorderedList')">•☰</button>
-        <button type="button" class="tb-btn" onclick="fmt('insertOrderedList')">1☰</button>
+            <button type="button" class="tb-btn" onclick="document.getElementById('inlineImgInput').click()">🖼️</button>
+            <button type="button" class="tb-btn" onclick="document.getElementById('inlineVidInput').click()">🎥</button>
 
-        <input type="file" id="inlineImgInput" accept="image/*" style="display:none" onchange="handleInlineMedia(this, 'IMAGE')">
-        <input type="file" id="inlineVidInput" accept="video/*" style="display:none" onchange="handleInlineMedia(this, 'VIDEO')">
-      </div>
+            <div style="border-left: 1px solid var(--border); height: 18px;"></div>
 
-      <div class="content-editor" id="contentEditor"
-           contenteditable="true"
-           data-placeholder="Body text (optional)"
-           th:utext="${post.content}">
-      </div>
+            <button type="button" class="tb-btn" onclick="fmt('insertUnorderedList')">•☰</button>
+            <button type="button" class="tb-btn" onclick="fmt('insertOrderedList')">1☰</button>
 
-      <input type="hidden" id="contentHidden" name="content">
+            <input type="file" id="inlineImgInput" accept="image/*" style="display:none" onchange="handleInlineMedia(this, 'IMAGE')">
+            <input type="file" id="inlineVidInput" accept="video/*" style="display:none" onchange="handleInlineMedia(this, 'VIDEO')">
+          </div>
+
+          <div class="content-editor" id="contentEditor"
+               contenteditable="true"
+               data-placeholder="Body text (optional)"
+               th:utext="${post.content}">
+          </div>
+
+          <input type="hidden" id="contentHidden" name="content">
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px; padding: 16px; background: #F6F7F8; border-top: 1px solid var(--border); border-radius: 0 0 8px 8px;">
+          <button type="button" onclick="history.back()" style="padding: 8px 20px; border-radius: 20px; border: 1px solid var(--accent); background: white; color: var(--accent); cursor: pointer; font-weight: 700;">Cancel</button>
+          <button type="submit" onclick="syncContentBeforeSubmit()" style="padding: 8px 20px; border-radius: 20px; border: none; background: var(--accent); color: white; cursor: pointer; font-weight: 700;">Save Edits</button>
+        </div>
+      </form>
     </div>
 
-    <div style="display: flex; justify-content: flex-end; gap: 10px; padding: 16px; background: #F6F7F8; border-top: 1px solid var(--border); border-radius: 0 0 8px 8px;">
-      <button type="button" onclick="history.back()" style="padding: 8px 20px; border-radius: 20px; border: 1px solid var(--accent); background: white; color: var(--accent); cursor: pointer; font-weight: 700;">Cancel</button>
-      <button type="submit" onclick="syncContentBeforeSubmit()" style="padding: 8px 20px; border-radius: 20px; border: none; background: var(--accent); color: white; cursor: pointer; font-weight: 700;">Save Edits</button>
-    </div>
-  </form>
-</div>
+    <script>
+      function fmt(command, value = null) {
+        document.execCommand(command, false, value);
+        document.getElementById('contentEditor').focus();
+      }
 
-<script>
-  function fmt(command, value = null) {
-      document.execCommand(command, false, value);
-      document.getElementById('contentEditor').focus();
-  }
-
-  function handleInlineMedia(input, type) {
-    if (input.files && input.files[0]) {
-        const file = input.files[0];
-        const reader = new FileReader();
-        reader.onload = function(e) {
+      function handleInlineMedia(input, type) {
+        if (input.files && input.files[0]) {
+          const file = input.files[0];
+          const reader = new FileReader();
+          reader.onload = function(e) {
             const editor = document.getElementById('contentEditor');
             editor.focus();
             let element;
             if (type === 'IMAGE') {
-                element = `
+              element = `
                 <div class="inline-media-wrap" style="position:relative;display:inline-block;margin:10px 0;">
                     <img src="${e.target.result}" style="max-width:100%;border-radius:4px;display:block;" alt="embedded image">
                     <button type="button" onclick="this.parentNode.remove()"
@@ -93,7 +97,7 @@
                         justify-content:center;line-height:1;">×</button>
                 </div>`;
             } else {
-                element = `
+              element = `
                 <div class="inline-media-wrap" style="position:relative;display:inline-block;margin:10px 0;">
                     <video controls style="max-width:100%;border-radius:4px;display:block;">
                         <source src="${e.target.result}" type="${file.type}">
@@ -106,19 +110,21 @@
                 </div>`;
             }
             document.execCommand('insertHTML', false, element + '<br>');
-        };
-        reader.readAsDataURL(file);
-    }
-    input.value = '';
-}
+          };
+          reader.readAsDataURL(file);
+        }
+        input.value = '';
+      }
 
-function syncContentBeforeSubmit() {
-    const editor = document.getElementById('contentEditor');
-    editor.querySelectorAll('.inline-media-wrap button').forEach(btn => btn.remove());
-    editor.querySelectorAll('button').forEach(btn => btn.remove());
-    document.getElementById('contentHidden').value = editor.innerHTML;
-}
-</script>
+      function syncContentBeforeSubmit() {
+        const editor = document.getElementById('contentEditor');
+        editor.querySelectorAll('.inline-media-wrap button').forEach(btn => btn.remove());
+        editor.querySelectorAll('button').forEach(btn => btn.remove());
+        document.getElementById('contentHidden').value = editor.innerHTML;
+      }
+    </script>
 
+  </div><!-- /sidebar-content-area -->
+</div><!-- /page-with-sidebar -->
 </body>
 </html>

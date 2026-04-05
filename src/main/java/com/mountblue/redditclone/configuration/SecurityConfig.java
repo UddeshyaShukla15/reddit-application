@@ -44,10 +44,14 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/", "/register", "/login", "/loginUser",
                                 "/css/**", "/js/**", "/images/**",
-                                "/r/**",
+                                "/search",
+                                "/subreddits/**",
+                                "/subreddits/r/**",
                                 "/u/**",
-                                "/post/**",
-                                "/create-community"
+                                "/posts/**",
+                                "/posts/create",
+                                "/popular",
+                                "/"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )

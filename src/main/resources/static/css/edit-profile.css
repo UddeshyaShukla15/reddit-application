@@ -1,58 +1,58 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 .edit-container {
-        max-width: 600px;
-        margin: 40px auto;
-        background: white;
-        padding: 24px;
-        border-radius: 8px;
-        border: 1px solid #edeff1;
-    }
-    .form-group {
-        margin-bottom: 20px;
-    }
-    label {
-        display: block;
-        font-weight: 600;
-        margin-bottom: 8px;
-        font-size: 14px;
-    }
-    textarea {
-        width: 100%;
-        min-height: 120px;
-        padding: 12px;
-        border: 1px solid #edeff1;
-        border-radius: 4px;
-        resize: vertical;
-        font-family: inherit;
-    }
-    textarea:focus {
-        outline: none;
-        border-color: #0079d3;
-    }
-    .btn-save {
-        background-color: #0079d3;
-        color: white;
-        border: none;
-        padding: 10px 24px;
-        border-radius: 20px;
-        font-weight: 700;
-        cursor: pointer;
-        transition: background 0.2s;
-    }
-    .btn-save:hover {
-        background-color: #1484d6;
-    }
-    .btn-cancel {
-        color: #0079d3;
-        text-decoration: none;
-        font-weight: 700;
-        margin-left: 15px;
-        font-size: 14px;
-    }
-    h2 {
-        margin-top: 0;
-        border-bottom: 1px solid #edeff1;
-        padding-bottom: 15px;
-        margin-bottom: 20px;
-    }
+    max-width: 600px;
+    margin: 40px auto;
+    background: white;
+    padding: 24px;
+    border-radius: 8px;
+    border: 1px solid #edeff1;
+}
+.form-group {
+    margin-bottom: 20px;
+}
+label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+textarea {
+    width: 100%;
+    min-height: 120px;
+    padding: 12px;
+    border: 1px solid #edeff1;
+    border-radius: 4px;
+    resize: vertical;
+    font-family: inherit;
+}
+textarea:focus {
+    outline: none;
+    border-color: #0079d3;
+}
+.btn-save {
+    background-color: #0079d3;
+    color: white;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 20px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.btn-save:hover {
+    background-color: #1484d6;
+}
+.btn-cancel {
+    color: #0079d3;
+    text-decoration: none;
+    font-weight: 700;
+    margin-left: 15px;
+    font-size: 14px;
+}
+h2 {
+    margin-top: 0;
+    border-bottom: 1px solid #edeff1;
+    padding-bottom: 15px;
+    margin-bottom: 20px;
+}

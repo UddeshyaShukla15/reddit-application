@@ -74,6 +74,7 @@ public class SubredditController {
     @GetMapping("/r/{name}")
     public String viewSubredditByName(@PathVariable String name, HttpSession session, Model model) {
         Subreddit subreddit = subredditService.getSubredditByName(name).orElseThrow();
+
         User user = (User) session.getAttribute("loggedInUser");
 
         boolean isMember = false;
@@ -84,6 +85,7 @@ public class SubredditController {
             isMember = subredditService.isMember(user.getId(), subreddit.getId());
             hasPendingRequest = subredditService.hasPendingRequest(user.getId(), subreddit.getId());
             isOwner = subreddit.getCreatedBy().getId().equals(user.getId());
+            model.addAttribute("sessionUserId", user.getId());
         }
 
         List<Post> posts = List.of();
@@ -101,7 +103,7 @@ public class SubredditController {
         model.addAttribute("isOwner", isOwner);
         model.addAttribute("hasPendingRequest", hasPendingRequest);
         model.addAttribute("memberCount", subreddit.getMembers().size());
-        model.addAttribute("sessionUserId", user.getId());
+
         // search scope for topbar
         model.addAttribute("searchScope",       "subreddit");
         model.addAttribute("scopeLabel",         "r/" + name);
