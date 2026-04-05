@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="chatModal">
+
+    <div class="modal-overlay" id="newChatModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <span>New Chat</span>
+                <button onclick="closeNewChatModal()" class="modal-close">✕</button>
+            </div>
+
+            <!-- TABS -->
+            <div class="modal-tabs">
+                <button class="modal-tab active" id="dmTab" onclick="switchTab('dm')">Direct Message</button>
+                <button class="modal-tab" id="groupTab" onclick="switchTab('group')">Group Chat</button>
+            </div>
+
+            <!-- DM TAB -->
+            <div id="dmPanel" class="modal-body">
+                <input type="text" id="usernameInput" placeholder="Enter username..."
+                       autocomplete="off" onkeydown="if(event.key==='Enter') startDirect()">
+                <p class="modal-hint">Enter the exact username to start a direct message</p>
+            </div>
+
+            <!-- GROUP TAB -->
+            <div id="groupPanel" class="modal-body" style="display:none;">
+                <input type="text" id="groupNameInput" placeholder="Group name..." autocomplete="off"
+                       style="margin-bottom:10px;">
+                <div style="position:relative;">
+                    <input type="text" id="memberSearchInput" placeholder="Search users to add..."
+                           autocomplete="off" oninput="searchMembers(this.value)">
+                    <div class="member-search-results" id="memberSearchResults"></div>
+                </div>
+                <div class="selected-members" id="selectedMembers"></div>
+                <p class="modal-hint">Add at least 2 members to create a group</p>
+            </div>
+
+            <div class="modal-footer">
+                <button onclick="closeNewChatModal()" class="btn-cancel-modal">Cancel</button>
+                <button id="dmActionBtn" onclick="startDirect()" class="btn-start-chat">Start Chat</button>
+                <button id="groupActionBtn" onclick="createGroup()" class="btn-start-chat" style="display:none;">Create Group</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedUsernames = [];
+
+        function switchTab(tab) {
+            const isDm = tab === 'dm';
+            document.getElementById('dmPanel').style.display = isDm ? 'block' : 'none';
+            document.getElementById('groupPanel').style.display = isDm ? 'none' : 'block';
+            document.getElementById('dmActionBtn').style.display = isDm ? 'inline-flex' : 'none';
+            document.getElementById('groupActionBtn').style.display = isDm ? 'none' : 'inline-flex';
+            document.getElementById('dmTab').classList.toggle('active', isDm);
+            document.getElementById('groupTab').classList.toggle('active', !isDm);
+        }
+
+        function startDirect() {
+            const username = document.getElementById('usernameInput').value.trim();
+            if (!username) return;
+            const btn = document.getElementById('dmActionBtn');
+            btn.disabled = true;
+            btn.textContent = 'Checking...';
+
+            fetch('/chat/validate-user?username=' + encodeURIComponent(username))
+                .then(r => r.json())
+                .then(data => {
+                    if (data.valid) {
+                        // POST to create/find direct room
+                        const form = document.createElement('form');
+                        form.method = 'POST';
+                        form.action = '/chat/direct';
+                        const inp = document.createElement('input');
+                        inp.name = 'username'; inp.value = username;
+                        form.appendChild(inp);
+                        document.body.appendChild(form);
+                        form.submit();
+                    } else {
+                        showModalError(data.error);
+                        btn.disabled = false;
+                        btn.textContent = 'Start Chat';
+                    }
+                });
+        }
+
+        function createGroup() {
+            const groupName = document.getElementById('groupNameInput').value.trim();
+            if (!groupName) { showModalError('Please enter a group name'); return; }
+            if (selectedUsernames.length < 1) { showModalError('Add at least 1 member'); return; }
+
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '/chat/group';
+
+            const gn = document.createElement('input');
+            gn.name = 'groupName'; gn.value = groupName;
+            form.appendChild(gn);
+
+            selectedUsernames.forEach(u => {
+                const inp = document.createElement('input');
+                inp.name = 'usernames'; inp.value = u;
+                form.appendChild(inp);
+            });
+
+            document.body.appendChild(form);
+            form.submit();
+        }
+
+        let searchTimer;
+        function searchMembers(q) {
+            clearTimeout(searchTimer);
+            const box = document.getElementById('memberSearchResults');
+            if (!q.trim()) { box.innerHTML = ''; return; }
+            searchTimer = setTimeout(() => {
+                fetch('/chat/search-users?q=' + encodeURIComponent(q))
+                    .then(r => r.json())
+                    .then(users => {
+                        box.innerHTML = users.filter(u => !selectedUsernames.includes(u.username))
+                            .map(u => `<div class="member-result" onclick="addMember('${u.username}')">${u.username}</div>`)
+                            .join('') || '<div class="member-result-empty">No users found</div>';
+                    });
+            }, 300);
+        }
+
+        function addMember(username) {
+            if (selectedUsernames.includes(username)) return;
+            selectedUsernames.push(username);
+            const box = document.getElementById('selectedMembers');
+            const chip = document.createElement('span');
+            chip.className = 'member-chip';
+            chip.innerHTML = `${username} <button type="button" onclick="removeMember('${username}', this.parentNode)">×</button>`;
+            box.appendChild(chip);
+            document.getElementById('memberSearchInput').value = '';
+            document.getElementById('memberSearchResults').innerHTML = '';
+        }
+
+        function removeMember(username, chip) {
+            selectedUsernames = selectedUsernames.filter(u => u !== username);
+            chip.remove();
+        }
+
+        function showModalError(msg) {
+            let errEl = document.getElementById('chatModalError');
+            if (!errEl) {
+                errEl = document.createElement('p');
+                errEl.id = 'chatModalError';
+                errEl.style.cssText = 'color:#DC2626;font-size:13px;margin-top:8px;font-weight:600;';
+                document.querySelector('.modal-body:not([style*="none"])').appendChild(errEl);
+            }
+            errEl.textContent = msg;
+        }
+    </script>
+</div>
+</body>
+</html>>
