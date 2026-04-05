@@ -112,9 +112,12 @@
     input.value = '';
 }
 
-  function syncContentBeforeSubmit() {
-      document.getElementById('contentHidden').value = document.getElementById('contentEditor').innerHTML;
-  }
+function syncContentBeforeSubmit() {
+    const editor = document.getElementById('contentEditor');
+    editor.querySelectorAll('.inline-media-wrap button').forEach(btn => btn.remove());
+    editor.querySelectorAll('button').forEach(btn => btn.remove());
+    document.getElementById('contentHidden').value = editor.innerHTML;
+}
 </script>
 
 </body>

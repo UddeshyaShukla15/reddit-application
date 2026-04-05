@@ -4,12 +4,16 @@ import com.mountblue.redditclone.entity.*;
 import com.mountblue.redditclone.repository.PostRepository;
 import com.mountblue.redditclone.repository.SubredditRepository;
 import com.mountblue.redditclone.repository.UserRepository;
+import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -95,5 +99,90 @@ public class PostService {
 
     public List<Post> getPostsBySubreddit(Long subredditId) {
         return postRepository.findBySubredditIdOrderByCreatedAtDesc(subredditId);
+    }
+
+//    public List<Post> getPopularPosts() {
+//        List<Post> posts = postRepository.findAll();
+//        posts.sort(Comparator.comparingDouble(this::hotScore).reversed());
+//        return posts;
+//    }
+
+//    private double hotScore(Post post) {
+//        int score = post.getUpvoteCount() - post.getDownvoteCount();
+//
+//        double sign = score > 0 ? 1.0 : (score < 0 ? -1.0 : 0.0);
+//
+//        double order = Math.log10(Math.max(Math.abs(score), 1));
+//        long epochSeconds = LocalDateTime.of(2005, 12, 8, 7, 46, 43)
+//                .toEpochSecond(ZoneOffset.UTC);
+//        long postSeconds = post.getCreatedAt().toEpochSecond(ZoneOffset.UTC);
+//        double seconds = postSeconds - epochSeconds;
+//
+//        return sign * order + seconds / 45000.0;
+//    }
+
+    private double hotScore(Post post) {
+        int upvotes = post.getUpvoteCount();
+        int downvotes = post.getDownvoteCount();
+        int score = upvotes - downvotes;
+
+        long hoursOld = java.time.Duration.between(post.getCreatedAt(),
+                java.time.LocalDateTime.now()).toHours();
+
+        double voteWeight = score * 10.0;
+        double timeDecay = Math.max(0, 1.0 - (hoursOld / 24.0));
+
+        return voteWeight + timeDecay;
+    }
+
+
+//    public List<Post> getPopularPosts() {
+//        List<Post> posts = postRepository.findAll();
+//
+//        for (Post post : posts) {
+//            int upvotes = (int) post.getVotes().stream()
+//                    .filter(v -> v.getValue() == 1).count();
+//            int downvotes = (int) post.getVotes().stream()
+//                    .filter(v -> v.getValue() == -1).count();
+//            post.setUpvoteCount(upvotes);
+//            post.setDownvoteCount(downvotes);
+//        }
+//
+//        posts.sort(Comparator.comparingDouble(this::hotScore).reversed());
+//
+//        posts.forEach(p -> System.out.println(
+//                "Title: " + p.getTitle() +
+//                        " | Up: " + p.getUpvoteCount() +
+//                        " | Score: " + hotScore(p)
+//        ));
+//
+//        return posts;
+//    }
+
+    @Transactional
+    public List<Post> getPopularPosts() {
+        List<Post> posts = postRepository.findAll();
+
+        for (Post post : posts) {
+            int upvotes = (int) post.getVotes().stream()
+                    .filter(v -> v.getValue() == 1).count();
+            int downvotes = (int) post.getVotes().stream()
+                    .filter(v -> v.getValue() == -1).count();
+            post.setUpvoteCount(upvotes);
+            post.setDownvoteCount(downvotes);
+        }
+
+        List<Post> popularPosts = posts.stream()
+                .filter(p -> p.getUpvoteCount() > 0)
+                .sorted(Comparator.comparingDouble(this::hotScore).reversed())
+                .collect(java.util.stream.Collectors.toList());
+
+        popularPosts.forEach(p -> System.out.println(
+                "Title: " + p.getTitle() +
+                        " | Up: " + p.getUpvoteCount() +
+                        " | Score: " + hotScore(p)
+        ));
+
+        return popularPosts;
     }
 }

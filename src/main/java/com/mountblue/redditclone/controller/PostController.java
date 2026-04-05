@@ -94,6 +94,7 @@ class PostController {
     public String getAllPosts(Model model, HttpSession session) {
         List<Post> posts = postService.getAllPosts();
         model.addAttribute("posts", posts);
+        model.addAttribute("feedType", "home");
 
         // Pass session user id so posts list can hide edit/delete for non-authors
         Long sessionUserId = (Long) session.getAttribute("userId");
@@ -182,5 +183,17 @@ class PostController {
         } catch (Exception e) {
             return ResponseEntity.status(500).body(Collections.singletonMap("error", e.getMessage()));
         }
+    }
+
+    @GetMapping("/popular")
+    public String getPopularPosts(Model model, HttpSession session) {
+        List<Post> posts = postService.getPopularPosts();
+        model.addAttribute("posts", posts);
+        model.addAttribute("feedType", "popular");
+
+        Long sessionUserId = (Long) session.getAttribute("userId");
+        model.addAttribute("sessionUserId", sessionUserId);
+
+        return "posts";
     }
 }
