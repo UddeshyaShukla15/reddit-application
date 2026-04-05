@@ -132,16 +132,26 @@ body {
 .dropdown-menu a.danger:hover { background: var(--danger-bg); }
 
 /* ── POST META ── */
+
+
 .post-meta {
-    font-size: 12px;
-    color: var(--text-muted);
-    margin-bottom: 10px;
     display: flex;
     align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    font-family: 'DM Mono', monospace;
-    padding-right: 32px; /* space for 3-dot menu */
+    gap: 4px;
+}
+
+.post-meta span {
+    margin-right: 2px;
+}
+
+.post-meta a {
+    color: var(--orange);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.post-meta a:hover {
+    text-decoration: underline;
 }
 
 .post-type-badge {
@@ -737,3 +747,37 @@ body {
         margin-left: 15px;
         padding-left: 10px;
     }
+
+    .post-author-line {
+        font-size: 13px;
+        color: var(--text-muted);
+        margin-top: -4px;
+        margin-bottom: 12px;
+        font-family: 'DM Sans', sans-serif;
+    }
+
+    .post-author {
+        font-weight: 500;
+        color: var(--text-primary);
+    }
+
+.post-author-full {
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.post-community-icon {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background-color: #ff4500;
+    color: white;
+    font-size: 11px;
+    font-weight: bold;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    vertical-align: middle;
+    margin-right: 4px;
+}

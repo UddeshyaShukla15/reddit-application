@@ -432,8 +432,31 @@
         <!-- ══ SIDEBAR ══ -->
         <div class="sidebar">
             <div class="sidebar-card">
-                <div class="sidebar-banner">
-                    <button class="sidebar-banner-edit" title="Edit banner">
+<!--                <div class="sidebar-banner">-->
+<!--                    <button class="sidebar-banner-edit" title="Edit banner">-->
+<!--                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">-->
+<!--                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>-->
+<!--                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>-->
+<!--                        </svg>-->
+<!--                    </button>-->
+<!--                </div>-->
+
+                <div class="sidebar-banner" id="sidebar-banner"
+                     th:style="${user.bannerImageUrl != null and !user.bannerImageUrl.isEmpty()}
+                ? 'background-image: url(' + ${user.bannerImageUrl} + '); background-size: cover; background-position: center;'
+                : ''">
+
+                    <!-- Hidden form for banner upload -->
+                    <form th:if="${isOwnProfile}" id="banner-form" action="/profile/update-banner"
+                          method="POST" enctype="multipart/form-data" style="display:none;">
+                        <input type="file" id="banner-input" name="file" accept="image/*"
+                               onchange="submitBanner()">
+                    </form>
+
+                    <!-- Edit button — only shown to own profile -->
+                    <button th:if="${isOwnProfile}" class="sidebar-banner-edit"
+                            title="Edit banner"
+                            onclick="document.getElementById('banner-input').click();">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
                             <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
@@ -484,6 +507,23 @@
         const input = document.getElementById('avatar-input');
         if (input.files && input.files[0]) form.submit();
     }
+
+
+    function submitBanner() {
+    const form  = document.getElementById('banner-form');
+    const input = document.getElementById('banner-input');
+    if (input.files && input.files[0]) {
+        // Optional: live preview before upload
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById('sidebar-banner').style.backgroundImage = `url(${e.target.result})`;
+            document.getElementById('sidebar-banner').style.backgroundSize = 'cover';
+            document.getElementById('sidebar-banner').style.backgroundPosition = 'center';
+        };
+        reader.readAsDataURL(input.files[0]);
+        form.submit();
+    }
+}
 
     function vote(postId, value, prefix) {
         const upBtn     = document.getElementById(prefix + '-up-'         + postId);

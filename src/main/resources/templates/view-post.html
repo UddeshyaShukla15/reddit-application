@@ -117,10 +117,33 @@
     </div>
 
     <div class="post-main">
+
         <div class="post-meta">
-            <span>Posted by</span>
-            <span class="post-author" th:text="${post.user.username}">Username</span>
-            <span th:text="${#temporals.format(post.createdAt, 'MMMM d, yyyy · HH:mm')}"></span>
+
+            <div class="post-community-icon"
+                 th:style="${post.subreddit != null && post.subreddit.logoUrl != null} ?
+                   'background-image:url(' + ${post.subreddit.logoUrl} + '); background-size:cover; background-position:center;' : ''"
+                 th:text="${post.subreddit == null || post.subreddit.logoUrl != null} ? '' :
+                  ${#strings.substring(post.subreddit.name, 0, 1).toUpperCase()}">
+            </div>
+
+
+             <span class="post-community">
+        r/<span th:text="${post.subreddit != null ? post.subreddit.name : 'general'}"></span>
+    </span>
+
+            <span class="post-meta-dot">•</span>
+
+            <span class="post-time-ago"
+                  th:attr="data-time=${post.createdAt}">
+    </span>
+
+        </div>
+
+        <div class="post-author-line">
+    <span class="post-author-full">
+        u/<span th:text="${post.user.username}"></span>
+    </span>
         </div>
 
         <div class="post-title" th:text="${post.title}">Title</div>
@@ -321,6 +344,21 @@ function updateCarousel(postId, total) {
         });
     }
 }
+
+    document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.post-time-ago').forEach(el => {
+        const raw = el.getAttribute('data-time');
+        if (!raw) return;
+        const date = new Date(raw);
+        const diff = Math.floor((Date.now() - date.getTime()) / 1000);
+        let label;
+        if (diff < 60) label = `${diff}s ago`;
+        else if (diff < 3600) label = `${Math.floor(diff / 60)}m ago`;
+        else if (diff < 86400) label = `${Math.floor(diff / 3600)}h ago`;
+        else label = `${Math.floor(diff / 86400)}d ago`;
+        el.textContent = label;
+    });
+});
 </script>
 
 </body>

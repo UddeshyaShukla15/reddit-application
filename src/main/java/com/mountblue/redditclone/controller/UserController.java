@@ -222,4 +222,25 @@ public class UserController {
         }
         return "redirect:/u/" + session.getAttribute("username");
     }
+
+    @PostMapping("/profile/update-banner")
+    public String updateBanner(@RequestParam("file") MultipartFile file,
+                               HttpSession session,
+                               RedirectAttributes ra) {
+        try {
+            String email = (String) session.getAttribute("userEmail");
+            User user = userRepository.findByEmail(email)
+                    .orElseThrow(() -> new RuntimeException("User not found"));
+
+            if (!file.isEmpty()) {
+                String imageUrl = cloudinaryService.uploadFile(file);
+                user.setBannerImageUrl(imageUrl);
+                userRepository.save(user);
+                ra.addFlashAttribute("successMessage", "Banner updated!");
+            }
+        } catch (Exception e) {
+            ra.addFlashAttribute("errorMessage", "Failed to upload banner: " + e.getMessage());
+        }
+        return "redirect:/u/" + session.getAttribute("username");
+    }
 }
