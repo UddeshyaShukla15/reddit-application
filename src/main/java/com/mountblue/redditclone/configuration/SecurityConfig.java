@@ -51,6 +51,7 @@ public class SecurityConfig {
                                 "/posts/**",
                                 "/posts/create",
                                 "/popular",
+                                "/news",
                                 "/ping",
                                 "/"
                         ).permitAll()
