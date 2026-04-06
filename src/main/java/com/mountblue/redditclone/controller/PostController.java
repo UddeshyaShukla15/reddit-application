@@ -129,7 +129,7 @@ class PostController {
         List<Post> posts;
 
         if (user != null) {
-            posts = postService.getAllPostsForUser(user); // ✅ FILTERED
+            posts = postService.getAllPostsForUser(user);
         } else {
             // guest user → only public posts
             posts = postService.getAllPosts().stream()
@@ -156,7 +156,7 @@ class PostController {
 
         model.addAttribute("post", new Post());
         model.addAttribute("subreddits",
-                subredditService.getAllowedSubreddits(user)); // ✅ FIX
+                subredditService.getAllowedSubreddits(user));
 
         return "create-post";
     }
@@ -247,10 +247,33 @@ class PostController {
             user = userRepository.findByEmail(email).orElse(null);
         }
 
-        List<Post> posts = postService.getPopularPosts(user); // ✅ PASS USER
+        List<Post> posts = postService.getPopularPosts(user);
 
         model.addAttribute("posts", posts);
         model.addAttribute("feedType", "popular");
+
+        Long sessionUserId = (Long) session.getAttribute("userId");
+        model.addAttribute("sessionUserId", sessionUserId);
+
+        return "posts";
+    }
+
+
+    @GetMapping("/news")
+    public String getNews(Model model, HttpSession session) {
+
+        String email = (String) session.getAttribute("userEmail");
+
+        User user = null;
+
+        if (email != null) {
+            user = userRepository.findByEmail(email).orElse(null);
+        }
+
+        List<Post> posts = postService.getNewsPostsForUser(user);
+
+        model.addAttribute("posts", posts);
+        model.addAttribute("feedType", "news");
 
         Long sessionUserId = (Long) session.getAttribute("userId");
         model.addAttribute("sessionUserId", sessionUserId);

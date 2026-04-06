@@ -158,6 +158,7 @@ public class UserController {
         model.addAttribute("postKarma",      postKarma);
         model.addAttribute("commentKarma",   commentKarma);
         model.addAttribute("totalKarma",     postKarma + commentKarma);
+        model.addAttribute("sessionUserId", user.getId());
         // search scope for topbar
         model.addAttribute("searchScope",       "user");
         model.addAttribute("scopeLabel",         "u/" + username);

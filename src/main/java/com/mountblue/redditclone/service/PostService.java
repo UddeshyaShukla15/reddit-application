@@ -36,6 +36,7 @@ public class PostService {
         this.subredditRepository = subredditRepository;
     }
 
+    @Transactional
     public Post createPost(Post post, List<MultipartFile> files, Long userId, Long subredditId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -112,12 +113,14 @@ public class PostService {
         return post;
     }
 
+    @Transactional
     public Post updatePost(Long id, String newContent) {
         Post existing = getPostById(id);
         existing.setContent(newContent);
         return postRepository.save(existing);
     }
 
+    @Transactional
     public void deletePost(Long id) {
         Post post = getPostById(id);
         postRepository.delete(post);
@@ -143,44 +146,28 @@ public class PostService {
     }
 
 
-    @Transactional
     public List<Post> getPopularPosts(User user) {
+
         List<Post> posts = postRepository.findAll();
 
-        for (Post post : posts) {
-            int upvotes = (int) post.getVotes().stream()
-                    .filter(v -> v.getValue() == 1).count();
-            int downvotes = (int) post.getVotes().stream()
-                    .filter(v -> v.getValue() == -1).count();
-            post.setUpvoteCount(upvotes);
-            post.setDownvoteCount(downvotes);
+        return posts.stream()
+                .filter(p -> p.getUpvoteCount() > 0)
+                .filter(post -> isVisible(post, user))
+                .sorted(Comparator.comparingDouble(this::hotScore).reversed())
+                .toList();
+    }
+
+    // User can view posts based on subreddit visibility and user membership
+    private boolean isVisible(Post post, User user) {
+        Subreddit sub = post.getSubreddit();
+
+        if (sub.getVisibility() == Subreddit.Visibility.PUBLIC) {
+            return true;
         }
 
-        List<Post> popularPosts = posts.stream()
-                .filter(p -> p.getUpvoteCount() > 0)
-                .sorted(Comparator.comparingDouble(this::hotScore).reversed())
-                .collect(java.util.stream.Collectors.toList());
-
-        popularPosts.forEach(p -> System.out.println(
-                "Title: " + p.getTitle() +
-                        " | Up: " + p.getUpvoteCount() +
-                        " | Score: " + hotScore(p)
-        ));
-
-        return popularPosts.stream()
-                .filter(post -> {
-                    Subreddit sub = post.getSubreddit();
-
-                    if (sub.getVisibility() == Subreddit.Visibility.PUBLIC) {
-                        return true;
-                    }
-
-                    return user != null && (
-                            sub.getMembers().contains(user)
-                                    || sub.getCreatedBy().equals(user)
-                    );
-                })
-                .toList();
+        return user != null &&
+                (sub.getMembers().contains(user)
+                        || sub.getCreatedBy().equals(user));
     }
 
     public List<Post> getPostsForProfile(User profileUser, User viewer) {
@@ -190,17 +177,14 @@ public class PostService {
 
                     Subreddit sub = post.getSubreddit();
 
-                    // 🔥 OWN PROFILE → show everything
                     if (viewer != null && profileUser.getId().equals(viewer.getId())) {
                         return true;
                     }
 
-                    // PUBLIC → always visible
                     if (sub.getVisibility() == Subreddit.Visibility.PUBLIC) {
                         return true;
                     }
 
-                    // PRIVATE → only member or owner
                     return viewer != null && (
                             sub.getMembers().contains(viewer)
                                     || sub.getCreatedBy().equals(viewer)
@@ -208,4 +192,22 @@ public class PostService {
                 })
                 .toList();
     }
+
+    public List<Post> getNewsPostsForUser(User user) {
+
+        return postRepository.findAll(
+                        Sort.by(Sort.Direction.DESC, "createdAt")
+                ).stream()
+                .filter(post -> {
+                    Subreddit sub = post.getSubreddit();
+
+                    boolean isNews = sub.getCategory()
+                            .getName()
+                            .equalsIgnoreCase("news");
+
+                    return isNews && isVisible(post, user);
+                })
+                .toList();
+    }
+
 }

@@ -43,7 +43,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/", "/register", "/login", "/loginUser",
-                                "/css/**", "/js/**", "/images/**",
+                                "/css/**", "/js/**", "/images/**", "/favicon.ico",
                                 "/search",
                                 "/subreddits/**",
                                 "/subreddits/r/**",
@@ -51,6 +51,7 @@ public class SecurityConfig {
                                 "/posts/**",
                                 "/posts/create",
                                 "/popular",
+                                "/news",
                                 "/ping",
                                 "/"
                         ).permitAll()
