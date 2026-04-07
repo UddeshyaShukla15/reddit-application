@@ -116,7 +116,8 @@ public class ChatController {
                     data.put("senderUsername", m.getSenderUsername());
                     data.put("content", m.getContent());
                     data.put("chatRoomId", m.getChatRoomId());
-                    data.put("sentAt", m.getSentAt() != null ? m.getSentAt().toString() : null);
+                    java.time.LocalDateTime ts = m.getSentAt() != null ? m.getSentAt() : m.getCreatedAt();
+                    data.put("sentAt", ts != null ? ts.toString() : null);
                     return data;
                 })
                 .collect(Collectors.toList());
@@ -200,9 +201,54 @@ public class ChatController {
     // ── SEND MESSAGE (WebSocket) ───────────────────────────
     @MessageMapping("/chat.send")
     public void sendMessage(@Payload ChatMessage message) {
-        message.setSentAt(java.time.LocalDateTime.now());
+        if (message.getSentAt() == null) {
+            message.setSentAt(java.time.LocalDateTime.now());
+        }
+
+        // Ensure sender_id is filled (table column: sender_id).
+        if (message.getSenderId() == null && message.getSenderUsername() != null) {
+            userRepository.findByUsername(message.getSenderUsername())
+                    .ifPresent(u -> message.setSenderId(u.getId()));
+        }
+
+        // For DIRECT rooms, fill receiver_username if it's missing.
+        if (message.getReceiverUsername() == null && message.getChatRoomId() != null) {
+            chatRoomRepository.findById(message.getChatRoomId()).ifPresent(room -> {
+                if ("DIRECT".equals(room.getRoomType()) && message.getSenderUsername() != null) {
+                    List<Long> memberIds = chatRoomMemberRepository.findUserIdsByRoomId(room.getId());
+                    for (Long mid : memberIds) {
+                        userRepository.findById(mid).ifPresent(u -> {
+                            if (!u.getUsername().equals(message.getSenderUsername())
+                                    && message.getReceiverUsername() == null) {
+                                message.setReceiverUsername(u.getUsername());
+                            }
+                        });
+                        if (message.getReceiverUsername() != null) break;
+                    }
+                }
+            });
+        }
+
         chatMessageRepository.save(message);
+
+        // Update room metadata used by inbox/sidebar ordering + preview text.
+        if (message.getChatRoomId() != null) {
+            chatRoomRepository.findById(message.getChatRoomId()).ifPresent(room -> {
+                room.setLastActivityAt(java.time.LocalDateTime.now());
+                room.setLastMessagePreview(buildPreviewText(message.getContent()));
+                chatRoomRepository.save(room);
+            });
+        }
+
         messagingTemplate.convertAndSend("/topic/room/" + message.getChatRoomId(), message);
+    }
+
+    private String buildPreviewText(String content) {
+        if (content == null) return "";
+        String oneLine = content.replaceAll("\\s+", " ").trim();
+        int max = 80;
+        if (oneLine.length() <= max) return oneLine;
+        return oneLine.substring(0, max - 1) + "…";
     }
 
     // ── VALIDATE USER API ──────────────────────────────────
