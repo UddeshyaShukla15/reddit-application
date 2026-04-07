@@ -23,11 +23,11 @@ public class UserController {
 
     private static final int PAGE_SIZE = 10;
 
-    final private UserRepository userRepository;
-    final private CloudinaryService cloudinaryService;
-    final private UserService userService;
-    final private PostService postService;
-    final private VoteRepository voteRepository;
+    private final UserRepository userRepository;
+    private final CloudinaryService cloudinaryService;
+    private final UserService userService;
+    private final PostService postService;
+    private final VoteRepository voteRepository;
 
     public UserController(UserService userService, UserRepository userRepository,
                           CloudinaryService cloudinaryService, PostService postService,

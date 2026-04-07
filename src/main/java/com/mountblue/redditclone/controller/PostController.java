@@ -25,21 +25,21 @@ class PostController {
 
     private static final int PAGE_SIZE = 10;
 
-    final private PostService postService;
-    final private UserRepository userRepository;
-    final private CommentService commentService;
-    final private CloudinaryService cloudinaryService;
+    private final PostService postService;
+    private final UserRepository userRepository;
+    private final CommentService commentService;
+    private final CloudinaryService cloudinaryService;
+    private final SubredditService subredditService;
 
     public PostController(PostService postService, UserRepository userRepository,
-                          CommentService commentService, CloudinaryService cloudinaryService) {
+                          CommentService commentService, CloudinaryService cloudinaryService, SubredditService subredditService) {
         this.postService = postService;
         this.userRepository = userRepository;
         this.commentService = commentService;
         this.cloudinaryService = cloudinaryService;
+        this.subredditService = subredditService;
     }
 
-    @Autowired
-    private SubredditService subredditService;
 
     // ── Page renders (return first page + metadata for JS) ──────────────────
 

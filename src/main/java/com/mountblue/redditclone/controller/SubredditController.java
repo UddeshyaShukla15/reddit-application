@@ -99,6 +99,28 @@ public class SubredditController {
         return "subreddit-view";
     }
 
+    @PostMapping("/r/{name}/edit-banner")
+    public String updateBanner(@PathVariable String name,
+                               @RequestParam("bannerFile") MultipartFile file,
+                               HttpSession session) {
+
+        User user = (User) session.getAttribute("loggedInUser");
+        subredditService.updateBanner(name, user.getId(), file);
+
+        return "redirect:/subreddits/r/" + name;
+    }
+
+    @PostMapping("/r/{name}/edit-logo")
+    public String updateLogo(@PathVariable String name,
+                             @RequestParam("logoFile") MultipartFile file,
+                             HttpSession session) {
+
+        User user = (User) session.getAttribute("loggedInUser");
+        subredditService.updateLogo(name, user.getId(), file);
+
+        return "redirect:/subreddits/r/" + name;
+    }
+
     // ── Infinite-scroll JSON endpoint for subreddit posts ────────────────────
 
     @GetMapping("/r/{name}/posts/page")

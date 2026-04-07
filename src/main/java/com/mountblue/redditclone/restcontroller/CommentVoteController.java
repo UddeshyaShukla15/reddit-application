@@ -17,8 +17,11 @@ import java.util.Map;
 @RequestMapping("/comments")
 public class CommentVoteController {
 
-    @Autowired
-    private CommentVoteService commentVoteService;
+    private final CommentVoteService commentVoteService;
+
+    public CommentVoteController(CommentVoteService commentVoteService){
+        this.commentVoteService = commentVoteService;
+    }
 
     @PostMapping("/vote")
     public ResponseEntity<Map<String, Object>> vote(

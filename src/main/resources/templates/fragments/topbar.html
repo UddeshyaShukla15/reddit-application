@@ -46,14 +46,12 @@
         <div class="topbar-nav">
             <a th:if="${session.userId == null}" th:href="@{/login}">Login</a>
             <a th:if="${session.userId != null}" th:href="@{/logout}">Logout</a>
-            <a th:if="${session.userId != null}" th:href="@{/notifications}"
-               style="position:relative; text-decoration:none; font-size:18px;">
+            <a th:if="${session.userId != null}" th:href="@{/notifications}" class="notification-icon" title="Notifications">
                 🔔
-                <span th:if="${unreadNotificationCount != null and unreadNotificationCount > 0}"
-                      th:text="${unreadNotificationCount}"
-                      style="position:absolute; top:-6px; right:-8px; background:red;
-                 color:white; border-radius:50%; font-size:10px; padding:1px 5px;">
-            </span>
+                <span class="notification-badge"
+                      th:if="${unreadNotificationCount != null and unreadNotificationCount > 0}"
+                      th:text="${unreadNotificationCount}">
+    </span>
             </a>
             <a th:if="${session.userId != null}"
                th:href="@{/chat}"

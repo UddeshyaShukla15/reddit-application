@@ -207,4 +207,28 @@ public class SubredditService {
                 )
                 .toList();
     }
+
+    @Transactional
+    public void updateBanner(String name, Long userId, MultipartFile file) {
+        Subreddit sub = subredditRepository.findByName(name).orElseThrow();
+
+        if (!sub.getCreatedBy().getId().equals(userId)) {
+            throw new RuntimeException("Not authorized");
+        }
+
+        String url = cloudinaryService.uploadFile(file);
+        sub.setBannerUrl(url);
+    }
+
+    @Transactional
+    public void updateLogo(String name, Long userId, MultipartFile file) {
+        Subreddit sub = subredditRepository.findByName(name).orElseThrow();
+
+        if (!sub.getCreatedBy().getId().equals(userId)) {
+            throw new RuntimeException("Not authorized");
+        }
+
+        String url = cloudinaryService.uploadFile(file);
+        sub.setLogoUrl(url);
+    }
 }
