@@ -13,7 +13,7 @@ import java.util.Map;
 @RestController
 public class UserRestController {
 
-    final private UserService userService;
+    private final UserService userService;
 
     public UserRestController(UserService userService) {
         this.userService = userService;

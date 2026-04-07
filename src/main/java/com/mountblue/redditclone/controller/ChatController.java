@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 import jakarta.servlet.http.HttpSession;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Controller
 public class ChatController {
@@ -94,6 +95,34 @@ public class ChatController {
         return "chat-room";
     }
 
+    // ── INCREMENTAL MESSAGES API (fallback/live sync) ──────
+    @GetMapping("/chat/room/{roomId}/messages")
+    @ResponseBody
+    public List<Map<String, Object>> getRoomMessages(@PathVariable Long roomId,
+                                                     @RequestParam(required = false, defaultValue = "0") Long afterId,
+                                                     HttpSession session) {
+        Long userId = (Long) session.getAttribute("userId");
+        if (userId == null) return List.of();
+
+        // Security: requester must be a member of the room
+        List<Long> memberIds = chatRoomMemberRepository.findUserIdsByRoomId(roomId);
+        if (!memberIds.contains(userId)) return List.of();
+
+        return chatMessageRepository.findByRoomId(roomId).stream()
+                .filter(m -> m.getId() != null && m.getId() > afterId)
+                .map(m -> {
+                    Map<String, Object> data = new HashMap<>();
+                    data.put("id", m.getId());
+                    data.put("senderUsername", m.getSenderUsername());
+                    data.put("content", m.getContent());
+                    data.put("chatRoomId", m.getChatRoomId());
+                    java.time.LocalDateTime ts = m.getSentAt() != null ? m.getSentAt() : m.getCreatedAt();
+                    data.put("sentAt", ts != null ? ts.toString() : null);
+                    return data;
+                })
+                .collect(Collectors.toList());
+    }
+
     // ── CREATE DIRECT CHAT ─────────────────────────────────
     @PostMapping("/chat/direct")
     public String startDirect(@RequestParam String username,
@@ -172,9 +201,54 @@ public class ChatController {
     // ── SEND MESSAGE (WebSocket) ───────────────────────────
     @MessageMapping("/chat.send")
     public void sendMessage(@Payload ChatMessage message) {
-        message.setSentAt(java.time.LocalDateTime.now());
+        if (message.getSentAt() == null) {
+            message.setSentAt(java.time.LocalDateTime.now());
+        }
+
+        // Ensure sender_id is filled (table column: sender_id).
+        if (message.getSenderId() == null && message.getSenderUsername() != null) {
+            userRepository.findByUsername(message.getSenderUsername())
+                    .ifPresent(u -> message.setSenderId(u.getId()));
+        }
+
+        // For DIRECT rooms, fill receiver_username if it's missing.
+        if (message.getReceiverUsername() == null && message.getChatRoomId() != null) {
+            chatRoomRepository.findById(message.getChatRoomId()).ifPresent(room -> {
+                if ("DIRECT".equals(room.getRoomType()) && message.getSenderUsername() != null) {
+                    List<Long> memberIds = chatRoomMemberRepository.findUserIdsByRoomId(room.getId());
+                    for (Long mid : memberIds) {
+                        userRepository.findById(mid).ifPresent(u -> {
+                            if (!u.getUsername().equals(message.getSenderUsername())
+                                    && message.getReceiverUsername() == null) {
+                                message.setReceiverUsername(u.getUsername());
+                            }
+                        });
+                        if (message.getReceiverUsername() != null) break;
+                    }
+                }
+            });
+        }
+
         chatMessageRepository.save(message);
+
+        // Update room metadata used by inbox/sidebar ordering + preview text.
+        if (message.getChatRoomId() != null) {
+            chatRoomRepository.findById(message.getChatRoomId()).ifPresent(room -> {
+                room.setLastActivityAt(java.time.LocalDateTime.now());
+                room.setLastMessagePreview(buildPreviewText(message.getContent()));
+                chatRoomRepository.save(room);
+            });
+        }
+
         messagingTemplate.convertAndSend("/topic/room/" + message.getChatRoomId(), message);
+    }
+
+    private String buildPreviewText(String content) {
+        if (content == null) return "";
+        String oneLine = content.replaceAll("\\s+", " ").trim();
+        int max = 80;
+        if (oneLine.length() <= max) return oneLine;
+        return oneLine.substring(0, max - 1) + "…";
     }
 
     // ── VALIDATE USER API ──────────────────────────────────
@@ -211,13 +285,32 @@ public class ChatController {
             if ("GROUP".equals(room.getRoomType())) {
                 names.put(room.getId(), room.getGroupName() != null ? room.getGroupName() : "Group");
             } else {
-                // DIRECT — extract other user's name from "user1||user2"
-                String displayName = "Direct Message";
+                // Try to get name from stored groupName field first
                 if (room.getGroupName() != null && room.getGroupName().contains("||")) {
                     String[] parts = room.getGroupName().split("\\|\\|");
-                    displayName = parts[0].equals(currentUsername) ? parts[1] : parts[0];
+                    String displayName = parts[0].equals(currentUsername) ? parts[1] : parts[0];
+                    names.put(room.getId(), displayName);
+                } else {
+                    // Fallback: look up members from DB and find the other person
+                    List<Long> memberIds = chatRoomMemberRepository.findUserIdsByRoomId(room.getId());
+                    String otherName = memberIds.stream()
+                            .filter(id -> {
+                                Optional<User> u = userRepository.findById(id);
+                                return u.isPresent() && !u.get().getUsername().equals(currentUsername);
+                            })
+                            .map(id -> userRepository.findById(id)
+                                    .map(User::getUsername)
+                                    .orElse("Unknown"))
+                            .findFirst()
+                            .orElse("Direct Message");
+                    names.put(room.getId(), otherName);
+
+                    // Also fix the room in DB so next time it uses the fast path
+                    if (!otherName.equals("Direct Message")) {
+                        room.setGroupName(currentUsername + "||" + otherName);
+                        chatRoomRepository.save(room);
+                    }
                 }
-                names.put(room.getId(), displayName);
             }
         }
         return names;

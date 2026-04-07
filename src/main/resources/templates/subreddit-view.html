@@ -9,7 +9,7 @@
     <link th:href="@{/css/subreddit-view.css}" rel="stylesheet">
 
 </head>
-<body>
+<body class="subreddit-page">
 
 <!-- TOPBAR -->
 <div th:replace="~{fragments/topbar :: topbar}"></div>
@@ -19,17 +19,30 @@
 
         <!-- COMMUNITY HEADER -->
         <div class="community-header">
-
             <div class="banner"
                  th:style="${subreddit.bannerUrl != null} ? 'background-image:url(' + ${subreddit.bannerUrl} + ')' : ''">
+
+                <!-- ✅ Edit Banner -->
+                <label th:if="${isOwner}" class="edit-icon banner-edit">
+                    ✏️
+                    <input type="file" name="bannerFile" hidden onchange="uploadBanner(this)">
+                </label>
+
             </div>
 
             <div class="header-inner">
                 <div class="header-left">
 
                     <div class="community-avatar"
-                         th:style="${subreddit.logoUrl != null} ? 'background-image:url(' + ${subreddit.logoUrl} + ')' : ''"
-                         th:text="${subreddit.logoUrl == null} ? ${#strings.substring(subreddit.name,0,1).toUpperCase()} : ''">
+                         th:style="${subreddit.logoUrl != null} ? 'background-image:url(' + ${subreddit.logoUrl} + ')' : ''">
+
+    <span th:if="${subreddit.logoUrl == null}"
+          th:text="${#strings.substring(subreddit.name,0,1).toUpperCase()}"></span>
+
+                        <label th:if="${isOwner}" class="edit-icon logo-edit">
+                            ✏️
+                            <input type="file" name="logoFile" hidden onchange="uploadLogo(this)">
+                        </label>
                     </div>
 
                     <div class="community-info">
@@ -62,6 +75,7 @@
                 </div>
 
                 <div class="posts-header">Posts</div>
+<div id="subreddit-post-list">
 
                 <!-- No posts -->
                 <div th:if="${#lists.isEmpty(posts)}" class="no-posts">
@@ -78,7 +92,7 @@
                             <button class="menu-btn" onclick="toggleMenu(event, this)">&#8942;</button>
                             <div class="dropdown-menu">
                                 <a th:href="@{/posts/edit/{id}(id=${post.id})}">Edit Post</a>
-                                <a th:href="@{/posts/delete/{id}(id=${post.id})}"
+                                <a th:href="@{/subreddits/delete/{id}(id=${post.id})}"
                                    class="danger"
                                    onclick="return confirm('Delete this post permanently?')">Delete Post</a>
                             </div>
@@ -184,12 +198,11 @@
                     </div>
                 </div>
                 <!-- /posts loop -->
+            </div><!-- /subreddit-post-list -->
+        </div><!-- /FEED -->
 
-            </div>
-            <!-- /FEED -->
-
-            <!-- SIDEBAR -->
-            <aside class="sidebar">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
 
                 <div class="sidebar-box">
                     <div class="sidebar-banner"></div>
@@ -360,7 +373,70 @@
             }
         </script>
 
+        <script>
+            function uploadBanner(input) {
+                const file = input.files[0];
+                if (!file) return;
+
+                const formData = new FormData();
+                formData.append("bannerFile", file);
+
+                fetch(window.location.pathname + "/edit-banner", {
+                    method: "POST",
+                    body: formData
+                }).then(() => location.reload());
+            }
+
+            function uploadLogo(input) {
+                const file = input.files[0];
+                if (!file) return;
+
+                const formData = new FormData();
+                formData.append("logoFile", file);
+
+                fetch(window.location.pathname + "/edit-logo", {
+                    method: "POST",
+                    body: formData
+                }).then(() => location.reload());
+            }
+        </script>
+
     </div><!-- /sidebar-content-area -->
 </div><!-- /page-with-sidebar -->
+
+<!-- ── Infinite scroll ── -->
+<div id="scroll-meta"
+     th:attr="data-has-more=${hasMore},data-total-count=${totalCount},data-sub-name=${subreddit.name}"
+     style="display:none"></div>
+<div id="scroll-spinner" style="display:none;justify-content:center;padding:1.5rem;">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2" style="animation:spin 1s linear infinite">
+        <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83
+                 M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+    </svg>
+</div>
+<div id="scroll-end" style="display:none;text-align:center;padding:1.2rem;color:#888;font-size:.88rem;"></div>
+<div id="scroll-sentinel" style="height:1px;margin-top:1rem;"></div>
+<style>@keyframes spin { to { transform: rotate(360deg); } }</style>
+<script src="/js/infinite-scroll.js"></script>
+<script th:inline="javascript">
+/*<![CDATA[*/
+const _meta       = document.getElementById('scroll-meta');
+const _hasMore    = _meta.dataset.hasMore === 'true';
+const _subName    = _meta.dataset.subName;
+const _sessionUid = /*[[${session.userId}]]*/ null;
+
+new InfiniteScroll({
+    containerId:   'subreddit-post-list',
+    sentinelId:    'scroll-sentinel',
+    apiUrl:        '/subreddits/r/' + _subName + '/posts/page',
+    extraParams:   '',
+    type:          'posts',
+    hasMore:       _hasMore,
+    sessionUserId: _sessionUid
+});
+/*]]>*/
+</script>
+
 </body>
 </html>

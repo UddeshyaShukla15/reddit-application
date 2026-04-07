@@ -54,6 +54,7 @@
         <div class="chat-messages" id="chatMessages">
             <div th:each="msg : ${messages}"
                  th:classappend="${msg.senderUsername == currentUser} ? ' mine' : ' theirs'"
+                 th:attr="data-message-id=${msg.id}"
                  class="message-bubble">
                 <small class="sender-name"
                        th:if="${room.roomType == 'GROUP' && msg.senderUsername != currentUser}"
@@ -112,6 +113,17 @@
     const roomId = /*[[${room.id}]]*/ 0;
 
     let stompClient = null;
+    const renderedMessageIds = new Set();
+    let lastMessageId = 0;
+
+    document.querySelectorAll('#chatMessages .message-bubble[data-message-id]').forEach(el => {
+        const id = Number(el.getAttribute('data-message-id'));
+        if (!Number.isNaN(id) && id > 0) {
+            renderedMessageIds.add(id);
+            if (id > lastMessageId) lastMessageId = id;
+        }
+    });
+
     const socket = new SockJS('/ws');
     stompClient = Stomp.over(socket);
     stompClient.debug = null;
@@ -140,10 +152,18 @@
     });
 
     function appendMessage(msg) {
+        const msgId = Number(msg.id);
+        if (!Number.isNaN(msgId) && msgId > 0) {
+            if (renderedMessageIds.has(msgId)) return;
+            renderedMessageIds.add(msgId);
+            if (msgId > lastMessageId) lastMessageId = msgId;
+        }
+
         const box = document.getElementById('chatMessages');
         const div = document.createElement('div');
         div.className = 'message-bubble ' + (msg.senderUsername === currentUser ? 'mine' : 'theirs');
-        const time = new Date().toTimeString().slice(0,5);
+        if (!Number.isNaN(msgId) && msgId > 0) div.setAttribute('data-message-id', String(msgId));
+        const time = msg.sentAt ? String(msg.sentAt).substring(11, 16) : new Date().toTimeString().slice(0,5);
         div.innerHTML = `<span>${escapeHtml(msg.content)}</span><small>${time}</small>`;
         box.appendChild(div);
         box.scrollTop = box.scrollHeight;
@@ -174,58 +194,69 @@
         box.scrollTop = box.scrollHeight;
     });
 
+    // Fallback live sync in case WebSocket is disconnected.
+    setInterval(() => {
+        fetch(`/chat/room/${roomId}/messages?afterId=${lastMessageId}`)
+            .then(res => res.ok ? res.json() : [])
+            .then(items => {
+                if (!Array.isArray(items)) return;
+                items.forEach(appendMessage);
+            })
+            .catch(() => {});
+    }, 2000);
+
     // ── EMOJI PICKER ───────────────────────────────────────
-const EMOJIS = {
-    smileys: ['😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😗','😚','😙','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤫','🤔','🤐','🤨','😐','😑','😶','😏','😒','🙄','😬','🤥','😌','😔','😪','😴','😷','🤒','🤕','🤢','🤮','🥵','🥶','😵','🤯','🤠','🥳','😎','🤓','😕','😟','🙁','☹️','😮','😯','😲','😳','🥺','😦','😧','😨','😰','😥','😢','😭','😱','😖','😣','😞','😓','😩','😫','🥱','😤','😡','😠','🤬','😈','👿'],
-    gestures: ['👋','🤚','🖐','✋','🖖','👌','🤌','🤏','✌️','🤞','🤟','🤘','🤙','👈','👉','👆','👇','☝️','👍','👎','✊','👊','🤛','🤜','👏','🙌','👐','🤲','🤝','🙏','✍️','💅','💪','🦾','🦵','🦶','👂','🦻','👃','👀','👅','👄'],
-    hearts: ['❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','❣️','💕','💞','💓','💗','💖','💘','💝','💟','♥️'],
-    animals: ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🙈','🙉','🙊','🐔','🐧','🐦','🐤','🦆','🦅','🦉','🦇','🐺','🐴','🦄','🐝','🦋','🐌','🐞','🐜','🐢','🐍','🦎','🐙','🦑','🐡','🐠','🐟','🐬','🐳','🐋','🦈','🐊','🐘','🦒','🦘','🐕','🐈','🐓','🦃','🦜','🐇','🦝','🦦','🦥','🐁','🐀','🦔'],
-    food: ['🍎','🍐','🍊','🍋','🍌','🍉','🍇','🍓','🫐','🍒','🍑','🥭','🍍','🥥','🥝','🍅','🍆','🥑','🥦','🥒','🌶','🧄','🥔','🍠','🥐','🍞','🥖','🧀','🥚','🍳','🥞','🧇','🥓','🥩','🍗','🍖','🌭','🍔','🍟','🍕','🥪','🌮','🌯','🥗','🍝','🍜','🍲','🍛','🍣','🍱','🥟','🍤','🍙','🍚','🧁','🍰','🎂','🍭','🍬','🍫','🍿','🍩','🍪','🧃','🥤','🧋','🍵','☕','🍺','🍻','🥂','🍷','🍸','🍹','🍾'],
-    activities: ['⚽','🏀','🏈','⚾','🎾','🏐','🏉','🎱','🏓','🏸','🥅','⛳','🎣','🤿','🎽','🎿','🛷','🎯','🎮','🎲','♟','🎭','🎨','🎤','🎧','🎼','🎹','🥁','🎷','🎺','🎸','🎻','🏆','🥇','🥈','🥉','🏅','🎖','🎗','🎫','🎟','🎪'],
-    travel: ['🚗','🚕','🚙','🚌','🏎','🚓','🚑','🚒','🚐','🛻','🚚','🚛','🚜','🛴','🚲','🛵','🏍','🚨','🚃','🚋','🚄','🚅','🚇','🚉','✈️','🛫','🛬','🛩','💺','🚀','🛸','🚁','⛵','🚤','🛳','🚢','⚓','🏔','⛰','🌋','🏕','🏖','🏙','🏛','🏟','🏠','🏡','🏢','🏥','🏦','🏨','🏪','🏫','🏬','🏭','🏯','🏰','💒','🗼','🗽','⛪','🕌','⛩','🕋','⛲','🌁','🌃','🌄','🌅','🌆','🌇','🌉','🎠','🎡','🎢'],
-    symbols: ['💯','🔔','🔕','🎵','🎶','💤','🔇','🔈','🔉','🔊','📢','📣','🔱','⚜️','🔰','♻️','✅','❎','🆗','🆙','🆒','🆕','🆓','🆘','❌','⭕','🛑','⛔','📛','🚫','✔️','🔃','💠','🔴','🟠','🟡','🟢','🔵','🟣','⚫','⚪','🟤','🔶','🔷','🔸','🔹','🔺','🔻','💢','♨️','🌀','💤','🔁','🔂','▶️','⏩','⏭','⏸','⏹','⏺']
-};
+    const EMOJIS = {
+        smileys: ['😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😗','😚','😙','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤫','🤔','🤐','🤨','😐','😑','😶','😏','😒','🙄','😬','🤥','😌','😔','😪','😴','😷','🤒','🤕','🤢','🤮','🥵','🥶','😵','🤯','🤠','🥳','😎','🤓','😕','😟','🙁','☹️','😮','😯','😲','😳','🥺','😦','😧','😨','😰','😥','😢','😭','😱','😖','😣','😞','😓','😩','😫','🥱','😤','😡','😠','🤬','😈','👿'],
+        gestures: ['👋','🤚','🖐','✋','🖖','👌','🤌','🤏','✌️','🤞','🤟','🤘','🤙','👈','👉','👆','👇','☝️','👍','👎','✊','👊','🤛','🤜','👏','🙌','👐','🤲','🤝','🙏','✍️','💅','💪','🦾','🦵','🦶','👂','🦻','👃','👀','👅','👄'],
+        hearts: ['❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','❣️','💕','💞','💓','💗','💖','💘','💝','💟','♥️'],
+        animals: ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🙈','🙉','🙊','🐔','🐧','🐦','🐤','🦆','🦅','🦉','🦇','🐺','🐴','🦄','🐝','🦋','🐌','🐞','🐜','🐢','🐍','🦎','🐙','🦑','🐡','🐠','🐟','🐬','🐳','🐋','🦈','🐊','🐘','🦒','🦘','🐕','🐈','🐓','🦃','🦜','🐇','🦝','🦦','🦥','🐁','🐀','🦔'],
+        food: ['🍎','🍐','🍊','🍋','🍌','🍉','🍇','🍓','🫐','🍒','🍑','🥭','🍍','🥥','🥝','🍅','🍆','🥑','🥦','🥒','🌶','🧄','🥔','🍠','🥐','🍞','🥖','🧀','🥚','🍳','🥞','🧇','🥓','🥩','🍗','🍖','🌭','🍔','🍟','🍕','🥪','🌮','🌯','🥗','🍝','🍜','🍲','🍛','🍣','🍱','🥟','🍤','🍙','🍚','🧁','🍰','🎂','🍭','🍬','🍫','🍿','🍩','🍪','🧃','🥤','🧋','🍵','☕','🍺','🍻','🥂','🍷','🍸','🍹','🍾'],
+        activities: ['⚽','🏀','🏈','⚾','🎾','🏐','🏉','🎱','🏓','🏸','🥅','⛳','🎣','🤿','🎽','🎿','🛷','🎯','🎮','🎲','♟','🎭','🎨','🎤','🎧','🎼','🎹','🥁','🎷','🎺','🎸','🎻','🏆','🥇','🥈','🥉','🏅','🎖','🎗','🎫','🎟','🎪'],
+        travel: ['🚗','🚕','🚙','🚌','🏎','🚓','🚑','🚒','🚐','🛻','🚚','🚛','🚜','🛴','🚲','🛵','🏍','🚨','🚃','🚋','🚄','🚅','🚇','🚉','✈️','🛫','🛬','🛩','💺','🚀','🛸','🚁','⛵','🚤','🛳','🚢','⚓','🏔','⛰','🌋','🏕','🏖','🏙','🏛','🏟','🏠','🏡','🏢','🏥','🏦','🏨','🏪','🏫','🏬','🏭','🏯','🏰','💒','🗼','🗽','⛪','🕌','⛩','🕋','⛲','🌁','🌃','🌄','🌅','🌆','🌇','🌉','🎠','🎡','🎢'],
+        symbols: ['💯','🔔','🔕','🎵','🎶','💤','🔇','🔈','🔉','🔊','📢','📣','🔱','⚜️','🔰','♻️','✅','❎','🆗','🆙','🆒','🆕','🆓','🆘','❌','⭕','🛑','⛔','📛','🚫','✔️','🔃','💠','🔴','🟠','🟡','🟢','🔵','🟣','⚫','⚪','🟤','🔶','🔷','🔸','🔹','🔺','🔻','💢','♨️','🌀','💤','🔁','🔂','▶️','⏩','⏭','⏸','⏹','⏺']
+    };
 
-let currentEmojiCategory = 'smileys';
+    let currentEmojiCategory = 'smileys';
 
-function showEmojiCategory(category, tabEl) {
-    currentEmojiCategory = category;
-    document.querySelectorAll('.emoji-tab').forEach(t => t.classList.remove('active'));
-    if (tabEl) tabEl.classList.add('active');
-    const grid = document.getElementById('emojiGrid');
-    grid.innerHTML = EMOJIS[category].map(e =>
-        `<button type="button" class="emoji-btn" onclick="insertEmoji('${e}')">${e}</button>`
-    ).join('');
-}
-
-function insertEmoji(emoji) {
-    const input = document.getElementById('messageInput');
-    const pos = input.selectionStart !== null ? input.selectionStart : input.value.length;
-    input.value = input.value.slice(0, pos) + emoji + input.value.slice(pos);
-    input.focus();
-    input.setSelectionRange(pos + emoji.length, pos + emoji.length);
-}
-
-function toggleEmojiPicker() {
-    const picker = document.getElementById('emojiPicker');
-    const isHidden = picker.style.display === 'none' || !picker.style.display;
-    if (isHidden) {
-        picker.style.display = 'block';
-        showEmojiCategory(currentEmojiCategory,
-            document.querySelector('.emoji-tab.active') || document.querySelector('.emoji-tab'));
-    } else {
-        picker.style.display = 'none';
+    function showEmojiCategory(category, tabEl) {
+        currentEmojiCategory = category;
+        document.querySelectorAll('.emoji-tab').forEach(t => t.classList.remove('active'));
+        if (tabEl) tabEl.classList.add('active');
+        const grid = document.getElementById('emojiGrid');
+        grid.innerHTML = EMOJIS[category].map(e =>
+            `<button type="button" class="emoji-btn" onclick="insertEmoji('${e}')">${e}</button>`
+        ).join('');
     }
-}
 
-// Close picker when clicking outside
-document.addEventListener('click', function(e) {
-    const picker = document.getElementById('emojiPicker');
-    const trigger = document.getElementById('emojiTriggerBtn');
-    if (picker && !picker.contains(e.target) && !trigger.contains(e.target)) {
-        picker.style.display = 'none';
+    function insertEmoji(emoji) {
+        const input = document.getElementById('messageInput');
+        const pos = input.selectionStart !== null ? input.selectionStart : input.value.length;
+        input.value = input.value.slice(0, pos) + emoji + input.value.slice(pos);
+        input.focus();
+        input.setSelectionRange(pos + emoji.length, pos + emoji.length);
     }
-});
+
+    function toggleEmojiPicker() {
+        const picker = document.getElementById('emojiPicker');
+        const isHidden = picker.style.display === 'none' || !picker.style.display;
+        if (isHidden) {
+            picker.style.display = 'block';
+            showEmojiCategory(currentEmojiCategory,
+                document.querySelector('.emoji-tab.active') || document.querySelector('.emoji-tab'));
+        } else {
+            picker.style.display = 'none';
+        }
+    }
+
+    // Close picker when clicking outside
+    document.addEventListener('click', function(e) {
+        const picker = document.getElementById('emojiPicker');
+        const trigger = document.getElementById('emojiTriggerBtn');
+        if (picker && !picker.contains(e.target) && !trigger.contains(e.target)) {
+            picker.style.display = 'none';
+        }
+    });
 </script>
 </body>
 </html>

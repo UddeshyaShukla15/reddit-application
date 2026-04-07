@@ -8,6 +8,7 @@
   <link th:href="@{/css/topbar.css}" rel="stylesheet">
   <link th:href="@{/css/sidebar.css}" rel="stylesheet">
   <link th:href="@{/css/search-results.css}" rel="stylesheet">
+<script src="/js/infinite-scroll.js"></script>
 </head>
 <body>
 
@@ -63,6 +64,7 @@
       </div>
 
       <!-- ── POSTS TAB ── -->
+<div id="search-posts-list">
       <div th:if="${type == 'posts'}">
         <div class="search-empty" th:if="${posts == null or #lists.isEmpty(posts)}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -94,7 +96,9 @@
         </div>
       </div>
 
-      <!-- ── COMMUNITIES TAB ── -->
+      </div><!-- /search-posts-list -->
+<!-- ── COMMUNITIES TAB ── -->
+<div id="search-communities-list">
       <div th:if="${type == 'communities'}">
         <div class="search-empty" th:if="${communities == null or #lists.isEmpty(communities)}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -128,7 +132,9 @@
         </a>
       </div>
 
-      <!-- ── COMMENTS TAB ── -->
+      </div><!-- /search-communities-list -->
+<!-- ── COMMENTS TAB ── -->
+<div id="search-comments-list">
       <div th:if="${type == 'comments'}">
         <div class="search-empty" th:if="${comments == null or #lists.isEmpty(comments)}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -164,7 +170,9 @@
         </div>
       </div>
 
-      <!-- ── PEOPLE TAB ── -->
+      </div><!-- /search-comments-list -->
+<!-- ── PEOPLE TAB ── -->
+<div id="search-people-list">
       <div th:if="${type == 'people'}">
         <div class="search-empty" th:if="${people == null or #lists.isEmpty(people)}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -198,6 +206,8 @@
 
     </div>
 
+</div><!-- /search-people-list -->
+
     <script th:inline="javascript">
       /*<![CDATA[*/
       const searchQuery = /*[[${q}]]*/ '';
@@ -213,6 +223,67 @@
       }
       /*]]>*/
     </script>
+
+
+<!-- ── Infinite scroll for search ── -->
+<div id="scroll-meta"
+     th:attr="data-has-more=${hasMore},
+              data-total-count=${totalCount},
+              data-type=${type},
+              data-scope=${searchScope},
+              data-q=${q},
+              data-username=${scopeUsername},
+              data-subreddit-name=${scopeSubredditName}"
+     style="display:none"></div>
+<div id="scroll-spinner" style="display:none;justify-content:center;padding:1.5rem;">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2" style="animation:spin 1s linear infinite">
+        <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83
+                 M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+    </svg>
+</div>
+<div id="scroll-end" style="display:none;text-align:center;padding:1.2rem;color:#888;font-size:.88rem;"></div>
+<div id="scroll-sentinel" style="height:1px;margin-top:1rem;"></div>
+<style>@keyframes spin { to { transform: rotate(360deg); } }</style>
+<script th:inline="javascript">
+/*<![CDATA[*/
+(function() {
+    const _m         = document.getElementById('scroll-meta');
+    const _hasMore   = _m.dataset.hasMore === 'true';
+    const _type      = _m.dataset.type    || 'posts';
+    const _scope     = _m.dataset.scope   || 'global';
+    const _q         = _m.dataset.q       || '';
+    const _username  = _m.dataset.username || '';
+    const _subName   = _m.dataset.subredditName || '';
+    const _sessionUid = /*[[${session.userId}]]*/ null;
+    const _searchQuery = /*[[${q}]]*/ '';
+
+    // Map tab type to InfiniteScroll type string and container id
+    const typeMap = {
+        posts:       { is: 'search-posts',        cid: 'search-posts-list' },
+        comments:    { is: 'search-comments',      cid: 'search-comments-list' },
+        communities: { is: 'search-communities',   cid: 'search-communities-list' },
+        people:      { is: 'search-people',        cid: 'search-people-list' }
+    };
+    const cfg = typeMap[_type] || typeMap.posts;
+
+    let extraParams = `&type=${_type}&scope=${_scope}&q=${encodeURIComponent(_q)}`;
+    if (_username)  extraParams += `&username=${encodeURIComponent(_username)}`;
+    if (_subName)   extraParams += `&subredditName=${encodeURIComponent(_subName)}`;
+
+    new InfiniteScroll({
+        containerId:   cfg.cid,
+        sentinelId:    'scroll-sentinel',
+        apiUrl:        '/api/search',
+        extraParams:   extraParams,
+        type:          cfg.is,
+        hasMore:       _hasMore,
+        sessionUserId: _sessionUid,
+        searchQuery:   _searchQuery
+    });
+})();
+/*]]>*/
+</script>
   </div><!-- /sidebar-content-area -->
 </div><!-- /page-with-sidebar -->
 </body>

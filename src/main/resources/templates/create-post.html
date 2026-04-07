@@ -197,29 +197,23 @@
 
             function syncContentBeforeSubmit() {
                 const editor = document.getElementById('contentEditor');
-
-                // Remove all delete buttons before saving to DB
                 editor.querySelectorAll('.inline-media-wrap button').forEach(btn => btn.remove());
                 editor.querySelectorAll('button').forEach(btn => btn.remove());
+                document.getElementById('contentHidden').value = editor.innerHTML;
 
                 if (activePanel === 'text') {
-                    document.getElementById('contentHidden').value = editor.innerHTML;
                     document.getElementById('linkUrlInput').value = '';
                     const dt = new DataTransfer();
                     document.getElementById('mediaFileInput').files = dt.files;
-
                 } else if (activePanel === 'media') {
-                    document.getElementById('contentHidden').value = '';
                     document.getElementById('linkUrlInput').value = '';
-
+                    syncFileInputToServer();
                 } else if (activePanel === 'link') {
-                    document.getElementById('contentHidden').value = '';
                     const dt = new DataTransfer();
                     document.getElementById('mediaFileInput').files = dt.files;
                 }
             }
-            // Store content per tab
-            const tabContent = { text: '', media: '', link: '' };
+
             let activePanel = 'text';
 
             const mediaFilesData = [];
@@ -238,9 +232,6 @@
 
             document.querySelectorAll('.tab').forEach(tab => {
                 tab.addEventListener('click', () => {
-                    // Save current tab's content before switching
-                    tabContent[activePanel] = document.getElementById('contentEditor').innerHTML;
-
                     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
                     document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
 
@@ -248,16 +239,15 @@
                     const panelId = 'panel-' + tab.getAttribute('data-panel');
                     document.getElementById(panelId).classList.add('active');
 
-                    // Switch active panel and restore its saved content
+                    // Switch active panel (shared editor content across all tabs)
                     activePanel = tab.getAttribute('data-panel');
-                    document.getElementById('contentEditor').innerHTML = tabContent[activePanel];
 
                     const typeMap = { 'text': 'TEXT', 'media': 'IMAGE', 'link': 'LINK' };
                     document.getElementById('postTypeHidden').value = typeMap[activePanel];
 
-const hideMedia = activePanel === 'media' || activePanel === 'link';
-document.getElementById('inlineImgBtn').style.display = hideMedia ? 'none' : '';
-document.getElementById('inlineVidBtn').style.display = hideMedia ? 'none' : '';
+                    const hideMedia = activePanel === 'media' || activePanel === 'link';
+                    document.getElementById('inlineImgBtn').style.display = hideMedia ? 'none' : '';
+                    document.getElementById('inlineVidBtn').style.display = hideMedia ? 'none' : '';
 
                     updatePostBtn();
                 });
@@ -352,29 +342,6 @@ document.getElementById('inlineVidBtn').style.display = hideMedia ? 'none' : '';
                 if (!valid) return;
                 syncContentBeforeSubmit();
                 document.getElementById('postForm').submit();
-            }
-
-            function syncContentBeforeSubmit() {
-                if (activePanel === 'text') {
-                    // Text tab — sync editor content, clear link and media
-                    document.getElementById('contentHidden').value =
-                        document.getElementById('contentEditor').innerHTML;
-                    document.getElementById('linkUrlInput').value = '';
-                    const dt = new DataTransfer();
-                    document.getElementById('mediaFileInput').files = dt.files;
-
-                } else if (activePanel === 'media') {
-                    // Media tab — clear text content and link URL
-                    // mediaFileInput already has files via syncFileInputToServer()
-                    document.getElementById('contentHidden').value = '';
-                    document.getElementById('linkUrlInput').value = '';
-
-                } else if (activePanel === 'link') {
-                    // Link tab — clear text content and media files
-                    document.getElementById('contentHidden').value = '';
-                    const dt = new DataTransfer();
-                    document.getElementById('mediaFileInput').files = dt.files;
-                }
             }
 
             <!--    rich text formatting-->
