@@ -19,17 +19,30 @@
 
         <!-- COMMUNITY HEADER -->
         <div class="community-header">
-
             <div class="banner"
                  th:style="${subreddit.bannerUrl != null} ? 'background-image:url(' + ${subreddit.bannerUrl} + ')' : ''">
+
+                <!-- ✅ Edit Banner -->
+                <label th:if="${isOwner}" class="edit-icon banner-edit">
+                    ✏️
+                    <input type="file" name="bannerFile" hidden onchange="uploadBanner(this)">
+                </label>
+
             </div>
 
             <div class="header-inner">
                 <div class="header-left">
 
                     <div class="community-avatar"
-                         th:style="${subreddit.logoUrl != null} ? 'background-image:url(' + ${subreddit.logoUrl} + ')' : ''"
-                         th:text="${subreddit.logoUrl == null} ? ${#strings.substring(subreddit.name,0,1).toUpperCase()} : ''">
+                         th:style="${subreddit.logoUrl != null} ? 'background-image:url(' + ${subreddit.logoUrl} + ')' : ''">
+
+    <span th:if="${subreddit.logoUrl == null}"
+          th:text="${#strings.substring(subreddit.name,0,1).toUpperCase()}"></span>
+
+                        <label th:if="${isOwner}" class="edit-icon logo-edit">
+                            ✏️
+                            <input type="file" name="logoFile" hidden onchange="uploadLogo(this)">
+                        </label>
                     </div>
 
                     <div class="community-info">
@@ -357,6 +370,34 @@
                 if (dotsEl) {
                     dotsEl.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === idx));
                 }
+            }
+        </script>
+
+        <script>
+            function uploadBanner(input) {
+                const file = input.files[0];
+                if (!file) return;
+
+                const formData = new FormData();
+                formData.append("bannerFile", file);
+
+                fetch(window.location.pathname + "/edit-banner", {
+                    method: "POST",
+                    body: formData
+                }).then(() => location.reload());
+            }
+
+            function uploadLogo(input) {
+                const file = input.files[0];
+                if (!file) return;
+
+                const formData = new FormData();
+                formData.append("logoFile", file);
+
+                fetch(window.location.pathname + "/edit-logo", {
+                    method: "POST",
+                    body: formData
+                }).then(() => location.reload());
             }
         </script>
 
