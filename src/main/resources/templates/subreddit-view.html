@@ -92,7 +92,7 @@
                             <button class="menu-btn" onclick="toggleMenu(event, this)">&#8942;</button>
                             <div class="dropdown-menu">
                                 <a th:href="@{/posts/edit/{id}(id=${post.id})}">Edit Post</a>
-                                <a th:href="@{/posts/delete/{id}(id=${post.id})}"
+                                <a th:href="@{/subreddits/delete/{id}(id=${post.id})}"
                                    class="danger"
                                    onclick="return confirm('Delete this post permanently?')">Delete Post</a>
                             </div>

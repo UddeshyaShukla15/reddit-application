@@ -10,6 +10,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.*;
 
@@ -242,5 +243,23 @@ public class SubredditController {
         int from = pageNum * PAGE_SIZE;
         if (from >= list.size()) return List.of();
         return list.subList(from, Math.min(from + PAGE_SIZE, list.size()));
+    }
+
+    @GetMapping("/delete/{id}")
+    public String deletePostSubreddit(@PathVariable Long id, HttpSession session, RedirectAttributes ra) {
+        Post post = postService.getPostById(id);
+        String subredditName = post.getSubreddit().getName();
+        Long sessionUserId = (Long) session.getAttribute("userId");
+
+        // Block non-authors from deleting directly via URL
+        if (sessionUserId == null  || post.getUser() == null ||
+        !sessionUserId.equals(post.getUser().getId())) {
+            ra.addFlashAttribute("errorMessage",
+                    "You are not authorized to delete this post.");
+            return "redirect:/subreddits/r/" + subredditName;
+        }
+
+        postService.deletePost(id);
+        return "redirect:/subreddits/r/"  +  subredditName;
     }
 }
