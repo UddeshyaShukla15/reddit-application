@@ -39,6 +39,11 @@ public class UserController {
         this.voteRepository = voteRepository;
     }
 
+//    @GetMapping("/login")
+//    public String loginPage() {
+//        return "login";
+//    }
+
     @GetMapping("/login")
     public String loginPage(@RequestParam(required = false) String error, Model model) {
         if (error != null) model.addAttribute("error", "Invalid username/email or password");
@@ -54,12 +59,17 @@ public class UserController {
             session.setAttribute("userId", user.getId());
             session.setAttribute("loggedInUser", user);
             session.setAttribute("username", user.getUsername());
+            System.out.println("DB password:" + user.getPassword());
             return "redirect:/";
+
         } catch (Exception e) {
+            System.out.println("ERROR: " + e.getMessage());
             model.addAttribute("error", "Invalid credentials");
+//            e.printStackTrace();
             return "/login";
         }
     }
+
 
     @GetMapping("/register")
     public String registerPage() { return "register"; }
@@ -150,7 +160,7 @@ public class UserController {
             m.put("authorUsername", post.getUser() != null ? post.getUser().getUsername() : null);
             m.put("authorId", post.getUser() != null ? post.getUser().getId() : null);
             m.put("commentCount", post.getComments() != null ? post.getComments().size() : 0);
-            
+
             // Set userVote for profile tabs (especially upvoted/downvoted)
             if (viewer != null) {
                 m.put("userVote", voteRepository.findByUserAndPost(viewer, post).map(Vote::getValue).orElse(0));
@@ -188,6 +198,7 @@ public class UserController {
         return "edit-profile";
     }
 
+
     @PostMapping("/profile/update")
     public String updateProfile(@RequestParam String bio, @RequestParam String profileImageUrl,
                                 HttpSession session) {
@@ -195,6 +206,20 @@ public class UserController {
         userService.updateProfile(userId, bio, profileImageUrl);
         return "redirect:/u/" + session.getAttribute("username");
     }
+
+//    @PostMapping("/profile/update")
+//    public String updateProfile(
+//            @RequestParam String bio,
+//            @RequestParam String profileImageUrl,
+//            HttpSession session) {
+//
+//        Long userId = (Long) session.getAttribute("userId");
+//
+//        userService.updateProfile(userId, bio, profileImageUrl);
+//
+//        String username = (String) session.getAttribute("username");
+//        return "redirect:/u/" + username;
+//    }
 
     @PostMapping("/profile/update-avatar")
     public String updateAvatar(@RequestParam("file") MultipartFile file, HttpSession session, RedirectAttributes ra) {
@@ -292,5 +317,23 @@ public class UserController {
         int from = pageNum * PAGE_SIZE;
         if (from >= list.size()) return List.of();
         return list.subList(from, Math.min(from + PAGE_SIZE, list.size()));
+    }
+
+    @GetMapping("/user/delete/{id}")
+    public String deletePostUsers(@PathVariable Long id, HttpSession session, RedirectAttributes ra) {
+        Post post = postService.getPostById(id);
+        Long sessionUserId = (Long) session.getAttribute("userId");
+
+        // Block non-authors from deleting directly via URL
+        if (sessionUserId == null || post.getUser() == null
+                || !sessionUserId.equals(post.getUser().getId())) {
+            ra.addFlashAttribute("errorMessage",
+                    "You are not authorized to delete this post.");
+            return "redirect:/posts/" + id;
+        }
+
+        postService.deletePost(id);
+        String username = (String) session.getAttribute("username");
+        return "redirect:/u/" + username;
     }
 }

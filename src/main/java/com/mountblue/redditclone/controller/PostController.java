@@ -210,7 +210,8 @@ class PostController {
     }
 
     @GetMapping("/posts/delete/{id}")
-    public String deletePost(@PathVariable Long id, HttpSession session, RedirectAttributes ra) {
+    public String deletePost(@PathVariable Long id, HttpSession session, RedirectAttributes ra,
+                             @RequestParam(value = "from", defaultValue = "home") String from) {
         Post post = postService.getPostById(id);
         Long sessionUserId = (Long) session.getAttribute("userId");
         if (sessionUserId == null || post.getUser() == null || !sessionUserId.equals(post.getUser().getId())) {
@@ -218,6 +219,9 @@ class PostController {
             return "redirect:/posts/" + id;
         }
         postService.deletePost(id);
+        if ("popular".equals(from)) {
+            return "redirect:/popular";
+        }
         return "redirect:/";
     }
 
