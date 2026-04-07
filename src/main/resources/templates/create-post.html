@@ -30,7 +30,6 @@
                   method="post"
                   enctype="multipart/form-data">
 
-                <!-- COMMUNITY SELECT -->
                 <div class="community-select" id="communitySelect">
 
                     <!-- Collapsed trigger button (default state) -->
@@ -192,6 +191,21 @@
                 </div>
             </form>
         </div>
+
+        <!-- Auto-select community if coming from a subreddit page -->
+        <script th:if="${selectedSubredditName != null}" th:inline="javascript">
+            /*<![CDATA[*/
+            document.addEventListener('DOMContentLoaded', function () {
+                const targetName = /*[[${selectedSubredditName}]]*/ '';
+                const items = document.querySelectorAll('#csItems .cs-item');
+                items.forEach(function (item) {
+                    if (item.getAttribute('data-name') === targetName) {
+                        selectCommunity(item);
+                    }
+                });
+            });
+            /*]]>*/
+        </script>
 
         <script>
 
