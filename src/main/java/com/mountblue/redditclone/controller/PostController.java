@@ -209,19 +209,24 @@ class PostController {
     }
 
     @GetMapping("/posts/delete/{id}")
-    public String deletePost(@PathVariable Long id, HttpSession session, RedirectAttributes ra) {
+    public String deletePost(@PathVariable Long id,
+                             @RequestParam(value = "source", required = false) String source,
+                             HttpSession session, RedirectAttributes ra) {
         Post post = postService.getPostById(id);
         Long sessionUserId = (Long) session.getAttribute("userId");
 
-        // Block non-authors from deleting directly via URL
         if (sessionUserId == null || post.getUser() == null
                 || !sessionUserId.equals(post.getUser().getId())) {
-            ra.addFlashAttribute("errorMessage",
-                    "You are not authorized to delete this post.");
+            ra.addFlashAttribute("errorMessage", "You are not authorized to delete this post.");
             return "redirect:/posts/" + id;
         }
 
+        String username = post.getUser().getUsername();
         postService.deletePost(id);
+
+        if ("profile".equals(source)) {
+            return "redirect:/u/" + username;
+        }
         return "redirect:/";
     }
 

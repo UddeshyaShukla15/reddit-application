@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 import jakarta.servlet.http.HttpSession;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Controller
 public class ChatController {
@@ -92,6 +93,33 @@ public class ChatController {
         model.addAttribute("roomNames", roomNames);
 
         return "chat-room";
+    }
+
+    // ── INCREMENTAL MESSAGES API (fallback/live sync) ──────
+    @GetMapping("/chat/room/{roomId}/messages")
+    @ResponseBody
+    public List<Map<String, Object>> getRoomMessages(@PathVariable Long roomId,
+                                                     @RequestParam(required = false, defaultValue = "0") Long afterId,
+                                                     HttpSession session) {
+        Long userId = (Long) session.getAttribute("userId");
+        if (userId == null) return List.of();
+
+        // Security: requester must be a member of the room
+        List<Long> memberIds = chatRoomMemberRepository.findUserIdsByRoomId(roomId);
+        if (!memberIds.contains(userId)) return List.of();
+
+        return chatMessageRepository.findByRoomId(roomId).stream()
+                .filter(m -> m.getId() != null && m.getId() > afterId)
+                .map(m -> {
+                    Map<String, Object> data = new HashMap<>();
+                    data.put("id", m.getId());
+                    data.put("senderUsername", m.getSenderUsername());
+                    data.put("content", m.getContent());
+                    data.put("chatRoomId", m.getChatRoomId());
+                    data.put("sentAt", m.getSentAt() != null ? m.getSentAt().toString() : null);
+                    return data;
+                })
+                .collect(Collectors.toList());
     }
 
     // ── CREATE DIRECT CHAT ─────────────────────────────────
@@ -211,13 +239,32 @@ public class ChatController {
             if ("GROUP".equals(room.getRoomType())) {
                 names.put(room.getId(), room.getGroupName() != null ? room.getGroupName() : "Group");
             } else {
-                // DIRECT — extract other user's name from "user1||user2"
-                String displayName = "Direct Message";
+                // Try to get name from stored groupName field first
                 if (room.getGroupName() != null && room.getGroupName().contains("||")) {
                     String[] parts = room.getGroupName().split("\\|\\|");
-                    displayName = parts[0].equals(currentUsername) ? parts[1] : parts[0];
+                    String displayName = parts[0].equals(currentUsername) ? parts[1] : parts[0];
+                    names.put(room.getId(), displayName);
+                } else {
+                    // Fallback: look up members from DB and find the other person
+                    List<Long> memberIds = chatRoomMemberRepository.findUserIdsByRoomId(room.getId());
+                    String otherName = memberIds.stream()
+                            .filter(id -> {
+                                Optional<User> u = userRepository.findById(id);
+                                return u.isPresent() && !u.get().getUsername().equals(currentUsername);
+                            })
+                            .map(id -> userRepository.findById(id)
+                                    .map(User::getUsername)
+                                    .orElse("Unknown"))
+                            .findFirst()
+                            .orElse("Direct Message");
+                    names.put(room.getId(), otherName);
+
+                    // Also fix the room in DB so next time it uses the fast path
+                    if (!otherName.equals("Direct Message")) {
+                        room.setGroupName(currentUsername + "||" + otherName);
+                        chatRoomRepository.save(room);
+                    }
                 }
-                names.put(room.getId(), displayName);
             }
         }
         return names;
