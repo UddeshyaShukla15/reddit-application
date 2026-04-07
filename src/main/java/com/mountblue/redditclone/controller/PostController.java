@@ -167,11 +167,14 @@ class PostController {
     }
 
     @GetMapping("/posts/create")
-    public String showCreateForm(Model model, HttpSession session) {
+    public String showCreateForm(Model model, HttpSession session,
+                                 @RequestParam(required = false) String subredditName) {
         String email = (String) session.getAttribute("userEmail");
-        User user = userRepository.findByEmail(email).orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
         model.addAttribute("post", new Post());
         model.addAttribute("subreddits", subredditService.getAllowedSubreddits(user));
+        model.addAttribute("selectedSubredditName", subredditName); // pass it to view
         return "create-post";
     }
 
