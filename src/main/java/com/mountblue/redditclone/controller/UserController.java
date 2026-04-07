@@ -254,4 +254,22 @@ public class UserController {
         }
         return "redirect:/u/" + session.getAttribute("username");
     }
+
+    @GetMapping("/user/delete/{id}")
+    public String deletePostUsers(@PathVariable Long id, HttpSession session, RedirectAttributes ra) {
+        Post post = postService.getPostById(id);
+        Long sessionUserId = (Long) session.getAttribute("userId");
+
+        // Block non-authors from deleting directly via URL
+        if (sessionUserId == null || post.getUser() == null
+                || !sessionUserId.equals(post.getUser().getId())) {
+            ra.addFlashAttribute("errorMessage",
+                    "You are not authorized to delete this post.");
+            return "redirect:/posts/" + id;
+        }
+
+        postService.deletePost(id);
+        String username = (String) session.getAttribute("username");
+        return "redirect:/u/" + username;
+    }
 }
