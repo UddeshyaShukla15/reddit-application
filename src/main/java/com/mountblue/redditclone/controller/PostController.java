@@ -219,6 +219,9 @@ class PostController {
         if ("popular".equals(from)) {
             return "redirect:/popular";
         }
+        if("news".equals(from)){
+            return "redirect:/news";
+        }
         return "redirect:/";
     }
 
