@@ -30,7 +30,6 @@
                   method="post"
                   enctype="multipart/form-data">
 
-                <!-- COMMUNITY SELECT -->
                 <div class="community-select" id="communitySelect">
 
                     <!-- Collapsed trigger button (default state) -->
@@ -171,7 +170,6 @@
                         <button type="button" class="tb-btn" onclick="const url=prompt('Enter URL'); if(url) fmt('createLink', url)" title="Link">🔗</button>
 
                         <button type="button" class="tb-btn" id="inlineImgBtn" onclick="document.getElementById('inlineImgInput').click()" title="Image">🖼️</button>
-                        <button type="button" class="tb-btn" id="inlineVidBtn" onclick="document.getElementById('inlineVidInput').click()" title="Video">🎥</button>
 
                         <div style="border-left: 1px solid #EDEFF1; height: 18px;"></div>
 
@@ -192,6 +190,21 @@
                 </div>
             </form>
         </div>
+
+        <!-- Auto-select community if coming from a subreddit page -->
+        <script th:if="${selectedSubredditName != null}" th:inline="javascript">
+            /*<![CDATA[*/
+            document.addEventListener('DOMContentLoaded', function () {
+                const targetName = /*[[${selectedSubredditName}]]*/ '';
+                const items = document.querySelectorAll('#csItems .cs-item');
+                items.forEach(function (item) {
+                    if (item.getAttribute('data-name') === targetName) {
+                        selectCommunity(item);
+                    }
+                });
+            });
+            /*]]>*/
+        </script>
 
         <script>
 
@@ -245,9 +258,9 @@
                     const typeMap = { 'text': 'TEXT', 'media': 'IMAGE', 'link': 'LINK' };
                     document.getElementById('postTypeHidden').value = typeMap[activePanel];
 
-const hideMedia = activePanel === 'media' || activePanel === 'link';
-document.getElementById('inlineImgBtn').style.display = hideMedia ? 'none' : '';
-document.getElementById('inlineVidBtn').style.display = hideMedia ? 'none' : '';
+                    const hideMedia = activePanel === 'media' || activePanel === 'link';
+                    document.getElementById('inlineImgBtn').style.display = hideMedia ? 'none' : '';
+                    document.getElementById('inlineVidBtn').style.display = hideMedia ? 'none' : '';
 
                     updatePostBtn();
                 });

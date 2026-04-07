@@ -15,11 +15,11 @@ import java.util.Optional;
 public class UserService {
 
 
-    final private BCryptPasswordEncoder passwordEncoder;
+    private final BCryptPasswordEncoder passwordEncoder;
 
-    final private UserRepository userRepository;
+    private final UserRepository userRepository;
 
-    final private CommentVoteRepository commentVoteRepository;
+    private final CommentVoteRepository commentVoteRepository;
 
     public UserService(UserRepository userRepository, CommentVoteRepository commentVoteRepository,
                        BCryptPasswordEncoder passwordEncoder) {

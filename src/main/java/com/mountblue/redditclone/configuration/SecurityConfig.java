@@ -53,6 +53,9 @@ public class SecurityConfig {
                                 "/popular",
                                 "/news",
                                 "/ping",
+                                "/api/posts/feed",
+                                "/api/profile/*/posts",
+                                "/api/search",
                                 "/"
                         ).permitAll()
                         .anyRequest().authenticated()

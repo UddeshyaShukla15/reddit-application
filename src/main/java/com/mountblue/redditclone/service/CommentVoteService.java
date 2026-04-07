@@ -19,14 +19,17 @@ import java.util.Optional;
 @Service
 public class CommentVoteService {
 
-    @Autowired
-    private CommentVoteRepository commentVoteRepository;
+    private final CommentVoteRepository commentVoteRepository;
 
-    @Autowired
-    private CommentRepository commentRepository;
+    private final CommentRepository commentRepository;
+    
+    private final UserRepository userRepository;
 
-    @Autowired
-    private UserRepository userRepository;
+    public CommentVoteService(CommentVoteRepository commentVoteRepository, CommentRepository commentRepository, UserRepository userRepository){
+        this.commentVoteRepository = commentVoteRepository;
+        this.commentRepository = commentRepository;
+        this.userRepository = userRepository;
+    }
 
     @Transactional
     public Map<String, Object> vote(Long commentId, Long userId, int newValue) {

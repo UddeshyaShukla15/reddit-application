@@ -20,13 +20,13 @@ import java.util.Optional;
 @Service
 public class PostService {
 
-    final private PostRepository postRepository;
+    private final PostRepository postRepository;
 
-    final private CloudinaryService cloudinaryService;
+    private final CloudinaryService cloudinaryService;
 
-    final private UserRepository userRepository;
+    private final UserRepository userRepository;
 
-    final private SubredditRepository subredditRepository;
+    private final SubredditRepository subredditRepository;
 
     public PostService(PostRepository postRepository, CloudinaryService cloudinaryService,
                        UserRepository userRepository, SubredditRepository subredditRepository) {

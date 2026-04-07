@@ -16,11 +16,11 @@ import java.util.Optional;
 @Service
 public class VoteService {
 
-    final private VoteRepository voteRepository;
+    private final VoteRepository voteRepository;
 
-    final private PostRepository postRepository;
+    private final PostRepository postRepository;
 
-    final private UserRepository userRepository;
+    private final UserRepository userRepository;
 
     public VoteService(VoteRepository voteRepository, PostRepository postRepository, UserRepository userRepository) {
         this.voteRepository = voteRepository;

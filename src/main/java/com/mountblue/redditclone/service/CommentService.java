@@ -16,11 +16,11 @@ import java.util.List;
 @Service
 public class CommentService {
 
-    final private CommentRepository commentRepository;
+    private final CommentRepository commentRepository;
 
-    final private PostRepository postRepository;
+    private final PostRepository postRepository;
 
-    final private UserRepository userRepository;
+    private final UserRepository userRepository;
 
     public CommentService(CommentRepository commentRepository, PostRepository postRepository, UserRepository userRepository) {
         this.commentRepository = commentRepository;

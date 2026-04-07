@@ -2,34 +2,41 @@ package com.mountblue.redditclone.controller;
 
 import com.mountblue.redditclone.entity.Post;
 import com.mountblue.redditclone.entity.User;
+import com.mountblue.redditclone.entity.Vote;
 import com.mountblue.redditclone.repository.UserRepository;
+import com.mountblue.redditclone.repository.VoteRepository;
 import com.mountblue.redditclone.service.CloudinaryService;
 import com.mountblue.redditclone.service.PostService;
 import com.mountblue.redditclone.service.UserService;
 import jakarta.servlet.http.HttpSession;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.List;
+import java.util.*;
 
 @Controller
 public class UserController {
 
-    final private UserRepository userRepository;
-    final private CloudinaryService cloudinaryService;
-    final private UserService userService;
-    final private PostService postService;
+    private static final int PAGE_SIZE = 10;
+
+    private final UserRepository userRepository;
+    private final CloudinaryService cloudinaryService;
+    private final UserService userService;
+    private final PostService postService;
+    private final VoteRepository voteRepository;
 
     public UserController(UserService userService, UserRepository userRepository,
-                          CloudinaryService cloudinaryService, PostService postService) {
+                          CloudinaryService cloudinaryService, PostService postService,
+                          VoteRepository voteRepository) {
         this.userService = userService;
         this.userRepository = userRepository;
         this.cloudinaryService = cloudinaryService;
         this.postService = postService;
+        this.voteRepository = voteRepository;
     }
 
 //    @GetMapping("/login")
@@ -39,27 +46,16 @@ public class UserController {
 
     @GetMapping("/login")
     public String loginPage(@RequestParam(required = false) String error, Model model) {
-        if (error != null) {
-            model.addAttribute("error", "Invalid username/email or password");
-        }
+        if (error != null) model.addAttribute("error", "Invalid username/email or password");
         return "login";
     }
 
     @PostMapping("/loginUser")
-    public String login(
-            @RequestParam String emailOrUsername,
-            @RequestParam String password,
-            HttpSession session,
-            Model model) {
-
+    public String login(@RequestParam String emailOrUsername, @RequestParam String password,
+                        HttpSession session, Model model) {
         try {
             User user = userService.loginUser(emailOrUsername, password);
-            if(user != null){
-                session.setAttribute("userEmail",user.getEmail());
-            }
-
-            System.out.println(session.getAttribute("userEmail"));
-
+            if (user != null) session.setAttribute("userEmail", user.getEmail());
             session.setAttribute("userId", user.getId());
             session.setAttribute("loggedInUser", user);
             session.setAttribute("username", user.getUsername());
@@ -76,17 +72,11 @@ public class UserController {
 
 
     @GetMapping("/register")
-    public String registerPage() {
-        return "register";
-    }
+    public String registerPage() { return "register"; }
 
     @PostMapping("/register")
-    public String registerUser(
-            @RequestParam String username,
-            @RequestParam String email,
-            @RequestParam String password,
-            Model model) {
-
+    public String registerUser(@RequestParam String username, @RequestParam String email,
+                               @RequestParam String password, Model model) {
         try {
             userService.registerUser(username, email, password);
             return "redirect:/login";
@@ -102,87 +92,103 @@ public class UserController {
         return "redirect:/";
     }
 
+    // ── Profile page renders ──────────────────────────────────────────────────
+
     @GetMapping("/u/{username}")
     public String getUserProfile(@PathVariable String username, Model model, HttpSession session) {
-        return getUserProfileWithTab(username, "overview", model, session);
+        return renderProfile(username, "overview", model, session);
     }
 
     @GetMapping("/u/{username}/posts")
     public String getUserProfilePosts(@PathVariable String username, Model model, HttpSession session) {
-        return getUserProfileWithTab(username, "posts", model, session);
+        return renderProfile(username, "posts", model, session);
     }
 
     @GetMapping("/u/{username}/upvoted")
     public String getUserProfileUpvoted(@PathVariable String username, Model model, HttpSession session) {
         User currentUser = (User) session.getAttribute("loggedInUser");
         User profileUser = userRepository.findByUsername(username).orElse(null);
-        if (currentUser == null || profileUser == null || !currentUser.getId().equals(profileUser.getId())) {
+        if (currentUser == null || profileUser == null || !currentUser.getId().equals(profileUser.getId()))
             return "redirect:/u/" + username;
-        }
-        return getUserProfileWithTab(username, "upvoted", model, session);
+        return renderProfile(username, "upvoted", model, session);
     }
 
     @GetMapping("/u/{username}/downvoted")
     public String getUserProfileDownvoted(@PathVariable String username, Model model, HttpSession session) {
         User currentUser = (User) session.getAttribute("loggedInUser");
         User profileUser = userRepository.findByUsername(username).orElse(null);
-        if (currentUser == null || profileUser == null || !currentUser.getId().equals(profileUser.getId())) {
+        if (currentUser == null || profileUser == null || !currentUser.getId().equals(profileUser.getId()))
             return "redirect:/u/" + username;
-        }
-        return getUserProfileWithTab(username, "downvoted", model, session);
+        return renderProfile(username, "downvoted", model, session);
     }
 
-    private String getUserProfileWithTab(String username, String activeTab, Model model, HttpSession session) {
-        User user = userRepository.findByUsername(username).orElse(null);
-        if (user == null) {
-            return "redirect:/";
-        }
+    // ── Infinite-scroll JSON endpoint for profile tabs ────────────────────────
 
-        User currentUser = (User) session.getAttribute("loggedInUser");
-        boolean isOwnProfile = currentUser != null && currentUser.getId().equals(user.getId());
-        boolean isFollowing  = currentUser != null && userService.isFollowing(currentUser.getId(), user.getId());
+    /**
+     * Returns a JSON page of posts for the profile tabs.
+     * tab: overview | posts | upvoted | downvoted
+     */
+    @GetMapping("/api/profile/{username}/posts")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> getProfilePosts(
+            @PathVariable String username,
+            @RequestParam(defaultValue = "overview") String tab,
+            @RequestParam(defaultValue = "0") int page,
+            HttpSession session) {
 
-        int postKarma    = userService.calculatePostKarma(user.getId());
-        int commentKarma = userService.calculateCommentKarma(user.getId());
+        User profileUser = userRepository.findByUsername(username).orElse(null);
+        if (profileUser == null)
+            return ResponseEntity.notFound().build();
 
-        List<Post> filteredPosts =
-                postService.getPostsForProfile(user, currentUser);
+        User viewer = (User) session.getAttribute("loggedInUser");
+        List<Post> allPosts = getTabPosts(profileUser, viewer, tab);
 
-        model.addAttribute("user", user);
-        model.addAttribute("posts", filteredPosts);
-        model.addAttribute("activeTab",      activeTab);
-        model.addAttribute("isOwnProfile",   isOwnProfile);
-        model.addAttribute("isFollowing",    isFollowing);
-        model.addAttribute("followersCount", userService.getFollowersCount(user.getId()));
-        model.addAttribute("followingCount", userService.getFollowingCount(user.getId()));
-        model.addAttribute("postKarma",      postKarma);
-        model.addAttribute("commentKarma",   commentKarma);
-        model.addAttribute("totalKarma",     postKarma + commentKarma);
-        model.addAttribute("sessionUserId", user.getId());
-        // search scope for topbar
-        model.addAttribute("searchScope",       "user");
-        model.addAttribute("scopeLabel",         "u/" + username);
-        model.addAttribute("scopeUsername",      username);
-        model.addAttribute("scopeSubredditName", null);
+        List<Post> sliced = slice(allPosts, page);
+        boolean hasMore = (page + 1) * PAGE_SIZE < allPosts.size();
 
-        return "profile";
+        List<Map<String, Object>> items = sliced.stream().map(post -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", post.getId());
+            m.put("title", post.getTitle());
+            m.put("content", post.getContent());
+            m.put("postType", post.getPostType() != null ? post.getPostType().name() : null);
+            m.put("linkURL", post.getLinkURL());
+            m.put("upvoteCount", post.getUpvoteCount());
+            m.put("downvoteCount", post.getDownvoteCount());
+            m.put("createdAt", post.getCreatedAt() != null ? post.getCreatedAt().toString() : null);
+            m.put("subredditName", post.getSubreddit() != null ? post.getSubreddit().getName() : null);
+            m.put("authorUsername", post.getUser() != null ? post.getUser().getUsername() : null);
+            m.put("authorId", post.getUser() != null ? post.getUser().getId() : null);
+            m.put("commentCount", post.getComments() != null ? post.getComments().size() : 0);
+
+            // Set userVote for profile tabs (especially upvoted/downvoted)
+            if (viewer != null) {
+                m.put("userVote", voteRepository.findByUserAndPost(viewer, post).map(Vote::getValue).orElse(0));
+            } else {
+                m.put("userVote", 0);
+            }
+
+            List<Map<String, String>> media = post.getMediaList() != null
+                    ? post.getMediaList().stream().map(md -> {
+                        Map<String, String> mm = new HashMap<>();
+                        mm.put("url", md.getUrl());
+                        mm.put("type", md.getType() != null ? md.getType().name() : "IMAGE");
+                        return mm;
+                    }).toList()
+                    : List.of();
+            m.put("media", media);
+            return m;
+        }).toList();
+
+        return ResponseEntity.ok(Map.of(
+                "posts", items,
+                "hasMore", hasMore,
+                "page", page,
+                "totalCount", allPosts.size()
+        ));
     }
 
-
-//    @GetMapping("/profile/edit")
-//    public String editProfile(HttpSession session, Model model) {
-//
-//        Long userId = (Long) session.getAttribute("userId");
-//
-//        if (userId == null) {
-//            return "redirect:/login";
-//        }
-//
-//        User user = userService.getUserById(userId);
-//
-//        model.addAttribute("user", user);
-//        return "edit-profile";
-//    }
+    // ── Profile edit ──────────────────────────────────────────────────────────
 
     @GetMapping("/profile/edit")
     public String editProfile(HttpSession session, Model model) {
@@ -194,8 +200,7 @@ public class UserController {
 
 
     @PostMapping("/profile/update")
-    public String updateProfile(@RequestParam String bio,
-                                @RequestParam String profileImageUrl,
+    public String updateProfile(@RequestParam String bio, @RequestParam String profileImageUrl,
                                 HttpSession session) {
         Long userId = (Long) session.getAttribute("userId");
         userService.updateProfile(userId, bio, profileImageUrl);
@@ -220,12 +225,9 @@ public class UserController {
     public String updateAvatar(@RequestParam("file") MultipartFile file, HttpSession session, RedirectAttributes ra) {
         try {
             String email = (String) session.getAttribute("userEmail");
-            User user = userRepository.findByEmail(email)
-                    .orElseThrow(() -> new RuntimeException("User not found"));
-
+            User user = userRepository.findByEmail(email).orElseThrow(() -> new RuntimeException("User not found"));
             if (!file.isEmpty()) {
-                String imageUrl = cloudinaryService.uploadFile(file);
-                user.setProfileImageUrl(imageUrl);
+                user.setProfileImageUrl(cloudinaryService.uploadFile(file));
                 userRepository.save(user);
                 ra.addFlashAttribute("successMessage", "Avatar updated!");
             }
@@ -236,17 +238,12 @@ public class UserController {
     }
 
     @PostMapping("/profile/update-banner")
-    public String updateBanner(@RequestParam("file") MultipartFile file,
-                               HttpSession session,
-                               RedirectAttributes ra) {
+    public String updateBanner(@RequestParam("file") MultipartFile file, HttpSession session, RedirectAttributes ra) {
         try {
             String email = (String) session.getAttribute("userEmail");
-            User user = userRepository.findByEmail(email)
-                    .orElseThrow(() -> new RuntimeException("User not found"));
-
+            User user = userRepository.findByEmail(email).orElseThrow(() -> new RuntimeException("User not found"));
             if (!file.isEmpty()) {
-                String imageUrl = cloudinaryService.uploadFile(file);
-                user.setBannerImageUrl(imageUrl);
+                user.setBannerImageUrl(cloudinaryService.uploadFile(file));
                 userRepository.save(user);
                 ra.addFlashAttribute("successMessage", "Banner updated!");
             }
@@ -254,5 +251,89 @@ public class UserController {
             ra.addFlashAttribute("errorMessage", "Failed to upload banner: " + e.getMessage());
         }
         return "redirect:/u/" + session.getAttribute("username");
+    }
+
+    // ── Private helpers ───────────────────────────────────────────────────────
+
+    private String renderProfile(String username, String activeTab, Model model, HttpSession session) {
+        User user = userRepository.findByUsername(username).orElse(null);
+        if (user == null) return "redirect:/";
+
+        User currentUser = (User) session.getAttribute("loggedInUser");
+        boolean isOwnProfile = currentUser != null && currentUser.getId().equals(user.getId());
+        boolean isFollowing = currentUser != null && userService.isFollowing(currentUser.getId(), user.getId());
+
+        int postKarma = userService.calculatePostKarma(user.getId());
+        int commentKarma = userService.calculateCommentKarma(user.getId());
+
+        List<Post> allPosts = getTabPosts(user, currentUser, activeTab);
+        List<Post> firstPage = slice(allPosts, 0);
+        boolean hasMore = allPosts.size() > PAGE_SIZE;
+
+        model.addAttribute("user", user);
+        model.addAttribute("posts", firstPage);
+        model.addAttribute("hasMore", hasMore);
+        model.addAttribute("totalCount", allPosts.size());
+        model.addAttribute("activeTab", activeTab);
+        model.addAttribute("isOwnProfile", isOwnProfile);
+        model.addAttribute("isFollowing", isFollowing);
+        model.addAttribute("followersCount", userService.getFollowersCount(user.getId()));
+        model.addAttribute("followingCount", userService.getFollowingCount(user.getId()));
+        model.addAttribute("postKarma", postKarma);
+        model.addAttribute("commentKarma", commentKarma);
+        model.addAttribute("totalKarma", postKarma + commentKarma);
+        model.addAttribute("sessionUserId", user.getId());
+        model.addAttribute("searchScope", "user");
+        model.addAttribute("scopeLabel", "u/" + username);
+        model.addAttribute("scopeUsername", username);
+        model.addAttribute("scopeSubredditName", null);
+
+        return "profile";
+    }
+
+    private List<Post> getTabPosts(User profileUser, User viewer, String tab) {
+        return switch (tab) {
+            case "upvoted" -> {
+                if (viewer == null || !viewer.getId().equals(profileUser.getId())) yield List.of();
+                yield voteRepository.findByUserOrderByIdDesc(profileUser).stream()
+                        .filter(v -> v.getValue() == 1)
+                        .map(Vote::getPost)
+                        .filter(Objects::nonNull)
+                        .toList();
+            }
+            case "downvoted" -> {
+                if (viewer == null || !viewer.getId().equals(profileUser.getId())) yield List.of();
+                yield voteRepository.findByUserOrderByIdDesc(profileUser).stream()
+                        .filter(v -> v.getValue() == -1)
+                        .map(Vote::getPost)
+                        .filter(Objects::nonNull)
+                        .toList();
+            }
+            default -> postService.getPostsForProfile(profileUser, viewer);
+        };
+    }
+
+    private <T> List<T> slice(List<T> list, int pageNum) {
+        int from = pageNum * PAGE_SIZE;
+        if (from >= list.size()) return List.of();
+        return list.subList(from, Math.min(from + PAGE_SIZE, list.size()));
+    }
+
+    @GetMapping("/user/delete/{id}")
+    public String deletePostUsers(@PathVariable Long id, HttpSession session, RedirectAttributes ra) {
+        Post post = postService.getPostById(id);
+        Long sessionUserId = (Long) session.getAttribute("userId");
+
+        // Block non-authors from deleting directly via URL
+        if (sessionUserId == null || post.getUser() == null
+                || !sessionUserId.equals(post.getUser().getId())) {
+            ra.addFlashAttribute("errorMessage",
+                    "You are not authorized to delete this post.");
+            return "redirect:/posts/" + id;
+        }
+
+        postService.deletePost(id);
+        String username = (String) session.getAttribute("username");
+        return "redirect:/u/" + username;
     }
 }

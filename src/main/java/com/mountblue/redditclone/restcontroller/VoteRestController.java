@@ -11,7 +11,7 @@ import java.util.Map;
 @RestController
 public class VoteRestController {
 
-    final private VoteService voteService;
+    private final VoteService voteService;
 
     public VoteRestController(VoteService voteService) {
         this.voteService = voteService;
