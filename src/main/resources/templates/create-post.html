@@ -245,9 +245,9 @@
                     const typeMap = { 'text': 'TEXT', 'media': 'IMAGE', 'link': 'LINK' };
                     document.getElementById('postTypeHidden').value = typeMap[activePanel];
 
-const hideMedia = activePanel === 'media' || activePanel === 'link';
-document.getElementById('inlineImgBtn').style.display = hideMedia ? 'none' : '';
-document.getElementById('inlineVidBtn').style.display = hideMedia ? 'none' : '';
+                    const hideMedia = activePanel === 'media' || activePanel === 'link';
+                    document.getElementById('inlineImgBtn').style.display = hideMedia ? 'none' : '';
+                    document.getElementById('inlineVidBtn').style.display = hideMedia ? 'none' : '';
 
                     updatePostBtn();
                 });
