@@ -321,7 +321,7 @@
                 fetch("/vote", {
                     method: "POST",
                     headers: { "Content-Type": "application/x-www-form-urlencoded",
-                                "X-XSRF-TOKEN": getCsrfToken()},
+                                "X-CSRF-TOKEN": getCsrfToken()},
                     body: `postId=${postId}&value=${value}`
                 })
                     .then(res => {
@@ -387,7 +387,7 @@
 
                 fetch(window.location.pathname + "/edit-banner", {
                     method: "POST",
-                    headers: { "X-XSRF-TOKEN": getCsrfToken() },
+                    headers: { "X-CSRF-TOKEN": getCsrfToken() },
                     body: formData
                 }).then(() => location.reload());
             }
@@ -401,7 +401,7 @@
 
                 fetch(window.location.pathname + "/edit-logo", {
                     method: "POST",
-                    headers: { "X-XSRF-TOKEN": getCsrfToken() },
+                    headers: { "X-CSRF-TOKEN": getCsrfToken() },
                     body: formData
                 }).then(() => location.reload());
             }

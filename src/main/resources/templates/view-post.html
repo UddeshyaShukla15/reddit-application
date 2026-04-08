@@ -217,7 +217,7 @@
                 fetch("/vote", {
                     method: "POST",
                     headers: { "Content-Type": "application/x-www-form-urlencoded",
-                                "X-XSRF-TOKEN": getCsrfToken()
+                                "X-CSRF-TOKEN": getCsrfToken()
                     },
                     body: `postId=${postId}&value=${value}`
                 })
@@ -260,7 +260,7 @@
 
                 fetch('/comments/vote', {
                     method: 'POST',
-                    headers: { "X-XSRF-TOKEN": getCsrfToken() },
+                    headers: { "X-CSRF-TOKEN": getCsrfToken() },
                     body: params
                 })
                     .then(response => response.json())
