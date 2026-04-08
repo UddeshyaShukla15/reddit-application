@@ -5,6 +5,7 @@ import com.mountblue.redditclone.service.CategoryService;
 import com.mountblue.redditclone.service.PostService;
 import com.mountblue.redditclone.service.SubredditService;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -17,8 +18,6 @@ import java.util.*;
 @Controller
 @RequestMapping("/subreddits")
 public class SubredditController {
-
-    private static final int PAGE_SIZE = 10;
 
     final private SubredditService subredditService;
     final private PostService postService;
@@ -81,14 +80,17 @@ public class SubredditController {
         }
 
         boolean canView = subreddit.getVisibility() == Subreddit.Visibility.PUBLIC || isMember || isOwner;
-        List<Post> allPosts = canView ? postService.getPostsBySubreddit(subreddit.getId()) : List.of();
 
         if (!canView) model.addAttribute("isPrivate", true);
 
+        Page<Post> postsPage = canView
+                ? postService.getPostsBySubredditPage(subreddit.getId(), 0)
+                : Page.empty();
+
         model.addAttribute("subreddit", subreddit);
-        model.addAttribute("posts", slice(allPosts, 0));
-        model.addAttribute("hasMore", allPosts.size() > PAGE_SIZE);
-        model.addAttribute("totalCount", allPosts.size());
+        model.addAttribute("posts", postsPage.getContent());
+        model.addAttribute("hasMore", postsPage.hasNext());
+        model.addAttribute("totalCount", postsPage.getTotalElements());
         model.addAttribute("isMember", isMember);
         model.addAttribute("isOwner", isOwner);
         model.addAttribute("hasPendingRequest", hasPendingRequest);
@@ -141,11 +143,9 @@ public class SubredditController {
 
         if (!canView) return ResponseEntity.ok(Map.of("posts", List.of(), "hasMore", false));
 
-        List<Post> allPosts = postService.getPostsBySubreddit(subreddit.getId());
-        List<Post> sliced = slice(allPosts, page);
-        boolean hasMore = (page + 1) * PAGE_SIZE < allPosts.size();
+        Page<Post> postsPage = postService.getPostsBySubredditPage(subreddit.getId(), page);
 
-        List<Map<String, Object>> items = sliced.stream().map(post -> {
+        List<Map<String, Object>> items = postsPage.getContent().stream().map(post -> {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", post.getId());
             m.put("title", post.getTitle());
@@ -170,8 +170,8 @@ public class SubredditController {
             return m;
         }).toList();
 
-        return ResponseEntity.ok(Map.of("posts", items, "hasMore", hasMore, "page", page,
-                "totalCount", allPosts.size()));
+        return ResponseEntity.ok(Map.of("posts", items, "hasMore", postsPage.hasNext(), "page", page,
+                "totalCount", postsPage.getTotalElements()));
     }
 
     // ── Remaining subreddit actions (unchanged) ───────────────────────────────
@@ -237,12 +237,6 @@ public class SubredditController {
         Subreddit subreddit = subredditService.getSubredditByName(name).orElseThrow();
         subredditService.removeMember(subreddit.getId(), userId, owner.getId());
         return "redirect:/subreddits/r/" + name + "/requests";
-    }
-
-    private <T> List<T> slice(List<T> list, int pageNum) {
-        int from = pageNum * PAGE_SIZE;
-        if (from >= list.size()) return List.of();
-        return list.subList(from, Math.min(from + PAGE_SIZE, list.size()));
     }
 
     @GetMapping("/delete/{id}")

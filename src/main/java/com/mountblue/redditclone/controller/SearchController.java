@@ -8,7 +8,10 @@ import com.mountblue.redditclone.repository.CommentRepository;
 import com.mountblue.redditclone.repository.PostRepository;
 import com.mountblue.redditclone.repository.SubredditRepository;
 import com.mountblue.redditclone.repository.UserRepository;
+import com.mountblue.redditclone.service.PostService;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -18,8 +21,6 @@ import java.util.*;
 
 @Controller
 public class SearchController {
-
-    private static final int PAGE_SIZE = 10;
 
     private final PostRepository postRepository;
     private final SubredditRepository subredditRepository;
@@ -106,37 +107,24 @@ public class SearchController {
         }
 
         User viewer = (User) session.getAttribute("loggedInUser");
+        PageRequest pageable = PageRequest.of(page, PostService.PAGE_SIZE);
 
         return switch (type) {
             case "communities" -> {
-                List<Subreddit> all = subredditRepository.searchByNameOrDescription(q);
-                yield ResponseEntity.ok(buildSubredditPage(all, page));
+                Page<Subreddit> result = subredditRepository.searchByNameOrDescriptionPaged(q, pageable);
+                yield ResponseEntity.ok(buildSubredditPage(result));
             }
             case "comments" -> {
-                List<Comment> all = "user".equals(scope) && username != null
-                        ? commentRepository.searchByUser(username, q)
-                        : "subreddit".equals(scope) && subredditName != null
-                        ? commentRepository.searchBySubreddit(subredditName, q)
-                        : commentRepository.searchGlobal(q);
-                List<Comment> filtered = all.stream()
-                        .filter(c -> isVisible(c.getPost().getSubreddit(), viewer))
-                        .toList();
-                yield ResponseEntity.ok(buildCommentPage(filtered, page));
+                Page<Comment> result = resolveCommentSearch(scope, username, subredditName, q, viewer, pageable);
+                yield ResponseEntity.ok(buildCommentPage(result));
             }
             case "people" -> {
-                List<User> all = userRepository.searchByUsername(q);
-                yield ResponseEntity.ok(buildPeoplePage(all, page));
+                Page<User> result = userRepository.searchByUsernamePaged(q, pageable);
+                yield ResponseEntity.ok(buildPeoplePage(result));
             }
             default -> { // posts
-                List<Post> all = "user".equals(scope) && username != null
-                        ? postRepository.searchByUser(username, q)
-                        : "subreddit".equals(scope) && subredditName != null
-                        ? postRepository.searchBySubreddit(subredditName, q)
-                        : postRepository.searchGlobal(q);
-                List<Post> filtered = all.stream()
-                        .filter(p -> isVisible(p.getSubreddit(), viewer))
-                        .toList();
-                yield ResponseEntity.ok(buildPostPage(filtered, page));
+                Page<Post> result = resolvePostSearch(scope, username, subredditName, q, viewer, pageable);
+                yield ResponseEntity.ok(buildPostPage(result));
             }
         };
     }
@@ -162,63 +150,73 @@ public class SearchController {
         }
 
         User viewer = (User) session.getAttribute("loggedInUser");
+        PageRequest pageable = PageRequest.of(0, PostService.PAGE_SIZE);
 
         switch (type) {
             case "communities" -> {
-                List<Subreddit> all = subredditRepository.searchByNameOrDescription(q);
-                model.addAttribute("communities", slice(all, 0));
-                model.addAttribute("hasMore", all.size() > PAGE_SIZE);
-                model.addAttribute("totalCount", all.size());
+                Page<Subreddit> result = subredditRepository.searchByNameOrDescriptionPaged(q, pageable);
+                model.addAttribute("communities", result.getContent());
+                model.addAttribute("hasMore", result.hasNext());
+                model.addAttribute("totalCount", result.getTotalElements());
             }
             case "comments" -> {
-                List<Comment> all = username != null
-                        ? commentRepository.searchByUser(username, q)
-                        : subredditName != null
-                        ? commentRepository.searchBySubreddit(subredditName, q)
-                        : commentRepository.searchGlobal(q);
-                List<Comment> filtered = all.stream().filter(c -> isVisible(c.getPost().getSubreddit(), viewer)).toList();
-                model.addAttribute("comments", slice(filtered, 0));
-                model.addAttribute("hasMore", filtered.size() > PAGE_SIZE);
-                model.addAttribute("totalCount", filtered.size());
+                String scope = username != null ? "user" : subredditName != null ? "subreddit" : "global";
+                Page<Comment> result = resolveCommentSearch(scope, username, subredditName, q, viewer, pageable);
+                model.addAttribute("comments", result.getContent());
+                model.addAttribute("hasMore", result.hasNext());
+                model.addAttribute("totalCount", result.getTotalElements());
             }
             case "people" -> {
-                List<User> all = userRepository.searchByUsername(q);
-                model.addAttribute("people", slice(all, 0));
-                model.addAttribute("hasMore", all.size() > PAGE_SIZE);
-                model.addAttribute("totalCount", all.size());
+                Page<User> result = userRepository.searchByUsernamePaged(q, pageable);
+                model.addAttribute("people", result.getContent());
+                model.addAttribute("hasMore", result.hasNext());
+                model.addAttribute("totalCount", result.getTotalElements());
             }
             default -> {
-                List<Post> all = username != null
-                        ? postRepository.searchByUser(username, q)
-                        : subredditName != null
-                        ? postRepository.searchBySubreddit(subredditName, q)
-                        : postRepository.searchGlobal(q);
-                List<Post> filtered = all.stream().filter(p -> isVisible(p.getSubreddit(), viewer)).toList();
-                model.addAttribute("posts", slice(filtered, 0));
-                model.addAttribute("hasMore", filtered.size() > PAGE_SIZE);
-                model.addAttribute("totalCount", filtered.size());
+                Page<Post> result = resolvePostSearch(
+                        username != null ? "user" : subredditName != null ? "subreddit" : "global",
+                        username, subredditName, q, viewer, pageable);
+                model.addAttribute("posts", result.getContent());
+                model.addAttribute("hasMore", result.hasNext());
+                model.addAttribute("totalCount", result.getTotalElements());
             }
         }
     }
 
-    private boolean isVisible(Subreddit sub, User viewer) {
-        if (sub.getVisibility() == Subreddit.Visibility.PUBLIC) return true;
-        if (viewer == null) return false;
-        if (sub.getCreatedBy().equals(viewer)) return true;
-        return subredditRepository.isMember(sub.getId(), viewer.getId());
+    private Page<Post> resolvePostSearch(String scope, String username, String subredditName,
+                                         String q, User viewer, PageRequest pageable) {
+        if ("user".equals(scope) && username != null) {
+            return viewer != null
+                    ? postRepository.searchByUserForViewer(username, q, viewer.getId(), pageable)
+                    : postRepository.searchByUserPublic(username, q, pageable);
+        }
+        if ("subreddit".equals(scope) && subredditName != null) {
+            return postRepository.searchBySubredditPaged(subredditName, q, pageable);
+        }
+        return viewer != null
+                ? postRepository.searchGlobalForViewer(q, viewer.getId(), pageable)
+                : postRepository.searchGlobalPublic(q, pageable);
     }
 
-    private <T> List<T> slice(List<T> list, int pageNum) {
-        int from = pageNum * PAGE_SIZE;
-        if (from >= list.size()) return List.of();
-        return list.subList(from, Math.min(from + PAGE_SIZE, list.size()));
+    private Page<Comment> resolveCommentSearch(String scope, String username, String subredditName,
+                                               String q, User viewer, PageRequest pageable) {
+        if ("user".equals(scope) && username != null) {
+            return viewer != null
+                    ? commentRepository.searchByUserForViewer(username, q, viewer.getId(), pageable)
+                    : commentRepository.searchByUserPublic(username, q, pageable);
+        }
+        if ("subreddit".equals(scope) && subredditName != null) {
+            return commentRepository.searchBySubredditPaged(subredditName, q, pageable);
+        }
+        return viewer != null
+                ? commentRepository.searchGlobalForViewer(q, viewer.getId(), pageable)
+                : commentRepository.searchGlobalPublic(q, pageable);
     }
 
     // ── JSON serialisers ──────────────────────────────────────────────────────
 
-    private Map<String, Object> buildPostPage(List<Post> all, int pageNum) {
-        List<Post> sliced = slice(all, pageNum);
-        List<Map<String, Object>> items = sliced.stream().map(p -> {
+    private Map<String, Object> buildPostPage(Page<Post> result) {
+        List<Map<String, Object>> items = result.getContent().stream().map(p -> {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", p.getId());
             m.put("title", p.getTitle());
@@ -230,12 +228,12 @@ public class SearchController {
             m.put("commentCount", p.getComments() != null ? p.getComments().size() : 0);
             return m;
         }).toList();
-        return Map.of("items", items, "hasMore", (pageNum + 1) * PAGE_SIZE < all.size(), "page", pageNum);
+        return Map.of("items", items, "hasMore", result.hasNext(), "page", result.getNumber(),
+                "totalCount", result.getTotalElements());
     }
 
-    private Map<String, Object> buildCommentPage(List<Comment> all, int pageNum) {
-        List<Comment> sliced = slice(all, pageNum);
-        List<Map<String, Object>> items = sliced.stream().map(c -> {
+    private Map<String, Object> buildCommentPage(Page<Comment> result) {
+        List<Map<String, Object>> items = result.getContent().stream().map(c -> {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", c.getId());
             m.put("text", c.getText());
@@ -246,12 +244,12 @@ public class SearchController {
             m.put("createdAt", c.getCreatedAt() != null ? c.getCreatedAt().toString() : null);
             return m;
         }).toList();
-        return Map.of("items", items, "hasMore", (pageNum + 1) * PAGE_SIZE < all.size(), "page", pageNum);
+        return Map.of("items", items, "hasMore", result.hasNext(), "page", result.getNumber(),
+                "totalCount", result.getTotalElements());
     }
 
-    private Map<String, Object> buildSubredditPage(List<Subreddit> all, int pageNum) {
-        List<Subreddit> sliced = slice(all, pageNum);
-        List<Map<String, Object>> items = sliced.stream().map(s -> {
+    private Map<String, Object> buildSubredditPage(Page<Subreddit> result) {
+        List<Map<String, Object>> items = result.getContent().stream().map(s -> {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("name", s.getName());
             m.put("description", s.getDescription());
@@ -259,18 +257,19 @@ public class SearchController {
             m.put("memberCount", s.getMembers().size());
             return m;
         }).toList();
-        return Map.of("items", items, "hasMore", (pageNum + 1) * PAGE_SIZE < all.size(), "page", pageNum);
+        return Map.of("items", items, "hasMore", result.hasNext(), "page", result.getNumber(),
+                "totalCount", result.getTotalElements());
     }
 
-    private Map<String, Object> buildPeoplePage(List<User> all, int pageNum) {
-        List<User> sliced = slice(all, pageNum);
-        List<Map<String, Object>> items = sliced.stream().map(u -> {
+    private Map<String, Object> buildPeoplePage(Page<User> result) {
+        List<Map<String, Object>> items = result.getContent().stream().map(u -> {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("username", u.getUsername());
             m.put("bio", u.getBio());
             m.put("profileImageUrl", u.getProfileImageUrl());
             return m;
         }).toList();
-        return Map.of("items", items, "hasMore", (pageNum + 1) * PAGE_SIZE < all.size(), "page", pageNum);
+        return Map.of("items", items, "hasMore", result.hasNext(), "page", result.getNumber(),
+                "totalCount", result.getTotalElements());
     }
 }
