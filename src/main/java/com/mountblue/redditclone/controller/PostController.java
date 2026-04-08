@@ -148,7 +148,10 @@ class PostController {
             User user = (email != null) ? userRepository.findByEmail(email).orElse(null) : null;
 
             if (sub.getVisibility() == Subreddit.Visibility.PRIVATE) {
-                boolean allowed = user != null && (sub.getMembers().contains(user) || sub.getCreatedBy().equals(user));
+                boolean allowed = user != null && (
+                        sub.getMembers().stream().anyMatch(m -> m.getId().equals(user.getId()))
+                        || sub.getCreatedBy().getId().equals(user.getId())
+                );
                 if (!allowed) return "redirect:/";
             }
 

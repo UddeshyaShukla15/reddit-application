@@ -35,7 +35,7 @@
                                      th:text="${#strings.substring(user.username,0,1).toUpperCase()}">U</div>
                             </th:block>
 
-                            <form th:if="${isOwnProfile}" id="avatar-form" action="/profile/update-avatar" method="POST"
+                            <form th:if="${isOwnProfile}" id="avatar-form" th:action="@{/profile/update-avatar}" method="POST"
                                   enctype="multipart/form-data" style="display: none;">
                                 <input type="file" id="avatar-input" name="file" accept="image/*" onchange="submitAvatar()">
                             </form>
@@ -506,8 +506,7 @@
 
         <script>
             function getCsrfToken() {
-                const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
-                return match ? decodeURIComponent(match[1]) : '';
+                return document.querySelector('meta[name="_csrf"]').getAttribute('content');
             }
 
             function submitAvatar() {

@@ -9,6 +9,11 @@
 <th:block th:fragment="topbar">
 
     <nav class="topbar">
+
+        <!-- CSRF TOKENS -->
+        <meta name="_csrf" th:content="${_csrf.token}"/>
+        <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+
         <!-- Hamburger for mobile -->
         <button class="topbar-hamburger" id="topbarHamburger" aria-label="Open menu">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -161,7 +166,6 @@
                            th:each="sub : ${session.loggedInUser.ownedSubreddits}"
                            th:href="@{/subreddits/r/{name}(name=${sub.name})}">
 
-                            <!-- Avatar -->
                             <span class="nav-community-avatar"
                                   th:if="${sub.logoUrl == null or sub.logoUrl.isEmpty()}"
                                   th:text="${sub.name.substring(0,1).toUpperCase()}">r</span>
@@ -171,10 +175,8 @@
                                  th:src="${sub.logoUrl}"
                                  th:alt="${sub.name}" />
 
-                            <!-- Name -->
                             <span class="nav-sidebar-label" th:text="'r/' + ${sub.name}">r/community</span>
 
-                            <!-- Private badge -->
                             <span class="nav-community-private-badge"
                                   th:if="${sub.visibility != null and sub.visibility.name() == 'PRIVATE'}">🔒</span>
 
@@ -189,46 +191,19 @@
     <!-- Mobile overlay -->
     <div class="nav-sidebar-overlay" id="sidebarOverlay"></div>
 
-    <script id="y8i0f8">
-        document.addEventListener("DOMContentLoaded", function () {
-
-            function setupToggle(toggleId, contentId) {
-                const toggle = document.getElementById(toggleId);
-                const content = document.getElementById(contentId);
-
-                if (!toggle || !content) return;
-
-                toggle.addEventListener("click", function () {
-                    const isOpen = toggle.getAttribute("aria-expanded") === "true";
-
-                    toggle.setAttribute("aria-expanded", !isOpen);
-                    content.style.display = isOpen ? "none" : "block";
-                });
-            }
-
-            // Existing
-            setupToggle("communitiesToggle", "communitiesList");
-
-            // Your new owned section
-            setupToggle("ownedToggle", "ownedList");
-
-            // Optional (recent)
-            setupToggle("recentToggle", "recentList");
-
-        });
-    </script>
     <script>
-        (function() {
+        document.addEventListener('DOMContentLoaded', function() {
             var STORAGE_KEY          = 'reddit_recent_subreddits';
             var MAX_RECENT           = 5;
             var COLLAPSED_KEY        = 'sidebar_collapsed';
             var RECENT_COLL_KEY      = 'sidebar_recent_collapsed';
             var COMMUNITIES_COLL_KEY = 'sidebar_communities_collapsed';
+            var OWNED_COLL_KEY       = 'sidebar_owned_collapsed';
 
-            var sidebar    = document.getElementById('nav-sidebar');
-            var toggleBtn  = document.getElementById('sidebarToggle');
-            var overlay    = document.getElementById('sidebarOverlay');
-            var hamburger  = document.getElementById('topbarHamburger');
+            var sidebar   = document.getElementById('nav-sidebar');
+            var toggleBtn = document.getElementById('sidebarToggle');
+            var overlay   = document.getElementById('sidebarOverlay');
+            var hamburger = document.getElementById('topbarHamburger');
 
             /* ── Recent subreddits ── */
             function getRecent() {
@@ -286,9 +261,9 @@
                 updateContentMargin(initCollapsed);
             } catch(e) {}
 
-            if (toggleBtn)  toggleBtn.addEventListener('click',  function() { setSidebarCollapsed(!sidebar.classList.contains('collapsed')); });
-            if (hamburger)  hamburger.addEventListener('click',  function() { setSidebarCollapsed(!sidebar.classList.contains('collapsed')); });
-            if (overlay)    overlay.addEventListener('click',    function() { setSidebarCollapsed(true); });
+            if (toggleBtn) toggleBtn.addEventListener('click', function() { setSidebarCollapsed(!sidebar.classList.contains('collapsed')); });
+            if (hamburger) hamburger.addEventListener('click', function() { setSidebarCollapsed(false); });
+            if (overlay)   overlay.addEventListener('click',   function() { setSidebarCollapsed(true); });
             window.addEventListener('resize', function() { updateContentMargin(sidebar.classList.contains('collapsed')); });
 
             /* ── Collapsible section helper ── */
@@ -296,32 +271,37 @@
                 var btn  = document.getElementById(toggleId);
                 var list = document.getElementById(listId);
                 if (!btn || !list) return;
+
                 try {
                     if (localStorage.getItem(storageKey) === '1') {
                         list.classList.add('collapsed');
                         btn.setAttribute('aria-expanded', 'false');
                     }
                 } catch(e) {}
+
                 btn.addEventListener('click', function() {
-                    var isCollapsed = list.classList.contains('collapsed');
-                    list.classList.toggle('collapsed');
-                    btn.setAttribute('aria-expanded', isCollapsed ? 'true' : 'false');
-                    try { localStorage.setItem(storageKey, isCollapsed ? '0' : '1'); } catch(e) {}
+                    if (sidebar.classList.contains('collapsed')) {
+                        setSidebarCollapsed(false);
+                    }
+                    var isNowCollapsed = list.classList.toggle('collapsed');
+                    btn.setAttribute('aria-expanded', isNowCollapsed ? 'false' : 'true');
+                    try { localStorage.setItem(storageKey, isNowCollapsed ? '1' : '0'); } catch(e) {}
                 });
             }
 
-            initSection('recentToggle',      'recentList',      RECENT_COLL_KEY);
-            initSection('communitiesToggle', 'communitiesList', COMMUNITIES_COLL_KEY);
-
             /* ── Active nav highlight ── */
             var path = window.location.pathname;
-            if (path === '/' || path === '/posts')                              { var el = document.getElementById('nav-home');    if (el) el.classList.add('active'); }
-            else if (path.startsWith('/popular'))                               { var el = document.getElementById('nav-popular'); if (el) el.classList.add('active'); }
-            else if (path.startsWith('/news'))                                  { var el = document.getElementById('nav-news'); if (el) el.classList.add('active'); }
-            else if (path.startsWith('/subreddits/exploreCommunities'))         { var el = document.getElementById('nav-explore'); if (el) el.classList.add('active'); }
+            if (path === '/' || path === '/posts')                      { var el = document.getElementById('nav-home');    if (el) el.classList.add('active'); }
+            else if (path.startsWith('/popular'))                       { var el = document.getElementById('nav-popular'); if (el) el.classList.add('active'); }
+            else if (path.startsWith('/news'))                          { var el = document.getElementById('nav-news');    if (el) el.classList.add('active'); }
+            else if (path.startsWith('/subreddits/exploreCommunities')) { var el = document.getElementById('nav-explore'); if (el) el.classList.add('active'); }
+
+            initSection('recentToggle',      'recentList',      RECENT_COLL_KEY);
+            initSection('communitiesToggle', 'communitiesList', COMMUNITIES_COLL_KEY);
+            initSection('ownedToggle',       'ownedList',       OWNED_COLL_KEY);
 
             renderRecent();
-        })();
+        });
     </script>
 
 </th:block>

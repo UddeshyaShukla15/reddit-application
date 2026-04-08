@@ -244,8 +244,7 @@
 
 <script>
     function getCsrfToken() {
-        const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
-        return match ? decodeURIComponent(match[1]) : '';
+        return document.querySelector('meta[name="_csrf"]').getAttribute('content');
     }
 
     function vote(postId, value) {
