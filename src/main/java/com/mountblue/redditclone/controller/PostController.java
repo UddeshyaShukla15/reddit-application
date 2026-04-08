@@ -9,7 +9,7 @@ import com.mountblue.redditclone.service.CommentService;
 import com.mountblue.redditclone.service.PostService;
 import com.mountblue.redditclone.service.SubredditService;
 import jakarta.servlet.http.HttpSession;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -22,8 +22,6 @@ import java.util.stream.Collectors;
 
 @Controller
 class PostController {
-
-    private static final int PAGE_SIZE = 10;
 
     private final PostService postService;
     private final UserRepository userRepository;
@@ -48,14 +46,10 @@ class PostController {
         String email = (String) session.getAttribute("userEmail");
         User user = (email != null) ? userRepository.findByEmail(email).orElse(null) : null;
 
-        List<Post> allPosts = (user != null) ? postService.getAllPostsForUser(user)
-                : postService.getAllPosts().stream()
-                .filter(p -> p.getSubreddit().getVisibility() == Subreddit.Visibility.PUBLIC)
-                .toList();
-
-        model.addAttribute("posts", page(allPosts, 0));
-        model.addAttribute("hasMore", allPosts.size() > PAGE_SIZE);
-        model.addAttribute("totalCount", allPosts.size());
+        Page<Post> postsPage = postService.getHomeFeedPage(user, 0);
+        model.addAttribute("posts", postsPage.getContent());
+        model.addAttribute("hasMore", postsPage.hasNext());
+        model.addAttribute("totalCount", postsPage.getTotalElements());
         model.addAttribute("feedType", "home");
         model.addAttribute("sessionUserId", session.getAttribute("userId"));
         return "posts";
@@ -66,10 +60,10 @@ class PostController {
         String email = (String) session.getAttribute("userEmail");
         User user = (email != null) ? userRepository.findByEmail(email).orElse(null) : null;
 
-        List<Post> allPosts = postService.getPopularPosts(user);
-        model.addAttribute("posts", page(allPosts, 0));
-        model.addAttribute("hasMore", allPosts.size() > PAGE_SIZE);
-        model.addAttribute("totalCount", allPosts.size());
+        Page<Post> postsPage = postService.getPopularPostsPage(user, 0);
+        model.addAttribute("posts", postsPage.getContent());
+        model.addAttribute("hasMore", postsPage.hasNext());
+        model.addAttribute("totalCount", postsPage.getTotalElements());
         model.addAttribute("feedType", "popular");
         model.addAttribute("sessionUserId", session.getAttribute("userId"));
         return "posts";
@@ -80,10 +74,10 @@ class PostController {
         String email = (String) session.getAttribute("userEmail");
         User user = (email != null) ? userRepository.findByEmail(email).orElse(null) : null;
 
-        List<Post> allPosts = postService.getNewsPostsForUser(user);
-        model.addAttribute("posts", page(allPosts, 0));
-        model.addAttribute("hasMore", allPosts.size() > PAGE_SIZE);
-        model.addAttribute("totalCount", allPosts.size());
+        Page<Post> postsPage = postService.getNewsPostsPage(user, 0);
+        model.addAttribute("posts", postsPage.getContent());
+        model.addAttribute("hasMore", postsPage.hasNext());
+        model.addAttribute("totalCount", postsPage.getTotalElements());
         model.addAttribute("feedType", "news");
         model.addAttribute("sessionUserId", session.getAttribute("userId"));
         return "posts";
@@ -108,16 +102,13 @@ class PostController {
         String email = (String) session.getAttribute("userEmail");
         User user = (email != null) ? userRepository.findByEmail(email).orElse(null) : null;
 
-        List<Post> allPosts = switch (feed) {
-            case "popular" -> postService.getPopularPosts(user);
-            case "news"    -> postService.getNewsPostsForUser(user);
-            default        -> (user != null) ? postService.getAllPostsForUser(user)
-                    : postService.getAllPosts().stream()
-                    .filter(p -> p.getSubreddit().getVisibility() == Subreddit.Visibility.PUBLIC)
-                    .toList();
+        Page<Post> postsPage = switch (feed) {
+            case "popular" -> postService.getPopularPostsPage(user, page);
+            case "news"    -> postService.getNewsPostsPage(user, page);
+            default        -> postService.getHomeFeedPage(user, page);
         };
 
-        return ResponseEntity.ok(buildPageResponse(allPosts, page, user));
+        return ResponseEntity.ok(buildPageResponse(postsPage, user));
     }
 
     // ── Normal post CRUD ─────────────────────────────────────────────────────
@@ -237,24 +228,14 @@ class PostController {
 
     // ── Helpers ──────────────────────────────────────────────────────────────
 
-    private <T> List<T> page(List<T> list, int pageNum) {
-        int from = pageNum * PAGE_SIZE;
-        if (from >= list.size()) return List.of();
-        return list.subList(from, Math.min(from + PAGE_SIZE, list.size()));
-    }
-
     /**
      * Builds the JSON payload for one page of posts.
      *
-     * @param allPosts full list (already filtered/sorted)
-     * @param pageNum  0-based page index
-     * @param viewer   logged-in user, or null for anonymous — used to resolve userVote
+     * @param postsPage the DB-paginated page (already the right slice)
+     * @param viewer    logged-in user, or null for anonymous — used to resolve userVote
      */
-    private Map<String, Object> buildPageResponse(List<Post> allPosts, int pageNum, User viewer) {
-        List<Post> slice = page(allPosts, pageNum);
-        boolean hasMore  = (pageNum + 1) * PAGE_SIZE < allPosts.size();
-
-        List<Map<String, Object>> items = slice.stream().map(post -> {
+    private Map<String, Object> buildPageResponse(Page<Post> postsPage, User viewer) {
+        List<Map<String, Object>> items = postsPage.getContent().stream().map(post -> {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id",            post.getId());
             m.put("title",         post.getTitle());
@@ -297,9 +278,9 @@ class PostController {
 
         return Map.of(
                 "posts",      items,
-                "hasMore",    hasMore,
-                "page",       pageNum,
-                "totalCount", allPosts.size()
+                "hasMore",    postsPage.hasNext(),
+                "page",       postsPage.getNumber(),
+                "totalCount", postsPage.getTotalElements()
         );
     }
 }

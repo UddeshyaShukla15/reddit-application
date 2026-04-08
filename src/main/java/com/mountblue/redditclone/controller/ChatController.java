@@ -116,8 +116,7 @@ public class ChatController {
                     data.put("senderUsername", m.getSenderUsername());
                     data.put("content", m.getContent());
                     data.put("chatRoomId", m.getChatRoomId());
-                    java.time.LocalDateTime ts = m.getSentAt() != null ? m.getSentAt() : m.getCreatedAt();
-                    data.put("sentAt", ts != null ? ts.toString() : null);
+                    data.put("sentAt", m.getSentAt() != null ? m.getSentAt().toString() : null);
                     return data;
                 })
                 .collect(Collectors.toList());

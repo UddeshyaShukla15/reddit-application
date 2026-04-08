@@ -5,7 +5,8 @@ import com.mountblue.redditclone.repository.PostRepository;
 import com.mountblue.redditclone.repository.SubredditRepository;
 import com.mountblue.redditclone.repository.UserRepository;
 import jakarta.transaction.Transactional;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -19,6 +20,8 @@ import java.util.Optional;
 
 @Service
 public class PostService {
+
+    public static final int PAGE_SIZE = 10;
 
     private final PostRepository postRepository;
 
@@ -208,6 +211,34 @@ public class PostService {
                     return isNews && isVisible(post, user);
                 })
                 .toList();
+    }
+
+    // ── DB-level pageable methods ────────────────────────────────────────────
+
+    public Page<Post> getHomeFeedPage(User user, int pageNum) {
+        PageRequest pageable = PageRequest.of(pageNum, PAGE_SIZE);
+        return user != null
+                ? postRepository.findVisiblePostsForUser(user.getId(), pageable)
+                : postRepository.findPublicPosts(pageable);
+    }
+
+    public Page<Post> getPopularPostsPage(User user, int pageNum) {
+        PageRequest pageable = PageRequest.of(pageNum, PAGE_SIZE);
+        return user != null
+                ? postRepository.findPopularPostsForUser(user.getId(), pageable)
+                : postRepository.findPopularPublicPosts(pageable);
+    }
+
+    public Page<Post> getNewsPostsPage(User user, int pageNum) {
+        PageRequest pageable = PageRequest.of(pageNum, PAGE_SIZE);
+        return user != null
+                ? postRepository.findNewsPostsForUser(user.getId(), pageable)
+                : postRepository.findPublicNewsPosts(pageable);
+    }
+
+    public Page<Post> getPostsBySubredditPage(Long subredditId, int pageNum) {
+        return postRepository.findBySubredditIdOrderByCreatedAtDesc(
+                subredditId, PageRequest.of(pageNum, PAGE_SIZE));
     }
 
 }

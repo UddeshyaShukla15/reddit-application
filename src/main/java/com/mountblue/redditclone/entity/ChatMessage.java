@@ -27,12 +27,8 @@ public class ChatMessage {
     @Column(name = "content", nullable = false, columnDefinition = "TEXT")
     private String content;
 
-    // Prefer `sent_at` if present; keep `created_at` for backward compatibility if your table has both.
     @Column(name = "sent_at")
     private LocalDateTime sentAt;
-
-    @Column(name = "created_at")
-    private LocalDateTime createdAt;
 
     @Column(name = "chat_room_id")
     private Long chatRoomId;   // bigint in DB so must be Long, not String
@@ -40,6 +36,5 @@ public class ChatMessage {
     @PrePersist
     public void prePersist() {
         if (this.sentAt == null) this.sentAt = LocalDateTime.now();
-        if (this.createdAt == null) this.createdAt = this.sentAt;
     }
 }
