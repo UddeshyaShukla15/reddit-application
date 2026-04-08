@@ -585,7 +585,7 @@
                     try {
                         const response = await fetch('/api/upload-inline', {
                             method: 'POST',
-                            headers: { "X-XSRF-TOKEN": getCsrfToken() },
+                            headers: { "X-CSRF-TOKEN": getCsrfToken() },
                             body: formData
                         });
 
