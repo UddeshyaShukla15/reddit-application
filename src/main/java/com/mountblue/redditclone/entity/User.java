@@ -77,6 +77,11 @@ public class User {
     @Column(name = "banner_image_url")
     private String bannerImageUrl;
 
+    // Inside com.mountblue.redditclone.entity.User
+    @OneToMany(mappedBy = "createdBy", fetch = FetchType.EAGER)
+    @JsonIgnore
+    private List<Subreddit> ownedSubreddits;
+
     public String getBannerImageUrl() { return bannerImageUrl; }
     public void setBannerImageUrl(String bannerImageUrl) { this.bannerImageUrl = bannerImageUrl; }
 }

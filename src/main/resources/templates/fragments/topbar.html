@@ -121,7 +121,7 @@
                 <div class="nav-sidebar-divider"></div>
                 <div class="nav-sidebar-section" id="communitiesSection">
                     <button class="nav-sidebar-section-header" id="communitiesToggle" aria-expanded="true">
-                        <span class="nav-sidebar-label">Your Communities</span>
+                        <span class="nav-sidebar-label">Communities</span>
                         <svg class="section-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                             <path d="M6 9l6 6 6-6"/>
                         </svg>
@@ -145,12 +145,78 @@
                 </div>
             </th:block>
 
+            <th:block th:if="${session.loggedInUser != null and not #lists.isEmpty(session.loggedInUser.ownedSubreddits)}">
+                <div class="nav-sidebar-divider"></div>
+
+                <div class="nav-sidebar-section" id="ownedSection">
+                    <button class="nav-sidebar-section-header" id="ownedToggle" aria-expanded="true">
+                        <span class="nav-sidebar-label">Your Communities</span>
+                        <svg class="section-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <path d="M6 9l6 6 6-6"/>
+                        </svg>
+                    </button>
+
+                    <div class="nav-sidebar-section-body" id="ownedList">
+                        <a class="nav-sidebar-item nav-community-item"
+                           th:each="sub : ${session.loggedInUser.ownedSubreddits}"
+                           th:href="@{/subreddits/r/{name}(name=${sub.name})}">
+
+                            <!-- Avatar -->
+                            <span class="nav-community-avatar"
+                                  th:if="${sub.logoUrl == null or sub.logoUrl.isEmpty()}"
+                                  th:text="${sub.name.substring(0,1).toUpperCase()}">r</span>
+
+                            <img class="nav-community-avatar nav-community-avatar--img"
+                                 th:if="${sub.logoUrl != null and !sub.logoUrl.isEmpty()}"
+                                 th:src="${sub.logoUrl}"
+                                 th:alt="${sub.name}" />
+
+                            <!-- Name -->
+                            <span class="nav-sidebar-label" th:text="'r/' + ${sub.name}">r/community</span>
+
+                            <!-- Private badge -->
+                            <span class="nav-community-private-badge"
+                                  th:if="${sub.visibility != null and sub.visibility.name() == 'PRIVATE'}">🔒</span>
+
+                        </a>
+                    </div>
+                </div>
+            </th:block>
+
         </nav>
     </aside>
 
     <!-- Mobile overlay -->
     <div class="nav-sidebar-overlay" id="sidebarOverlay"></div>
 
+    <script id="y8i0f8">
+        document.addEventListener("DOMContentLoaded", function () {
+
+            function setupToggle(toggleId, contentId) {
+                const toggle = document.getElementById(toggleId);
+                const content = document.getElementById(contentId);
+
+                if (!toggle || !content) return;
+
+                toggle.addEventListener("click", function () {
+                    const isOpen = toggle.getAttribute("aria-expanded") === "true";
+
+                    toggle.setAttribute("aria-expanded", !isOpen);
+                    content.style.display = isOpen ? "none" : "block";
+                });
+            }
+
+            // Existing
+            setupToggle("communitiesToggle", "communitiesList");
+
+            // Your new owned section
+            setupToggle("ownedToggle", "ownedList");
+
+            // Optional (recent)
+            setupToggle("recentToggle", "recentList");
+
+        });
+    </script>
     <script>
         (function() {
             var STORAGE_KEY          = 'reddit_recent_subreddits';
