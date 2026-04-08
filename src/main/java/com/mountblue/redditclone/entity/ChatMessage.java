@@ -30,11 +30,16 @@ public class ChatMessage {
     @Column(name = "sent_at")
     private LocalDateTime sentAt;
 
+    @Column(name = "created_at", nullable = false)
+    private LocalDateTime createdAt;
+
     @Column(name = "chat_room_id")
     private Long chatRoomId;   // bigint in DB so must be Long, not String
 
     @PrePersist
     public void prePersist() {
-        if (this.sentAt == null) this.sentAt = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now();
+        if (this.sentAt == null)   this.sentAt   = now;
+        if (this.createdAt == null) this.createdAt = now;  // already there, just keep it
     }
 }
