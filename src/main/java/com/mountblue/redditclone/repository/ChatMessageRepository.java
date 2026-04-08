@@ -20,6 +20,6 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
             "FROM ChatMessage m WHERE m.senderUsername = :user OR m.receiverUsername = :user")
     List<String> findConversationPartners(@Param("user") String user);
 
-    @Query("SELECT m FROM ChatMessage m WHERE m.chatRoomId = :roomId ORDER BY m.sentAt ASC")
+    @Query("SELECT m FROM ChatMessage m WHERE m.chatRoomId = :roomId ORDER BY m.createdAt ASC")
     List<ChatMessage> findByRoomId(@Param("roomId") Long roomId);
 }
