@@ -49,7 +49,6 @@ public class SecurityConfig {
                                 "/subreddits/r/**",
                                 "/u/**",
                                 "/posts/**",
-                                "/posts/create",
                                 "/popular",
                                 "/news",
                                 "/ping",

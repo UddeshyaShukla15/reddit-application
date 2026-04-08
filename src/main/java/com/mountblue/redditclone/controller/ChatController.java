@@ -19,11 +19,19 @@ import java.util.stream.Collectors;
 @Controller
 public class ChatController {
 
-    @Autowired private SimpMessagingTemplate messagingTemplate;
-    @Autowired private ChatMessageRepository chatMessageRepository;
-    @Autowired private ChatRoomRepository chatRoomRepository;
-    @Autowired private ChatRoomMemberRepository chatRoomMemberRepository;
-    @Autowired private UserRepository userRepository;
+    private final SimpMessagingTemplate messagingTemplate;
+    private final ChatMessageRepository chatMessageRepository;
+    private final ChatRoomRepository chatRoomRepository;
+    private final ChatRoomMemberRepository chatRoomMemberRepository;
+    private final UserRepository userRepository;
+    
+    public ChatController(SimpMessagingTemplate messagingTemplate,ChatMessageRepository chatMessageRepository,ChatRoomRepository chatRoomRepository,ChatRoomMemberRepository chatRoomMemberRepository,UserRepository userRepository) {
+        this.messagingTemplate = messagingTemplate;
+        this.chatMessageRepository = chatMessageRepository;
+        this.chatRoomRepository = chatRoomRepository;
+        this.chatRoomMemberRepository = chatRoomMemberRepository;
+        this.userRepository = userRepository;
+    }
 
     // ── INBOX ──────────────────────────────────────────────
     @GetMapping("/chat")
@@ -205,9 +213,8 @@ public class ChatController {
         // Set timestamps directly — @PrePersist won't fire reliably here
         LocalDateTime now = java.time.LocalDateTime.now();
         if (message.getSentAt() == null)   message.setSentAt(now);
-        if (message.getCreatedAt() == null) message.setCreatedAt(now);  // ADD THIS
-
-        // rest of your existing code...
+        if (message.getCreatedAt() == null) message.setCreatedAt(now);
+        
         if (message.getSenderId() == null && message.getSenderUsername() != null) {
             userRepository.findByUsername(message.getSenderUsername())
                     .ifPresent(u -> message.setSenderId(u.getId()));
@@ -306,7 +313,6 @@ public class ChatController {
                             .orElse("Direct Message");
                     names.put(room.getId(), otherName);
 
-                    // Also fix the room in DB so next time it uses the fast path
                     if (!otherName.equals("Direct Message")) {
                         room.setGroupName(currentUsername + "||" + otherName);
                         chatRoomRepository.save(room);
