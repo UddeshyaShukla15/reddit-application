@@ -168,7 +168,8 @@ class PostController {
 
     @GetMapping("/posts/create")
     public String showCreateForm(Model model, HttpSession session,
-                                 @RequestParam(required = false) String subredditName) {
+                                 @RequestParam(required = false) String subredditName,
+                                 @RequestParam(required = false) String fromUser) {
         String email = (String) session.getAttribute("userEmail");
         User user = userRepository.findByEmail(email).orElseThrow(() -> new RuntimeException("User not found"));
 
@@ -177,13 +178,17 @@ class PostController {
 
         // 1. Pass the name to the template for the JS auto-selector
         model.addAttribute("selectedSubredditName", subredditName);
+        String redirectUrl = "/";
 
-        // 2. Determine where to go after saving
-        if (subredditName != null) {
-            model.addAttribute("redirectUrl", "/subreddits/r/" + subredditName);
-        } else {
-            model.addAttribute("redirectUrl", "/");
+        if (fromUser != null) {
+            // If coming from a profile: /u/username
+            redirectUrl = "/u/" + fromUser;
+        } else if (subredditName != null) {
+            // If coming from a subreddit: /subreddits/r/name
+            redirectUrl = "/subreddits/r/" + subredditName;
         }
+
+        model.addAttribute("redirectUrl", redirectUrl);
 
         return "create-post";
     }
