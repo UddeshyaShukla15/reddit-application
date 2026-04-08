@@ -45,7 +45,7 @@
     <div class="divider"><span>or sign in with email</span></div>
 
     <!-- Email/password form — Spring Security handles POST /loginUser -->
-    <form action="/loginUser" method="post">
+    <form th:action="@{/loginUser}" method="post">
         <div class="field">
             <label for="emailOrUsername">Email or Username</label>
             <input type="text" id="emailOrUsername" name="emailOrUsername"

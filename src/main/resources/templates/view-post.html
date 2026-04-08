@@ -209,10 +209,17 @@
         </div>
 
         <script>
+            function getCsrfToken() {
+                const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
+                return match ? decodeURIComponent(match[1]) : '';
+            }
+
             function vote(postId, value) {
                 fetch("/vote", {
                     method: "POST",
-                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    headers: { "Content-Type": "application/x-www-form-urlencoded",
+                                "X-XSRF-TOKEN": getCsrfToken()
+                    },
                     body: `postId=${postId}&value=${value}`
                 })
                     .then(res => {
@@ -254,6 +261,7 @@
 
                 fetch('/comments/vote', {
                     method: 'POST',
+                    headers: { "X-XSRF-TOKEN": getCsrfToken() },
                     body: params
                 })
                     .then(response => response.json())

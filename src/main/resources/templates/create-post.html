@@ -565,6 +565,12 @@
                 document.getElementById('inlineVidBtn').style.display = '';
             });
 
+
+            function getCsrfToken() {
+                const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
+                return match ? decodeURIComponent(match[1]) : '';
+            }
+
             /**
              * Handles inserting locally selected media (images/video)
              * directly into the body text (rich editor).
@@ -580,6 +586,7 @@
                     try {
                         const response = await fetch('/api/upload-inline', {
                             method: 'POST',
+                            headers: { "X-XSRF-TOKEN": getCsrfToken() },
                             body: formData
                         });
 
