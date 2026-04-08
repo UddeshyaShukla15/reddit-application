@@ -79,28 +79,6 @@ public class PostService {
         return postRepository.save(post);
     }
 
-    public List<Post> getAllPosts() {
-        return postRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"));
-    }
-
-    public List<Post> getAllPostsForUser(User user) {
-
-        List<Post> allPosts = postRepository.findAll(
-                Sort.by(Sort.Direction.DESC, "createdAt"));
-
-        return allPosts.stream()
-                .filter(post -> {
-                    Subreddit sub = post.getSubreddit();
-
-                    if (sub.getVisibility() == Subreddit.Visibility.PUBLIC) {
-                        return true;
-                    }
-
-                    return sub.getMembers().contains(user)
-                            || sub.getCreatedBy().equals(user);
-                })
-                .toList();
-    }
 
     public Post getPostById(Long id) {
         Optional<Post> optionalPost = postRepository.findById(id);
@@ -129,49 +107,6 @@ public class PostService {
         postRepository.delete(post);
     }
 
-    public List<Post> getPostsBySubreddit(Long subredditId) {
-        return postRepository.findBySubredditIdOrderByCreatedAtDesc(subredditId);
-    }
-
-
-    private double hotScore(Post post) {
-        int upvotes = post.getUpvoteCount();
-        int downvotes = post.getDownvoteCount();
-        int score = upvotes - downvotes;
-
-        long hoursOld = java.time.Duration.between(post.getCreatedAt(),
-                java.time.LocalDateTime.now()).toHours();
-
-        double voteWeight = score * 10.0;
-        double timeDecay = Math.max(0, 1.0 - (hoursOld / 24.0));
-
-        return voteWeight + timeDecay;
-    }
-
-
-    public List<Post> getPopularPosts(User user) {
-
-        List<Post> posts = postRepository.findAll();
-
-        return posts.stream()
-                .filter(p -> p.getUpvoteCount() > 0)
-                .filter(post -> isVisible(post, user))
-                .sorted(Comparator.comparingDouble(this::hotScore).reversed())
-                .toList();
-    }
-
-    // User can view posts based on subreddit visibility and user membership
-    private boolean isVisible(Post post, User user) {
-        Subreddit sub = post.getSubreddit();
-
-        if (sub.getVisibility() == Subreddit.Visibility.PUBLIC) {
-            return true;
-        }
-
-        return user != null &&
-                (sub.getMembers().contains(user)
-                        || sub.getCreatedBy().equals(user));
-    }
 
     public List<Post> getPostsForProfile(User profileUser, User viewer) {
 
@@ -196,22 +131,6 @@ public class PostService {
                 .toList();
     }
 
-    public List<Post> getNewsPostsForUser(User user) {
-
-        return postRepository.findAll(
-                        Sort.by(Sort.Direction.DESC, "createdAt")
-                ).stream()
-                .filter(post -> {
-                    Subreddit sub = post.getSubreddit();
-
-                    boolean isNews = sub.getCategory()
-                            .getName()
-                            .equalsIgnoreCase("news");
-
-                    return isNews && isVisible(post, user);
-                })
-                .toList();
-    }
 
     // ── DB-level pageable methods ────────────────────────────────────────────
 

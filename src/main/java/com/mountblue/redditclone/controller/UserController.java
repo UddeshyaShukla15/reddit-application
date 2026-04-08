@@ -50,27 +50,6 @@ public class UserController {
         return "login";
     }
 
-    @PostMapping("/loginUser")
-    public String login(@RequestParam String emailOrUsername, @RequestParam String password,
-                        HttpSession session, Model model) {
-        try {
-            User user = userService.loginUser(emailOrUsername, password);
-            if (user != null) session.setAttribute("userEmail", user.getEmail());
-            session.setAttribute("userId", user.getId());
-            session.setAttribute("loggedInUser", user);
-            session.setAttribute("username", user.getUsername());
-            System.out.println("DB password:" + user.getPassword());
-            return "redirect:/";
-
-        } catch (Exception e) {
-            System.out.println("ERROR: " + e.getMessage());
-            model.addAttribute("error", "Invalid credentials");
-//            e.printStackTrace();
-            return "/login";
-        }
-    }
-
-
     @GetMapping("/register")
     public String registerPage() { return "register"; }
 

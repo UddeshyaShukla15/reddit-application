@@ -11,17 +11,27 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.servlet.http.HttpSession;
+
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
 @Controller
 public class ChatController {
 
-    @Autowired private SimpMessagingTemplate messagingTemplate;
-    @Autowired private ChatMessageRepository chatMessageRepository;
-    @Autowired private ChatRoomRepository chatRoomRepository;
-    @Autowired private ChatRoomMemberRepository chatRoomMemberRepository;
-    @Autowired private UserRepository userRepository;
+    private final SimpMessagingTemplate messagingTemplate;
+    private final ChatMessageRepository chatMessageRepository;
+    private final ChatRoomRepository chatRoomRepository;
+    private final ChatRoomMemberRepository chatRoomMemberRepository;
+    private final UserRepository userRepository;
+    
+    public ChatController(SimpMessagingTemplate messagingTemplate,ChatMessageRepository chatMessageRepository,ChatRoomRepository chatRoomRepository,ChatRoomMemberRepository chatRoomMemberRepository,UserRepository userRepository) {
+        this.messagingTemplate = messagingTemplate;
+        this.chatMessageRepository = chatMessageRepository;
+        this.chatRoomRepository = chatRoomRepository;
+        this.chatRoomMemberRepository = chatRoomMemberRepository;
+        this.userRepository = userRepository;
+    }
 
     // ── INBOX ──────────────────────────────────────────────
     @GetMapping("/chat")
@@ -116,7 +126,7 @@ public class ChatController {
                     data.put("senderUsername", m.getSenderUsername());
                     data.put("content", m.getContent());
                     data.put("chatRoomId", m.getChatRoomId());
-                    data.put("sentAt", m.getSentAt() != null ? m.getSentAt().toString() : null);
+                    data.put("sentAt", m.getCreatedAt() != null ? m.getCreatedAt().toString() : null);
                     return data;
                 })
                 .collect(Collectors.toList());
@@ -200,17 +210,16 @@ public class ChatController {
     // ── SEND MESSAGE (WebSocket) ───────────────────────────
     @MessageMapping("/chat.send")
     public void sendMessage(@Payload ChatMessage message) {
-        if (message.getSentAt() == null) {
-            message.setSentAt(java.time.LocalDateTime.now());
-        }
-
-        // Ensure sender_id is filled (table column: sender_id).
+        // Set timestamps directly — @PrePersist won't fire reliably here
+        LocalDateTime now = java.time.LocalDateTime.now();
+        if (message.getSentAt() == null)   message.setSentAt(now);
+        if (message.getCreatedAt() == null) message.setCreatedAt(now);
+        
         if (message.getSenderId() == null && message.getSenderUsername() != null) {
             userRepository.findByUsername(message.getSenderUsername())
                     .ifPresent(u -> message.setSenderId(u.getId()));
         }
 
-        // For DIRECT rooms, fill receiver_username if it's missing.
         if (message.getReceiverUsername() == null && message.getChatRoomId() != null) {
             chatRoomRepository.findById(message.getChatRoomId()).ifPresent(room -> {
                 if ("DIRECT".equals(room.getRoomType()) && message.getSenderUsername() != null) {
@@ -304,7 +313,6 @@ public class ChatController {
                             .orElse("Direct Message");
                     names.put(room.getId(), otherName);
 
-                    // Also fix the room in DB so next time it uses the fast path
                     if (!otherName.equals("Direct Message")) {
                         room.setGroupName(currentUsername + "||" + otherName);
                         chatRoomRepository.save(room);
