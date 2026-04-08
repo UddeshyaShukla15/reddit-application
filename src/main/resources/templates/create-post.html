@@ -48,7 +48,7 @@
                             <path d="M5 7l5 5 5-5H5z"/>
                         </svg>
                     </button>
-
+                    <input type="hidden" name="redirectUrl" th:value="${redirectUrl}" />
                     <!-- Search input (shown after clicking trigger) -->
                     <div class="cs-search-wrap hidden" id="csSearchWrap">
                         <div class="cs-search-input-row">
@@ -171,7 +171,6 @@
                         <button type="button" class="tb-btn" onclick="const url=prompt('Enter URL'); if(url) fmt('createLink', url)" title="Link">🔗</button>
 
                         <button type="button" class="tb-btn" id="inlineImgBtn" onclick="document.getElementById('inlineImgInput').click()" title="Image">🖼️</button>
-                        <button type="button" class="tb-btn" id="inlineVidBtn" onclick="document.getElementById('inlineVidInput').click()" title="Video">🎥</button>
 
                         <div style="border-left: 1px solid #EDEFF1; height: 18px;"></div>
 
@@ -192,6 +191,28 @@
                 </div>
             </form>
         </div>
+
+        <!-- Auto-select community if coming from a subreddit page -->
+        <script th:inline="javascript">
+            /*<![CDATA[*/
+            document.addEventListener('DOMContentLoaded', function () {
+                // Get the name passed from the controller
+                const targetName = /*[[${selectedSubredditName}]]*/ null;
+
+                if (targetName) {
+                    // Find all items in your custom dropdown
+                    const items = document.querySelectorAll('.cs-item');
+                    items.forEach(function (item) {
+                        // Look for the one with the matching data-name attribute
+                        if (item.getAttribute('data-name') === targetName) {
+                            // Trigger your existing selection function
+                            selectCommunity(item);
+                        }
+                    });
+                }
+            });
+            /*]]>*/
+        </script>
 
         <script>
 

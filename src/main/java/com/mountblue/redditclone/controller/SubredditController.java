@@ -99,6 +99,7 @@ public class SubredditController {
         model.addAttribute("scopeLabel", "r/" + name);
         model.addAttribute("scopeSubredditName", name);
         model.addAttribute("scopeUsername", null);
+        model.addAttribute("selectedSubredditName", name);
         return "subreddit-view";
     }
 

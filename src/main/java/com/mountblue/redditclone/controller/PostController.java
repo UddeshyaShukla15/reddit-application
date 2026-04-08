@@ -117,15 +117,21 @@ class PostController {
     public String createPost(@ModelAttribute Post post,
                              @RequestParam(value = "files", required = false) List<MultipartFile> files,
                              @RequestParam("subredditId") Long subredditId,
+                             @RequestParam("redirectUrl") String redirectUrl,
                              HttpSession session, RedirectAttributes ra) {
         try {
             String email = (String) session.getAttribute("userEmail");
             User user = userRepository.findByEmail(email)
                     .orElseThrow(() -> new RuntimeException("User not found"));
+
             List<MultipartFile> realFiles = (files == null) ? Collections.emptyList()
                     : files.stream().filter(f -> f != null && !f.isEmpty()).collect(Collectors.toList());
+
             postService.createPost(post, realFiles, user.getId(), subredditId);
-            return "redirect:/";
+
+            // 👇 dynamic redirect
+            return "redirect:" + redirectUrl;
+
         } catch (RuntimeException ex) {
             ra.addFlashAttribute("errorMessage", ex.getMessage());
             return "redirect:/posts/create";
@@ -158,11 +164,24 @@ class PostController {
     }
 
     @GetMapping("/posts/create")
-    public String showCreateForm(Model model, HttpSession session) {
+    public String showCreateForm(Model model, HttpSession session,
+                                 @RequestParam(required = false) String subredditName) {
         String email = (String) session.getAttribute("userEmail");
         User user = userRepository.findByEmail(email).orElseThrow(() -> new RuntimeException("User not found"));
+
         model.addAttribute("post", new Post());
         model.addAttribute("subreddits", subredditService.getAllowedSubreddits(user));
+
+        // 1. Pass the name to the template for the JS auto-selector
+        model.addAttribute("selectedSubredditName", subredditName);
+
+        // 2. Determine where to go after saving
+        if (subredditName != null) {
+            model.addAttribute("redirectUrl", "/subreddits/r/" + subredditName);
+        } else {
+            model.addAttribute("redirectUrl", "/");
+        }
+
         return "create-post";
     }
 
