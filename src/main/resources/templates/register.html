@@ -24,7 +24,8 @@
 
         <div>
             <label>Username:</label>
-            <input type="text" name="username" required />
+            <input type="text" name="username" required pattern="^[a-zA-Z0-9_]+" title="Only letters, numbers, and underscores allowed — no spaces or special characters" oninput="validateUsername(this)" />
+            <span id="username-error" style="color:red;font-size:0.85em;display:none;">Only letters, numbers, and underscores allowed — no spaces or special characters.</span>
         </div>
 
         <div>
@@ -39,6 +40,19 @@
 
         <button type="submit">Register</button>
     </form>
+
+    <script>
+        function validateUsername(input) {
+            const errorEl = document.getElementById('username-error');
+            if (/[^a-zA-Z0-9_]/.test(input.value)) {
+                errorEl.style.display = 'block';
+                input.setCustomValidity('Only letters, numbers, and underscores allowed.');
+            } else {
+                errorEl.style.display = 'none';
+                input.setCustomValidity('');
+            }
+        }
+    </script>
 
     <p class="error-msg" th:if="${error}" th:text="${error}"></p>
 

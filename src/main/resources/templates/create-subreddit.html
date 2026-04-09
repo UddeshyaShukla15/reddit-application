@@ -27,8 +27,11 @@
 
                 <div class="field">
                     <label>Community Name *</label>
-                    <input class="subreddit-input" type="text" th:field="*{name}" placeholder="e.g. programming" maxlength="21" required>
-                    <p class="hint">No spaces. Max 21 characters.</p>
+                    <input class="subreddit-input" type="text" th:field="*{name}" placeholder="e.g. programming" maxlength="21" required
+                           pattern="^[a-zA-Z0-9_]+" title="Only letters, numbers, and underscores allowed — no spaces or special characters"
+                           oninput="validateSubredditName(this)" />
+                    <span id="name-error" style="color:red;font-size:0.85em;display:none;">Only letters, numbers, and underscores allowed — no spaces or special characters.</span>
+                    <p class="hint">No spaces or special characters. Max 21 characters.</p>
                 </div>
 
                 <div class="field">
@@ -79,5 +82,17 @@
         </div>
     </div><!-- /sidebar-content-area -->
 </div><!-- /page-with-sidebar -->
+<script>
+    function validateSubredditName(input) {
+        const errorEl = document.getElementById('name-error');
+        if (/[^a-zA-Z0-9_]/.test(input.value)) {
+            errorEl.style.display = 'block';
+            input.setCustomValidity('Only letters, numbers, and underscores allowed.');
+        } else {
+            errorEl.style.display = 'none';
+            input.setCustomValidity('');
+        }
+    }
+</script>
 </body>
 </html>

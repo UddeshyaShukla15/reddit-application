@@ -47,7 +47,14 @@ public class SubredditService {
                                      MultipartFile logoFile,
                                      Long categoryId) {
 
-        if (subredditRepository.existsByName(subreddit.getName())) {
+        String name = subreddit.getName().trim();
+        subreddit.setName(name);
+
+        if (!name.matches("^[a-zA-Z0-9_]+$")) {
+            throw new RuntimeException("Community name can only contain letters, numbers, and underscores — no spaces or special characters.");
+        }
+
+        if (subredditRepository.existsByName(name)) {
             throw new RuntimeException("A community with that name already exists.");
         }
 

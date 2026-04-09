@@ -61,6 +61,10 @@ public class UserService {
         email = email.trim();
         password = password.trim();
 
+        if (!username.matches("^[a-zA-Z0-9_]+$")) {
+            throw new RuntimeException("Username can only contain letters, numbers, and underscores — no spaces or special characters.");
+        }
+
         if (userRepository.findByEmail(email).isPresent()) {
             throw new RuntimeException("Email already exists");
         }
