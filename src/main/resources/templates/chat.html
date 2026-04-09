@@ -111,6 +111,8 @@
 <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
 
 <script th:inline="javascript">
+
+
     const currentUser = /*[[${currentUser}]]*/ '';
     const otherUser   = /*[[${otherUser}]]*/ '';
 
@@ -124,7 +126,7 @@
     stompClient = Stomp.over(socket);
     stompClient.debug = null;
 
-    stompClient.connect({}, function () {
+    stompClient.connect({ "X-CSRF-TOKEN" : getCsrfToken() }, function () {
         stompClient.subscribe('/topic/chat/' + roomKey, function (frame) {
             const msg = JSON.parse(frame.body);
             appendMessage(msg);
@@ -138,7 +140,7 @@
         const text = input.value.trim();
         if (!text || !stompClient || !stompClient.connected) return;
 
-        stompClient.send('/app/chat.send', {}, JSON.stringify({
+        stompClient.send('/app/chat.send', { "X-CSRF-TOKEN" : getCsrfToken() }, JSON.stringify({
             senderUsername: currentUser,
             receiverUsername: otherUser,
             content: text
@@ -178,6 +180,10 @@
     if (errEl) errEl.remove();
 }
 
+    function getCsrfToken() {
+        return document.querySelector('meta[name="_csrf"]').getAttribute('content');
+    }
+
     function startChat() {
     const username = document.getElementById('usernameInput').value.trim();
     if (!username) return;
@@ -186,7 +192,11 @@
     btn.disabled = true;
     btn.textContent = 'Checking...';
 
-    fetch('/chat/validate-user?username=' + encodeURIComponent(username))
+    fetch('/chat/validate-user?username=' + encodeURIComponent(username), {
+        headers: {
+            "X-CSRF-TOKEN": getCsrfToken()
+        }
+    })
         .then(res => res.json())
         .then(data => {
             if (data.valid) {

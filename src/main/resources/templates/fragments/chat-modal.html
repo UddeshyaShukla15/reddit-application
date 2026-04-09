@@ -57,6 +57,11 @@
             document.getElementById('groupTab').classList.toggle('active', !isDm);
         }
 
+        function getCsrfToken() {
+            const meta = document.querySelector('meta[name="_csrf"]');
+            return meta ? meta.getAttribute('content') : '';
+        }
+
         function startDirect() {
             const username = document.getElementById('usernameInput').value.trim();
             if (!username) return;
@@ -75,6 +80,9 @@
                         const inp = document.createElement('input');
                         inp.name = 'username'; inp.value = username;
                         form.appendChild(inp);
+                        const csrf = document.createElement('input');
+                        csrf.type = 'hidden'; csrf.name = '_csrf'; csrf.value = getCsrfToken();
+                        form.appendChild(csrf);
                         document.body.appendChild(form);
                         form.submit();
                     } else {
@@ -104,6 +112,9 @@
                 form.appendChild(inp);
             });
 
+            const csrf = document.createElement('input');
+            csrf.type = 'hidden'; csrf.name = '_csrf'; csrf.value = getCsrfToken();
+            form.appendChild(csrf);
             document.body.appendChild(form);
             form.submit();
         }
