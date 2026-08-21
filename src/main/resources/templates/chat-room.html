@@ -21,7 +21,11 @@
                 New Chat
             </button>
         </div>
-        <div class="convo-list">
+        <div class="convo-list" id="convoList">
+            <!--
+                Pinned chats are rendered first (sorted server-side ideally),
+                but JS will also re-sort on load based on localStorage.
+            -->
             <a class="convo-item" th:each="r : ${rooms}"
                th:href="@{/chat/room/{id}(id=${r.id})}"
                th:attr="data-room-id=${r.id}"
@@ -31,9 +35,29 @@
                      th:text="${r.roomType == 'GROUP' ? '#' : #strings.substring(roomNames[r.id], 0, 1).toUpperCase()}">
                 </div>
                 <div class="convo-info">
-                    <div class="convo-name" th:text="${roomNames[r.id]}"></div>
-                    <div class="convo-preview" th:text="${r.lastMessagePreview != null ? r.lastMessagePreview : ''}"></div>
+                    <div class="convo-name-row">
+                        <div class="convo-name" th:text="${roomNames[r.id]}"></div>
+                        <div class="convo-time"
+                             th:if="${r.lastActivityAt != null}"
+                             th:text="${#temporals.format(r.lastActivityAt, 'HH:mm')}">
+                        </div>
+                    </div>
+                    <div class="convo-preview"
+                         th:text="${r.lastMessagePreview != null ? r.lastMessagePreview : ''}">
+                    </div>
                 </div>
+                <!-- Pin button (shown on hover, always shown if pinned) -->
+                <button class="convo-pin-btn"
+                        th:attr="data-pin-room=${r.id}"
+                        onclick="togglePinChat(event, this)"
+                        title="Pin chat">
+                    <!-- pin SVG icon -->
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="12" y1="17" x2="12" y2="22"/>
+                        <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/>
+                    </svg>
+                </button>
             </a>
         </div>
     </div>
@@ -50,16 +74,68 @@
             </div>
         </div>
 
+        <!-- Pinned message banner (hidden until a message is pinned) -->
+        <div class="pinned-message-banner" id="pinnedBanner" style="display:none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                 stroke="#ff4500" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
+                <line x1="12" y1="17" x2="12" y2="22"/>
+                <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/>
+            </svg>
+            <strong>Pinned:</strong>
+            <span id="pinnedBannerText"></span>
+            <button class="unpin-btn" onclick="unpinMessage()" title="Unpin">✕</button>
+        </div>
+
         <div class="chat-messages" id="chatMessages">
             <div th:each="msg : ${messages}"
+                 th:attr="data-message-id=${msg.id}, data-sender=${msg.senderUsername}, data-content=${msg.content}"
                  th:classappend="${msg.senderUsername == currentUser} ? ' mine' : ' theirs'"
-                 th:attr="data-message-id=${msg.id}"
-                 class="message-bubble">
-                <small class="sender-name"
-                       th:if="${room.roomType == 'GROUP' && msg.senderUsername != currentUser}"
-                       th:text="${msg.senderUsername}"></small>
-                <span th:text="${msg.content}"></span>
-                <small th:text="${msg.sentAt != null ? #temporals.format(msg.sentAt, 'HH:mm') : ''}"></small>
+                 class="message-row">
+
+                <!-- Action toolbar -->
+                <div class="msg-actions">
+                    <!-- Pin -->
+                    <button class="msg-action-btn" onclick="pinMessage(this)" title="Pin message">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
+                             stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="17" x2="12" y2="22"/>
+                            <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/>
+                        </svg>
+                        Pin
+                    </button>
+                    <!-- Forward -->
+                    <button class="msg-action-btn" onclick="openForwardModal(this)" title="Forward message">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
+                             stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="15 17 20 12 15 7"/>
+                            <path d="M4 18v-2a4 4 0 0 1 4-4h12"/>
+                        </svg>
+                        Forward
+                    </button>
+                    <!-- Delete (only own messages) -->
+                    <button class="msg-action-btn delete"
+                            th:if="${msg.senderUsername == currentUser}"
+                            onclick="deleteMessage(this)" title="Delete message">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
+                             stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="3 6 5 6 21 6"/>
+                            <path d="M19 6l-1 14H6L5 6"/>
+                            <path d="M10 11v6M14 11v6"/>
+                            <path d="M9 6V4h6v2"/>
+                        </svg>
+                        Delete
+                    </button>
+                </div>
+
+                <!-- Bubble -->
+                <div class="message-bubble"
+                     th:classappend="${msg.senderUsername == currentUser} ? ' mine' : ' theirs'">
+                    <small class="sender-name"
+                           th:if="${room.roomType == 'GROUP' && msg.senderUsername != currentUser}"
+                           th:text="${msg.senderUsername}"></small>
+                    <span th:text="${msg.content}"></span>
+                    <small th:text="${msg.sentAt != null ? #temporals.format(msg.sentAt, 'HH:mm') : ''}"></small>
+                </div>
             </div>
         </div>
 
@@ -75,7 +151,6 @@
                 </svg>
             </button>
             <input type="text" id="messageInput" placeholder="Message..." autocomplete="off">
-
             <button onclick="sendMessage()" class="send-btn">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
                      stroke="currentColor" stroke-width="2">
@@ -102,24 +177,40 @@
     </div>
 </div>
 
+<!-- Forward Modal -->
+<div class="forward-modal-overlay" id="forwardModal">
+    <div class="forward-modal-box">
+        <div class="forward-modal-header">
+            <span>Forward Message</span>
+            <button class="modal-close" onclick="closeForwardModal()">✕</button>
+        </div>
+        <div class="forward-preview" id="forwardPreviewText"></div>
+        <div class="forward-room-list" id="forwardRoomList">
+            <!-- populated by JS from sidebar rooms -->
+        </div>
+    </div>
+</div>
+
 <div th:replace="~{fragments/chat-modal :: chatModal}"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
 <script th:inline="javascript">
 
+    /* ── CSRF ── */
     function getCsrfToken() {
         return document.querySelector('meta[name="_csrf"]').getAttribute('content');
     }
 
     const currentUser = /*[[${currentUser}]]*/ '';
-    const roomId = /*[[${room.id}]]*/ 0;
+    const roomId      = /*[[${room.id}]]*/ 0;
 
+    /* ── WEBSOCKET ── */
     let stompClient = null;
     const renderedMessageIds = new Set();
     let lastMessageId = 0;
 
-    document.querySelectorAll('#chatMessages .message-bubble[data-message-id]').forEach(el => {
+    document.querySelectorAll('#chatMessages .message-row[data-message-id]').forEach(el => {
         const id = Number(el.getAttribute('data-message-id'));
         if (!Number.isNaN(id) && id > 0) {
             renderedMessageIds.add(id);
@@ -131,18 +222,18 @@
     stompClient = Stomp.over(socket);
     stompClient.debug = null;
 
-    stompClient.connect( { "X-CSRF-TOKEN" : getCsrfToken() }, function () {
+    stompClient.connect({ "X-CSRF-TOKEN": getCsrfToken() }, function () {
         stompClient.subscribe('/topic/room/' + roomId, function (frame) {
             const msg = JSON.parse(frame.body);
             appendMessage(msg);
         });
-    }, function() { setTimeout(() => location.reload(), 5000); });
+    }, function () { setTimeout(() => location.reload(), 5000); });
 
     function sendMessage() {
         const input = document.getElementById('messageInput');
         const text = input.value.trim();
         if (!text || !stompClient || !stompClient.connected) return;
-        stompClient.send('/app/chat.send',  { "X-CSRF-TOKEN" : getCsrfToken() }, JSON.stringify({
+        stompClient.send('/app/chat.send', { "X-CSRF-TOKEN": getCsrfToken() }, JSON.stringify({
             senderUsername: currentUser,
             content: text,
             chatRoomId: roomId
@@ -154,41 +245,85 @@
         if (e.key === 'Enter') sendMessage();
     });
 
+    /* ── APPEND MESSAGE (wraps in message-row) ── */
     function appendMessage(msg) {
-    const msgId = Number(msg.id);
-    if (!Number.isNaN(msgId) && msgId > 0) {
-        if (renderedMessageIds.has(msgId)) return;
-        renderedMessageIds.add(msgId);
-        if (msgId > lastMessageId) lastMessageId = msgId;
-    }
-
-    const box = document.getElementById('chatMessages');
-    const div = document.createElement('div');
-    div.className = 'message-bubble ' + (msg.senderUsername === currentUser ? 'mine' : 'theirs');
-    if (!Number.isNaN(msgId) && msgId > 0) div.setAttribute('data-message-id', String(msgId));
-    const time = msg.sentAt ? String(msg.sentAt).substring(11, 16) : new Date().toTimeString().slice(0,5);
-    div.innerHTML = `<span>${escapeHtml(msg.content)}</span><small>${time}</small>`;
-    box.appendChild(div);
-    box.scrollTop = box.scrollHeight;
-
-    // ── UPDATE SIDEBAR PREVIEW ──────────────────────────────
-    const sidebarItem = document.querySelector(`[data-room-id="${msg.chatRoomId}"]`);
-    if (sidebarItem) {
-        const previewEl = sidebarItem.querySelector('.convo-preview');
-        if (previewEl) {
-            const preview = msg.content.length > 80 ? msg.content.substring(0, 79) + '…' : msg.content;
-            previewEl.textContent = preview;
+        const msgId = Number(msg.id);
+        if (!Number.isNaN(msgId) && msgId > 0) {
+            if (renderedMessageIds.has(msgId)) return;
+            renderedMessageIds.add(msgId);
+            if (msgId > lastMessageId) lastMessageId = msgId;
         }
-        // Move this room to the top of the list
-        const convoList = sidebarItem.parentElement;
-        convoList.prepend(sidebarItem);
+
+        const box = document.getElementById('chatMessages');
+        const isMine = msg.senderUsername === currentUser;
+        const time = msg.sentAt ? String(msg.sentAt).substring(11, 16) : new Date().toTimeString().slice(0, 5);
+
+        const row = document.createElement('div');
+        row.className = 'message-row ' + (isMine ? 'mine' : 'theirs');
+        if (!Number.isNaN(msgId) && msgId > 0) row.setAttribute('data-message-id', String(msgId));
+        row.setAttribute('data-sender', msg.senderUsername);
+        row.setAttribute('data-content', msg.content);
+
+        const deleteBtn = isMine
+            ? `<button class="msg-action-btn delete" onclick="deleteMessage(this)" title="Delete message">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/>
+                </svg>Delete</button>`
+            : '';
+
+        row.innerHTML = `
+            <div class="msg-actions">
+                <button class="msg-action-btn" onclick="pinMessage(this)" title="Pin">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="12" y1="17" x2="12" y2="22"/>
+                        <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/>
+                    </svg>Pin
+                </button>
+                <button class="msg-action-btn" onclick="openForwardModal(this)" title="Forward">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="15 17 20 12 15 7"/><path d="M4 18v-2a4 4 0 0 1 4-4h12"/>
+                    </svg>Forward
+                </button>
+                ${deleteBtn}
+            </div>
+            <div class="message-bubble ${isMine ? 'mine' : 'theirs'}">
+                <span>${escapeHtml(msg.content)}</span>
+                <small>${time}</small>
+            </div>`;
+
+        box.appendChild(row);
+        box.scrollTop = box.scrollHeight;
+
+        /* update sidebar preview */
+        const sidebarItem = document.querySelector(`[data-room-id="${msg.chatRoomId}"]`);
+        if (sidebarItem) {
+            const previewEl = sidebarItem.querySelector('.convo-preview');
+            if (previewEl) {
+                const preview = msg.content.length > 80 ? msg.content.substring(0, 79) + '…' : msg.content;
+                previewEl.textContent = preview;
+            }
+            const timeEl = sidebarItem.querySelector('.convo-time');
+            if (timeEl) {
+                const now = new Date();
+                timeEl.textContent = now.getHours().toString().padStart(2, '0')
+                    + ':' + now.getMinutes().toString().padStart(2, '0');
+            }
+            /* move to top unless pinned (pinned stay at very top) */
+            const convoList = sidebarItem.parentElement;
+            const firstPinned = convoList.querySelector('.convo-item.pinned-chat');
+            if (firstPinned && !sidebarItem.classList.contains('pinned-chat')) {
+                firstPinned.after(sidebarItem);
+            } else if (!sidebarItem.classList.contains('pinned-chat')) {
+                convoList.prepend(sidebarItem);
+            }
+        }
     }
-}
 
     function escapeHtml(t) {
-        return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
+    /* ── MODAL HELPERS ── */
     function openNewChatModal() {
         document.getElementById('newChatModal').style.display = 'flex';
     }
@@ -201,31 +336,257 @@
         const errEl = document.getElementById('chatModalError');
         if (errEl) errEl.remove();
     }
-    document.getElementById('newChatModal').addEventListener('click', function(e) {
+    document.getElementById('newChatModal').addEventListener('click', function (e) {
         if (e.target === this) closeNewChatModal();
     });
 
     window.addEventListener('load', () => {
         const box = document.getElementById('chatMessages');
         box.scrollTop = box.scrollHeight;
+        applySavedPins();
+        restorePinnedMessage();
     });
 
-    // Fallback live sync in case WebSocket is disconnected.
+    /* ── FALLBACK POLL ── */
     setInterval(() => {
         fetch(`/chat/room/${roomId}/messages?afterId=${lastMessageId}`, {
-            headers: {
-                "X-CSRF-TOKEN": getCsrfToken()
-            }
+            headers: { "X-CSRF-TOKEN": getCsrfToken() }
         })
-            .then(res => res.ok ? res.json() : [])
-            .then(items => {
-                if (!Array.isArray(items)) return;
-                items.forEach(appendMessage);
-            })
-            .catch(() => {});
+        .then(res => res.ok ? res.json() : [])
+        .then(items => { if (Array.isArray(items)) items.forEach(appendMessage); })
+        .catch(() => {});
     }, 2000);
 
-    // ── EMOJI PICKER ───────────────────────────────────────
+    /* ══════════════════════════════════════════
+       FEATURE 2 — MESSAGE ACTIONS
+    ══════════════════════════════════════════ */
+
+    /* PIN A MESSAGE */
+    let pinnedMsgId   = null;
+    let pinnedMsgText = null;
+
+    function pinMessage(btn) {
+        const row = btn.closest('.message-row');
+        const content = row.getAttribute('data-content')
+                      || row.querySelector('.message-bubble span')?.textContent || '';
+        const msgId   = row.getAttribute('data-message-id');
+
+        /* unpin previous */
+        document.querySelectorAll('.message-bubble.is-pinned').forEach(b => b.classList.remove('is-pinned'));
+
+        if (pinnedMsgId === msgId) {
+            /* clicking pin on already-pinned → unpin */
+            unpinMessage();
+            return;
+        }
+
+        pinnedMsgId   = msgId;
+        pinnedMsgText = content;
+
+        row.querySelector('.message-bubble').classList.add('is-pinned');
+
+        const banner   = document.getElementById('pinnedBanner');
+        const bannerTx = document.getElementById('pinnedBannerText');
+        bannerTx.textContent = content.length > 80 ? content.substring(0, 79) + '…' : content;
+        banner.style.display = 'flex';
+
+        /* persist per room */
+        localStorage.setItem(`pinned-msg-${roomId}`, JSON.stringify({ id: msgId, text: content }));
+    }
+
+    function unpinMessage() {
+        pinnedMsgId = null;
+        pinnedMsgText = null;
+        document.querySelectorAll('.message-bubble.is-pinned').forEach(b => b.classList.remove('is-pinned'));
+        document.getElementById('pinnedBanner').style.display = 'none';
+        localStorage.removeItem(`pinned-msg-${roomId}`);
+    }
+
+    function restorePinnedMessage() {
+        const saved = localStorage.getItem(`pinned-msg-${roomId}`);
+        if (!saved) return;
+        try {
+            const { id, text } = JSON.parse(saved);
+            pinnedMsgId   = id;
+            pinnedMsgText = text;
+            const row = document.querySelector(`.message-row[data-message-id="${id}"]`);
+            if (row) row.querySelector('.message-bubble').classList.add('is-pinned');
+            const bannerTx = document.getElementById('pinnedBannerText');
+            bannerTx.textContent = text.length > 80 ? text.substring(0, 79) + '…' : text;
+            document.getElementById('pinnedBanner').style.display = 'flex';
+        } catch (_) {}
+    }
+
+    /* FORWARD A MESSAGE */
+    let forwardingContent = null;
+
+    function openForwardModal(btn) {
+        const row = btn.closest('.message-row');
+        forwardingContent = row.getAttribute('data-content')
+                          || row.querySelector('.message-bubble span')?.textContent || '';
+
+        const preview = document.getElementById('forwardPreviewText');
+        preview.innerHTML = '<strong>Message:</strong> '
+            + escapeHtml(forwardingContent.length > 100 ? forwardingContent.substring(0, 99) + '…' : forwardingContent);
+
+        /* populate room list from sidebar */
+        const roomList = document.getElementById('forwardRoomList');
+        roomList.innerHTML = '';
+        document.querySelectorAll('.convo-item[data-room-id]').forEach(item => {
+            const rid   = item.getAttribute('data-room-id');
+            const rname = item.querySelector('.convo-name')?.textContent || 'Chat';
+            const avatarEl = item.querySelector('.convo-avatar');
+            const avatarTxt = avatarEl?.textContent || rname[0].toUpperCase();
+            const isGroup   = avatarEl?.classList.contains('group-avatar');
+
+            const div = document.createElement('div');
+            div.className = 'forward-room-item';
+            div.innerHTML = `
+                <div class="convo-avatar${isGroup ? ' group-avatar' : ''}">${escapeHtml(avatarTxt)}</div>
+                <span>${escapeHtml(rname)}</span>`;
+            div.onclick = () => forwardToRoom(rid, rname);
+            roomList.appendChild(div);
+        });
+
+        document.getElementById('forwardModal').classList.add('open');
+    }
+
+    function closeForwardModal() {
+        document.getElementById('forwardModal').classList.remove('open');
+        forwardingContent = null;
+    }
+
+    document.getElementById('forwardModal').addEventListener('click', function (e) {
+        if (e.target === this) closeForwardModal();
+    });
+
+    function forwardToRoom(targetRoomId, targetRoomName) {
+        if (!forwardingContent || !stompClient || !stompClient.connected) return;
+        stompClient.send('/app/chat.send', { "X-CSRF-TOKEN": getCsrfToken() }, JSON.stringify({
+            senderUsername: currentUser,
+            content: forwardingContent,
+            chatRoomId: Number(targetRoomId)
+        }));
+        closeForwardModal();
+
+        /* navigate to target room if it's a different one */
+        if (Number(targetRoomId) !== roomId) {
+            window.location.href = `/chat/room/${targetRoomId}`;
+        }
+    }
+
+    /* DELETE A MESSAGE */
+    function deleteMessage(btn) {
+        const row   = btn.closest('.message-row');
+        const msgId = row.getAttribute('data-message-id');
+        if (!confirm('Delete this message?')) return;
+
+        fetch(`/chat/message/${msgId}`, {
+            method: 'DELETE',
+            headers: { "X-CSRF-TOKEN": getCsrfToken() }
+        })
+        .then(res => {
+            if (res.ok) {
+                /* unpin if this was the pinned message */
+                if (pinnedMsgId === msgId) unpinMessage();
+                row.remove();
+            } else {
+                alert('Could not delete message.');
+            }
+        })
+        .catch(() => alert('Network error.'));
+    }
+
+    /* ══════════════════════════════════════════
+       FEATURE 3 — PIN A CHAT IN SIDEBAR
+    ══════════════════════════════════════════ */
+
+    const PINNED_CHATS_KEY = 'pinned-chats';
+
+    function getPinnedChats() {
+        try { return JSON.parse(localStorage.getItem(PINNED_CHATS_KEY)) || []; }
+        catch (_) { return []; }
+    }
+
+    function savePinnedChats(arr) {
+        localStorage.setItem(PINNED_CHATS_KEY, JSON.stringify(arr));
+    }
+
+    function togglePinChat(event, btn) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        const roomIdStr = btn.getAttribute('data-pin-room');
+        const item      = btn.closest('.convo-item');
+        const pinned    = getPinnedChats();
+        const idx       = pinned.indexOf(roomIdStr);
+        const convoList = document.getElementById('convoList');
+
+        if (idx === -1) {
+            /* pin it */
+            pinned.unshift(roomIdStr);
+            savePinnedChats(pinned);
+            item.classList.add('pinned-chat');
+            btn.classList.add('pinned');
+            btn.title = 'Unpin chat';
+            convoList.prepend(item);
+            addPinnedLabel(convoList);
+        } else {
+            /* unpin it */
+            pinned.splice(idx, 1);
+            savePinnedChats(pinned);
+            item.classList.remove('pinned-chat');
+            btn.classList.remove('pinned');
+            btn.title = 'Pin chat';
+            /* move below pinned items */
+            const lastPinned = convoList.querySelector('.convo-item.pinned-chat:last-of-type');
+            if (lastPinned) lastPinned.after(item);
+            else convoList.prepend(item);
+            cleanupPinnedLabels(convoList);
+        }
+    }
+
+    function addPinnedLabel(convoList) {
+        cleanupPinnedLabels(convoList);
+        const label = document.createElement('div');
+        label.className = 'convo-section-label pinned-section-label';
+        label.textContent = 'Pinned';
+        convoList.prepend(label);
+
+        /* add "All Chats" label before first unpinned */
+        const firstUnpinned = convoList.querySelector('.convo-item:not(.pinned-chat)');
+        if (firstUnpinned) {
+            const allLabel = document.createElement('div');
+            allLabel.className = 'convo-section-label all-section-label';
+            allLabel.textContent = 'All Chats';
+            convoList.insertBefore(allLabel, firstUnpinned);
+        }
+    }
+
+    function cleanupPinnedLabels(convoList) {
+        convoList.querySelectorAll('.pinned-section-label, .all-section-label').forEach(l => l.remove());
+        if (convoList.querySelector('.convo-item.pinned-chat')) {
+            addPinnedLabel(convoList);
+        }
+    }
+
+    function applySavedPins() {
+        const pinned    = getPinnedChats();
+        const convoList = document.getElementById('convoList');
+        if (pinned.length === 0) return;
+
+        pinned.slice().reverse().forEach(rid => {
+            const item = convoList.querySelector(`[data-room-id="${rid}"]`);
+            if (!item) return;
+            item.classList.add('pinned-chat');
+            const btn = item.querySelector('.convo-pin-btn');
+            if (btn) { btn.classList.add('pinned'); btn.title = 'Unpin chat'; }
+            convoList.prepend(item);
+        });
+        addPinnedLabel(convoList);
+    }
+
+    /* ── EMOJI PICKER ── */
     const EMOJIS = {
         smileys: ['😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😗','😚','😙','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤫','🤔','🤐','🤨','😐','😑','😶','😏','😒','🙄','😬','🤥','😌','😔','😪','😴','😷','🤒','🤕','🤢','🤮','🥵','🥶','😵','🤯','🤠','🥳','😎','🤓','😕','😟','🙁','☹️','😮','😯','😲','😳','🥺','😦','😧','😨','😰','😥','😢','😭','😱','😖','😣','😞','😓','😩','😫','🥱','😤','😡','😠','🤬','😈','👿'],
         gestures: ['👋','🤚','🖐','✋','🖖','👌','🤌','🤏','✌️','🤞','🤟','🤘','🤙','👈','👉','👆','👇','☝️','👍','👎','✊','👊','🤛','🤜','👏','🙌','👐','🤲','🤝','🙏','✍️','💅','💪','🦾','🦵','🦶','👂','🦻','👃','👀','👅','👄'],
@@ -269,9 +630,8 @@
         }
     }
 
-    // Close picker when clicking outside
-    document.addEventListener('click', function(e) {
-        const picker = document.getElementById('emojiPicker');
+    document.addEventListener('click', function (e) {
+        const picker  = document.getElementById('emojiPicker');
         const trigger = document.getElementById('emojiTriggerBtn');
         if (picker && !picker.contains(e.target) && !trigger.contains(e.target)) {
             picker.style.display = 'none';
